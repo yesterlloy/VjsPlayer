@@ -1,0 +1,22 @@
+{
+  "name": "@yl/vjs-player-react",
+  "version": "0.0.10",
+  "description": "",
+  "uimodule": "YunliVjsPlayer",
+  "main": "esm/index.js",
+  "scripts": {
+    "publish": "npm publish --registry=http://172.22.0.60:4873/",
+    "start": "rollup -c rollup/dev.js -w",
+    "build": "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
+    "postbuild": "cp -f dist/*.js ../vjs-player-resources/src/libs",
+    "test": "serve public"
+  },
+  "author": "yangyongjian",
+  "license": "ISC",
+  "publishConfig": {
+    "access": "public"
+  },
+  "gitHead": "c511b1521e435c4bdf9fc7d1cfb18f2bc2f5f1e4",
+  "dependencies": {
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "comName": "UIForm",
+  "id": "UIForm_4OVfL6",
+  "data": {
+    "name": "UIForm",
+    "shapeCss": {
+      "width": "100%",
+      "height": "auto"
+    },
+    "attrPloy": {
+      "hideSubmitBtn": false,
+      "domain": "",
+      "action": "",
+      "itemLayout": {
+        "labelCol": {
+          "xs": {
+            "span": 24
+          },
+          "sm": {
+            "span": 8
+          }
+        },
+        "wrapperCol": {
+          "xs": {
+            "span": 24
+          },
+          "sm": {
+            "span": 16
+          }
+        }
+      },
+      "name": "undefined_4OVfL6"
+    }
+  },
+  "key": "4OVfL6",
+  "children": [
+    {
+      "comName": "UIInput",
+      "id": "UIInput_BgrirA",
+      "data": {
+        "name": "UIInput",
+        "shapeCss": {},
+        "attrPloy": {
+          "title": "文本名称",
+          "name": "input_BgrirA",
+          "empty": true,
+          "trim": true,
+          "validations": {
+            "show": true,
+            "rules": [
+              {
+                "prop": "required",
+                "value": true,
+                "message": ""
+              },
+              {
+                "prop": "max",
+                "value": 5,
+                "message": ""
+              }
+            ]
+          }
+        }
+      },
+      "key": "BgrirA"
+    },
+    {
+      "comName": "UIInput",
+      "id": "UIInput_vaL4AA",
+      "data": {
+        "name": "UIInput",
+        "shapeCss": {},
+        "attrPloy": {
+          "title": "文本名称",
+          "name": "input_vaL4AA",
+          "empty": true,
+          "trim": true,
+          "validations": {
+            "show": true,
+            "rules": [
+              {
+                "prop": "required",
+                "value": true,
+                "message": ""
+              }
+            ]
+          }
+        }
+      },
+      "key": "vaL4AA"
+    },
+    {
+      "comName": "UIInput",
+      "id": "UIInput_Nl5y4O",
+      "data": {
+        "name": "UIInput",
+        "shapeCss": {},
+        "attrPloy": {
+          "title": "文本名称ef",
+          "name": "input_Nl5y4O",
+          "empty": true,
+          "trim": true,
+          "validations": {
+            "show": true,
+            "rules": [
+              {
+                "prop": "required",
+                "value": true,
+                "message": ""
+              }
+            ]
+          }
+        }
+      },
+      "key": "Nl5y4O"
+    },
+    {
+      "comName": "UIRadio",
+      "id": "UIRadio_C1yXtS",
+      "data": {
+        "name": "UIRadio",
+        "shapeCss": {},
+        "attrPloy": {
+          "title": "文本名称",
+          "name": "radio_C1yXtS",
+          "key": "field",
+          "isRequire": true,
+          "value": "0",
+          "dataSource": [
+            {
+              "key": "0",
+              "value": "单选一"
+            },
+            {
+              "key": "1",
+              "value": "单选二"
+            }
+          ]
+        }
+      },
+      "key": "C1yXtS"
+    }
+  ]
+}

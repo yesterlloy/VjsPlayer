@@ -1,0 +1,11 @@
+{
+  "name": "@yl/vjs-player-resources",
+  "version": "0.0.5",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "http-server ./src/samples"
+  },
+  "author": "",
+  "license": "ISC"
+}

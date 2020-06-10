@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>videojs-flash Demo</title>
+  <link href="src/player/video-js.css" rel="stylesheet">
+  <link href="src/player/goldplay.css" rel="stylesheet">
+  <style>
+    .video-js {
+      width: 800px;
+      height: 400px;
+    }
+    .video-js .vjs-big-play-button,
+    .video-js .vjs-control-bar {
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <video id="videojs-gold-player" class="video-js vjs-default-skin" controls >
+    <source src="http://192.168.1.102:8080/video/http-1410960-1586945890-51.m3u8" type='application/x-mpegURL'>
+  </video>
+  <ul>
+    <li><a href="test/">Run unit tests in browser.</a></li>
+  </ul>
+  <script src="src/player/es5-shim.js"></script>
+  <script src="src/player/video.js"></script>
+  <script src="src/player/goldplay.js"></script>
+  <script src="dist/videojs-hls-hevc.js"></script>
+  <script>
+    (function(window, videojs) {
+
+      function buildPath() {
+        var href = window.location.href
+        href = href.replace(/\/([\w\.]+)$/g, '/src/player/lib/')
+        console.log('path', href)
+        return href 
+      }
+
+      var player = window.player = videojs('videojs-gold-player', {
+        techOrder: ['HlsHevc'],
+        controls: true,
+        autoSetup: false,
+        autoplay: true,
+        fullscreen: {
+          options: {
+            navigationUI: 'show',
+          },
+        },
+        playbackRates: [0.5, 1, 1.5, 2],
+
+        libPath: buildPath(),
+      });
+      player.ready(function(){
+        console.log('player ready')
+      })
+      player.on('error', function(err) {
+        console.log('error', err, err.message)
+      })
+      console.log('player', player)
+    }(window, window.videojs));
+  </script>
+</body>
+</html>

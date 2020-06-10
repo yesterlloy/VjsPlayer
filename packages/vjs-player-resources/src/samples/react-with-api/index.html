@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>vjs player</title>
+
+    <link rel="stylesheet" href="../common/video-js.css" />
+    <link rel="stylesheet" href="../common/yunli-vjs-skin.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="../common/video.js"></script>
+    <script src="../common/flv.js"></script>
+    <script src="../common/videojs-flvjs.js"></script>
+    <script src="../common/react.development.js"></script>
+    <script src="../common/react-dom.development.js"></script>
+    <script src="../common/yunli-vjs-player-with-api.js"></script>
+    <script>
+      var source = {
+        //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
+        src: "http://192.168.1.105:8080/video_his/http-91541-1587610789-2.m3u8",
+        type: "application/x-mpegURL",
+        sessionId: "http-199016-1587718264-7"
+      };
+
+      /*
+      var source = {
+        src: 'https://vjs.zencdn.net/v/oceans.mp4',
+        type: 'video/mp4'
+      }
+      
+      var source = {
+        src: 'http://192.168.1.102:8080/video/34020000001320000163.flv',
+        //src: 'https://mister-ben.github.io/videojs-flvjs/bbb.flv',
+        type: 'video/x-flv'
+      }
+      */
+
+      var options = {
+        sources: [source],
+        autoplay: true,
+        controls: true,
+        techOrder: ["html5", "flvjs"],
+
+        // 是否使用云粒的源，主要差别：回放为hls流，带倍速和进度条,跟duration属性配合使用
+        //boolean | 'history' | 'live'
+        yunliMode: "history",
+
+        // 视频持续时间, 单位秒，只有yunliMode='history'的时候有效
+        //duration: 600,
+
+        // 设备的频道id
+        channelID: "34020000001320000163",
+
+        // 历史视频的开始时间,格式"YYYY-MM-DDTHH:MM:SS" 年月日时分秒; 注意补全0
+        beginTime: "2020-05-07T08:22:11",
+
+        // 历史视频的结束时间,格式"YYYY-MM-DDTHH:MM:SS" 年月日时分秒; 注意补全0
+        endTime: "2020-05-07T09:22:01",
+
+        // 云粒视频控制系统接口前缀
+        yunliApiRoot: "http://192.168.1.102:8060",
+
+        //flvjs的配置，
+        //详情参考: https://github.com/bilibili/flv.js/blob/master/docs/api.md
+        flvjs: {
+          enableWorker: false
+        },
+
+        //截屏配置
+        snap: {
+          //图片宽度,默认video的宽度
+          width: 300,
+
+          //图片高度,默认video的高度
+          height: 600,
+
+          //是否自动保存截屏图片
+          autoSave: true,
+
+          //成功回调
+          onSuccess: base64 => {
+            console.log("success index");
+            var snapImg = document.querySelector(".snap");
+            if (!snapImg) {
+              snapImg = document.createElement("img");
+              snapImg.classList.add("snap");
+            }
+            snapImg.src = base64;
+            document.body.appendChild(snapImg);
+          },
+
+          //错误回调
+          onError: err => {
+            console.log("error index", err);
+          }
+        }
+      };
+
+      /*
+      //等价于
+      <YunliVjsPlayer {...opitons} />
+      */
+      var player = React.createElement(YunliVjsPlayer, options);
+
+      ReactDOM.render(player, document.getElementById("app"));
+    </script>
+  </body>
+</html>

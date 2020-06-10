@@ -1,0 +1,442 @@
+html,
+body,
+div,
+span,
+object,
+iframe,
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+blockquote,
+pre,
+
+abbr,
+address,
+cite,
+code,
+
+del,
+dfn,
+em,
+img,
+ins,
+kbd,
+q,
+samp,
+
+small,
+strong,
+sub,
+sup,
+var,
+
+b,
+i,
+
+dl,
+dt,
+dd,
+ol,
+ul,
+li,
+
+fieldset,
+form,
+label,
+legend,
+
+table,
+caption,
+tbody,
+tfoot,
+thead,
+tr,
+th,
+td,
+
+article,
+aside,
+canvas,
+details,
+figcaption,
+figure,
+
+footer,
+header,
+hgroup,
+menu,
+nav,
+section,
+summary,
+
+time,
+mark,
+audio,
+video {
+
+    margin: 0;
+
+    padding: 0;
+
+    border: 0;
+
+    outline: 0;
+
+    font-size: 100%;
+
+    vertical-align: baseline;
+
+    background: transparent;
+
+    box-sizing: border-box;
+
+}
+
+body {
+
+    line-height: 1;
+
+}
+
+:focus {
+
+    outline: 1;
+
+}
+
+article,
+aside,
+canvas,
+details,
+figcaption,
+figure,
+
+footer,
+header,
+hgroup,
+menu,
+nav,
+section,
+summary {
+
+    display: block;
+
+}
+
+ul {
+
+    list-style: none;
+
+}
+
+blockquote,
+q {
+
+    quotes: none;
+
+}
+
+blockquote:before,
+blockquote:after,
+
+q:before,
+q:after {
+
+    content: '';
+
+    content: none;
+
+}
+
+a {
+
+    margin: 0;
+
+    padding: 0;
+
+    border: 0;
+
+    font-size: 100%;
+
+    vertical-align: baseline;
+
+    background: transparent;
+
+}
+
+ins {
+
+    background-color: #ff9;
+
+    color: #000;
+
+    text-decoration: none;
+
+}
+
+mark {
+
+    background-color: #ff9;
+
+    color: #000;
+
+    font-style: italic;
+
+    font-weight: bold;
+
+}
+
+del {
+
+    text-decoration: line-through;
+
+}
+
+abbr[title],
+dfn[title] {
+
+    border-bottom: 1px dotted #000;
+
+    cursor: help;
+
+}
+
+table {
+
+    border-collapse: collapse;
+
+    border-spacing: 0;
+
+}
+
+hr {
+
+    display: block;
+
+    height: 1px;
+
+    border: 0;
+
+    border-top: 1px solid #cccccc;
+    margin: 1em 0;
+    padding: 0;
+}
+
+input,
+select {
+    vertical-align: middle;
+}
+
+.ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.flex {
+    flex: 1;
+    display: flex;
+}
+
+.left {
+    text-align: left;
+}
+
+.right {
+    text-align: right;
+}
+
+.center {
+    text-align: center;
+}
+
+.font1 {
+    color: #fff;
+    font-size: 12px;
+}
+
+.font2 {
+    color: #fff;
+    font-size: 14px;
+}
+
+.font3 {
+    color: #fff;
+    font-size: 16px;
+}
+
+span {
+    user-select: none;
+    cursor: pointer;
+}
+
+.row {
+    width: 100%;
+    display: flex;
+
+    .col-* {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
+.col-1 {
+    flex: 1;
+}
+
+.col-2 {
+    flex: 2;
+}
+
+.col-3 {
+    flex: 3;
+}
+
+.col-4 {
+    flex: 4;
+}
+
+.col-5 {
+    flex: 5;
+}
+
+.col-6 {
+    flex: 6;
+}
+
+.col-7 {
+    flex: 7;
+}
+
+.col-8 {
+    flex: 8;
+}
+
+.col-9 {
+    flex: 9;
+}
+
+.col-10 {
+    flex: 10;
+}
+
+.col-11 {
+    flex: 11;
+}
+
+.col-12 {
+    padding-left: 8px;
+    padding-right: 8px;
+    flex: 12;
+}
+
+.cursor {
+    cursor: pointer;
+}
+
+.icon-arrow {
+    user-select: none;
+    pointer-events: none;
+    cursor: pointer;
+    color: #A1AEB3;
+    font-style: normal;
+    font-size: 12px;
+    padding: 1px 2px;
+    line-height: 26px;
+
+    display: inline-block;
+
+    &>* {
+        transition: transform 0.3s ease-in-out;
+    }
+
+    &.open {
+        &>* {
+            transform: rotate(0.25turn);
+        }
+
+    }
+}
+
+/** padding margin **/
+.paddingLeft16 {
+    padding-left: 16px;
+}
+
+.marginLeft16 {
+    margin-left: 16px;
+}
+
+.paddingLeft8 {
+    padding-left: 8px;
+}
+
+.marginLeft8 {
+    margin-left: 8px;
+}
+
+.paddingLeft4 {
+    padding-left: 4px;
+}
+
+.marginLeft4 {
+    margin-left: 4px;
+}
+
+
+.paddingBottom16 {
+    padding-bottom: 16px;
+}
+
+.marginBottom16 {
+    margin-bottom: 16px;
+}
+
+.paddingBottom8 {
+    padding-bottom: 8px;
+}
+
+.marginBottom8 {
+    margin-bottom: 8px;
+}
+
+.paddingBottom4 {
+    padding-bottom: 4px;
+}
+
+.marginBottom4 {
+    margin-bottom: 4px;
+}
+
+.paddingTop16 {
+    padding-top: 16px;
+}
+
+.marginTop16 {
+    margin-top: 16px;
+}
+
+.paddingTop8 {
+    padding-top: 8px;
+}
+
+.marginTop8 {
+    margin-top: 8px;
+}
+
+.paddingTop4 {
+    padding-top: 4px;
+}
+
+.marginTop4 {
+    margin-top: 4px;
+}
+
+* {
+    box-sizing: border-box;
+}

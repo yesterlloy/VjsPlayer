@@ -1,0 +1,264 @@
+diff --git a/demo/demo.html b/demo/demo.html
+index c94eb2e..90d04fd 100644
+--- a/demo/demo.html
++++ b/demo/demo.html
+@@ -56,7 +56,7 @@
+       let el = doc.querySelector('.play-container')
+       let player = new GoldPlay(el, {
+         // sourceURL: Config.src,
+-        sourceURL: "http://192.168.1.102:8080/video/http-355903-1585890833-1.m3u8",
++        sourceURL: "http://192.168.1.102:8080/video/http-605064-1586139994-4.m3u8",
+         type: 'HLS',
+         libPath: Config.libPath,
+         playBackRate: 1,
+diff --git a/src/Player.js b/src/Player.js
+index 781d12b..af706b9 100644
+--- a/src/Player.js
++++ b/src/Player.js
+@@ -60,6 +60,7 @@ class Player extends BaseClass {
+   autoPlay = true
+   duration = 0
+   tsNumber = 0
++  monitorMode = false
+  /**
+   * @property {string} sourceURL - The url of the video to play
+   * @property {string} source - The url of the video to play
+@@ -85,6 +86,8 @@ class Player extends BaseClass {
+   * @property {AlertError} alertError - The alert info when error happens
+   * @property {Worker} httpWorker - set User's web worker
+   * @property {Function} afterLoadPlaylist - To handle operations after playlist is loaded
++
++  * @property {monitorMode} no audio, only HLS video live streaming
+  */
+   constructor (el, options = {}) {
+     super()
+@@ -105,6 +108,7 @@ class Player extends BaseClass {
+     this.startTime = options.startTime === undefined ? this.startTime : options.startTime
+     this.originStartTime = this.startTime
+     this.playbackRate = options.playbackRate === undefined ? this.playbackRate : options.playbackRate
++    this.monitorMode = options.monitorMode === undefined ? this.monitorMode : options.monitorMode
+   }
+   setAlertError () {
+     this.options.alertError = this.alertError = AlertError.getInstance({
+@@ -224,6 +228,7 @@ class Player extends BaseClass {
+   }
+   bindEvent () {
+     this.events.on(Events.PlayerOnPlay, () => {
++
+       this.play()
+     })
+     this.events.on(Events.PlayerOnPause, () => {
+@@ -253,6 +258,7 @@ class Player extends BaseClass {
+       this.changeRate(data)
+     })
+     this.events.on(Events.PlayerWait, () => {
++      debugger;
+       this.onWait() 
+     })
+     this.events.on(Events.PlayerPlay, () => {
+@@ -446,6 +452,7 @@ class Player extends BaseClass {
+     this.logger.info('onWait', 'wait,wait,wait')
+   }
+   onPlay () {
++    // debugger;
+     this.logger.info('onPlay', 'play, play, play')
+   }
+   onReady () {
+diff --git a/src/action/Action.js b/src/action/Action.js
+index c9e727f..d2e9b2a 100644
+--- a/src/action/Action.js
++++ b/src/action/Action.js
+@@ -80,14 +80,21 @@ export default class Action extends BaseClass {
+     }
+     //only play audio
+     if (time >= aOffset && time <= vOffset) {
+-      this.events.once(Events.AudioPlayerPlaySuccess, () => {
+-        imagePlayer.render(vOffset)
+-      })
+-      audioPlayer.playbackRate = playbackRate
+-      audioPlayer.play()
++      imagePlayer.render(vOffset)
++      
++      // this.events.once(Events.AudioPlayerPlaySuccess, () => {
++      //   imagePlayer.render(vOffset)
++      // })
++      // audioPlayer.playbackRate = playbackRate
++      // audioPlayer.play()
++
+       return
+     }
+     //only play image
++    // if (true) {
++    //   imagePlayer.render(time);
++    // }
++
+     if (time >= vOffset && time <= aOffset) {
+       imagePlayer.render(time)
+       return
+@@ -188,7 +195,7 @@ export default class Action extends BaseClass {
+     let vCurrentTime = imagePlayer.currentTime
+     let aOffset = audioPlayer.offset
+     let fragDuration = imagePlayer.fragDuration
+-    let delay = aCurrentTime - vCurrentTime
++    let delay = 0//aCurrentTime - vCurrentTime
+     let nextTime = 0
+     //only play image
+     if (vCurrentTime < aOffset) {
+@@ -207,6 +214,7 @@ export default class Action extends BaseClass {
+       nextTime = vCurrentTime + fragDuration * playbackRate
+       fragDuration = fragDuration - delay
+     }
++    // console.log(delay, nextTime);
+     this.drawNext(nextTime, fragDuration)
+   }
+   drawNext(time, spanTime) {
+diff --git a/src/action/StreamController.js b/src/action/StreamController.js
+index 685e153..dd5fd5f 100644
+--- a/src/action/StreamController.js
++++ b/src/action/StreamController.js
+@@ -58,7 +58,8 @@ export default class StreamController extends BaseClass {
+     })
+     this.events.on(Events.ImagePlayerEnd, () => {
+       this.logger.info('bindevent', '........imageplayer end')
+-      this.events.emit(Events.PlayerEnd)
++      this.events.emit(Events.PlayerOnSeek, 0);
++      // this.events.emit(Events.PlayerEnd)
+     })
+     this.events.on(Events.PlayerWait, () => {
+       this.logger.warn('player status wait')
+@@ -96,6 +97,7 @@ export default class StreamController extends BaseClass {
+     }
+   }
+   setBaseInfo(info) {
++    // debugger;
+     this.duration = info.duration
+     this.tsNumber = info.tsNumber
+   }
+diff --git a/src/audio/AudioContextPlayer.js b/src/audio/AudioContextPlayer.js
+index 453fd75..5ac64f8 100644
+--- a/src/audio/AudioContextPlayer.js
++++ b/src/audio/AudioContextPlayer.js
+@@ -90,10 +90,10 @@ export default class AudioContextPlayer extends BaseClass {
+                     let sourceSize = outputBuffer.length
+                     let audioData = this.audioProvider.provide(sourceSize)
+                     if(audioData.size === 0) {
+-                        if(!this.isWaiting) {
+-                            this.isWaiting = true
+-                            this.triggerEvent(EVENTS.WAIT)
+-                        }
++                        // if(!this.isWaiting) {
++                        //     this.isWaiting = true
++                        //     this.triggerEvent(EVENTS.WAIT)
++                        // }
+                         return
+                     } else {
+                         if(this.isWaiting) {
+diff --git a/src/audio/AudioPlayer.js b/src/audio/AudioPlayer.js
+index 7ebd983..91a5e23 100644
+--- a/src/audio/AudioPlayer.js
++++ b/src/audio/AudioPlayer.js
+@@ -51,6 +51,8 @@ export default class AudioPlayer extends BaseClass {
+     })
+     this.addEventListener('waiting', () => {
+       this.ready = false
++      debugger;
++      
+       if (!this.end) {
+         this.logger.warn('audioPlayer waiting', this.player.currentTime, this.currentPTS)
+         this.status = 'waiting'
+diff --git a/src/components/screen/Poster.js b/src/components/screen/Poster.js
+index 21d868c..427687b 100644
+--- a/src/components/screen/Poster.js
++++ b/src/components/screen/Poster.js
+@@ -148,7 +148,7 @@ class Poster extends BaseComponent {
+     super(options)
+     this.options = options
+     if (!options.player.poster) {
+-      this.data.poster = GOLDPLAY_LEGO_BASE64
++      // this.data.poster = GOLDPLAY_LEGO_BASE64
+     } else {
+       this.data.poster = options.player.poster
+     }
+diff --git a/src/config/EventsConfig.js b/src/config/EventsConfig.js
+index 41cda7c..40dfca4 100644
+--- a/src/config/EventsConfig.js
++++ b/src/config/EventsConfig.js
+@@ -104,6 +104,8 @@ const Events = {
+   PlayerThrowError: 'Player.throwError',
+ 
+   StreamDataReady: 'StreamController.dataReady',
++
++  LivingStreamPlay: 'StreamController.livingPlay'
+ }
+ 
+ export default Events
+\ No newline at end of file
+diff --git a/src/control-bar/ControlBarController.js b/src/control-bar/ControlBarController.js
+index 45a77f3..64855bf 100644
+--- a/src/control-bar/ControlBarController.js
++++ b/src/control-bar/ControlBarController.js
+@@ -122,6 +122,7 @@ class ControlBarController extends BaseController {
+     ]
+     eventsArr.forEach(item => {
+       this.events.on(item, () => {
++        debugger;
+         this.waitingBar.showWaiting()
+       })
+     })
+@@ -140,9 +141,9 @@ class ControlBarController extends BaseController {
+     })
+     this.events.on(Events.PlayerOnSeek, time => {
+       let duration = this.loadData.sourceData.duration
+-      if (time < duration * 1000) {
+-        this.events.emit(Events.ControlBarPauseLoading)
+-      }
++      // if (time < duration * 1000) {
++      //   this.events.emit(Events.ControlBarPauseLoading)
++      // }
+     })
+     this.events.on(Events.ControlBarPauseLoading, () => {
+       if (this.pauseButton.data.status !== 'pauseloading') {
+@@ -153,6 +154,10 @@ class ControlBarController extends BaseController {
+       this.pauseButton.show()
+     })
+ 
++    this.events.on(Events.LivingStreamPlay, () => {
++      this.events.emit(Events.PlayerOnPlay, this)
++    })
++
+     delegator(this.options.$container).on(
+       'click',
+       '.' + cssName.playButton,
+@@ -176,6 +181,7 @@ class ControlBarController extends BaseController {
+       '.' + cssName.replayButton,
+       () => {
+         this.events.emit(Events.PlayerOnSeek, this.player.startTime)
++        // this.events.emit(Events.PlayerOnPlay, this)
+       }
+     )
+   }
+diff --git a/src/data-processor/dataProcessorController.js b/src/data-processor/dataProcessorController.js
+index 149115c..30040d1 100644
+--- a/src/data-processor/dataProcessorController.js
++++ b/src/data-processor/dataProcessorController.js
+@@ -42,7 +42,7 @@ export default class DataProcessorController extends BaseClass {
+           this.onDecoded(data)
+           break
+         case 'demuxedAAC':
+-          this.onDemuxedAAC(data)
++          // this.onDemuxedAAC(data)
+           break
+         case 'partEnd':
+             this.onPartEnd(data)
+diff --git a/src/imageplayer/ImagePlayer.js b/src/imageplayer/ImagePlayer.js
+index 7019ede..684a613 100644
+--- a/src/imageplayer/ImagePlayer.js
++++ b/src/imageplayer/ImagePlayer.js
+@@ -86,6 +86,7 @@ export default class ImagePlayer extends BaseClass {
+         this.firstRender = true
+         this.events.emit(Events.PlayerLoadedMetaData, image.width, image.height)
+       }
++      // debugger;
+       this.screen.drawFrame(image)
+       this.currentTime = image.pts
+       this.events.emit(Events.ImagePlayerRenderEnd, time)

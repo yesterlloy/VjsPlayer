@@ -1,0 +1,338 @@
+/*
+  Player Skin Designer for Video.js
+  http://videojs.com
+
+  To customize the player skin edit 
+  the CSS below. Click "details" 
+  below to add comments or questions.
+  This file uses some SCSS. Learn more  
+  at http://sass-lang.com/guide)
+
+  This designer can be linked to at:
+  https://codepen.io/heff/pen/EarCt/left/?editors=010
+*/
+
+// The following are SCSS variables to automate some of the values.
+// But don't feel limited by them. Change/replace whatever you want.
+
+// The color of icons, text, and the big play button border.
+// Try changing to #0f0
+$primary-foreground-color: #fff; // #fff default
+
+// The default color of control backgrounds is mostly black but with a little
+// bit of blue so it can still be seen on all-black video frames, which are common.
+// Try changing to #900
+$primary-background-color: #2b333f; // #2B333F default
+
+// Try changing to true
+$center-big-play-button: false; // true default
+
+$yunli-color: #18caf8;
+
+.vjs-yunli.video-js {
+  overflow: hidden;
+  /* The base font size controls the size of everything, not just text.
+    All dimensions use em-based sizes so that the scale along with the font size.
+    Try increasing it to 15px and see what happens. */
+  font-size: 15px;
+
+  /* The main font color changes the ICON COLORS as well as the text */
+  color: $primary-foreground-color;
+
+  button {
+    outline: 0 none;
+  }
+
+  /* The "Big Play Button" is the play button that shows before the video plays.
+   To center it set the align values to center and middle. The typical location
+   of the button is the center, but there is trend towards moving it to a corner
+   where it gets out of the way of valuable content in the poster image.*/
+  .vjs-big-play-button {
+    /* 
+    The font size is what makes the big play button...big. 
+     All width/height values use ems, which are a multiple of the font size.
+     If the .video-js font-size is 10px, then 3em equals 30px.
+  */
+    font-size: 3em;
+
+    /* 
+    We're using SCSS vars here because the values are used in multiple places.
+     Now that font size is set, the following em values will be a multiple of the
+     new font size. If the font-size is 3em (30px), then setting any of
+     the following values to 3em would equal 30px. 3 * font-size.
+  */
+
+    $big-play-width: 1.2em;
+    /* 1.5em = 45px default */
+    $big-play-height: 1.2em;
+
+    line-height: $big-play-height;
+    height: $big-play-height;
+    width: $big-play-width;
+
+    /* 0.06666em = 2px default */
+    border: 1px solid $primary-foreground-color;
+    /* 0.3em = 9px default */
+    border-radius: $big-play-width/2;
+
+    /* Align center */
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  &.vjs-paused .vjs-big-play-button {
+    display: block;
+  }
+  &.vjs-paused.vjs-error .vjs-big-play-button {
+    display: none;
+  }
+
+  /* The default color of control backgrounds is mostly black but with a little
+   bit of blue so it can still be seen on all-black video frames, which are common. */
+  .vjs-control-bar,
+  .vjs-big-play-button,
+  .vjs-menu-button .vjs-menu-content {
+    /* IE8 - has no alpha support */
+    background-color: $primary-background-color;
+    /* Opacity: 1.0 = 100%, 0.0 = 0% */
+    background-color: rgba($primary-background-color, 0.7);
+  }
+
+  // Make a slightly lighter version of the main background
+  // for the slider background.
+  $slider-bg-color: lighten($primary-background-color, 33%);
+
+  /* Slider - used for Volume bar and Progress bar */
+  .vjs-slider {
+    background-color: $slider-bg-color;
+    background-color: rgba($slider-bg-color, 0.5);
+  }
+
+  /* The slider bar color is used for the progress bar and the volume bar
+   (the first two can be removed after a fix that's coming) */
+  .vjs-volume-level,
+  .vjs-play-progress,
+  .vjs-slider-bar {
+    background: $primary-foreground-color;
+  }
+
+  /* The main progress bar also has a bar that shows how much has been loaded. */
+  .vjs-load-progress {
+    /* For IE8 we'll lighten the color */
+    background: lighten($slider-bg-color, 25%);
+    /* Otherwise we'll rely on stacked opacities */
+    background: rgba($slider-bg-color, 0.5);
+  }
+
+  /* The load progress bar also has internal divs that represent
+   smaller disconnected loaded time ranges */
+  .vjs-load-progress div {
+    /* For IE8 we'll lighten the color */
+    background: lighten($slider-bg-color, 50%);
+    /* Otherwise we'll rely on stacked opacities */
+    background: rgba($slider-bg-color, 0.75);
+  }
+
+  /** 进度条 **/
+  .vjs-progress-control {
+    position: absolute;
+    top: -0.3em;
+    left: 0;
+    width: 100%;
+    height: 0.3em;
+  }
+
+  /** 进度条两边不留白 **/
+  .vjs-progress-control .vjs-progress-holder {
+    margin: 0;
+  }
+
+  /** 进度条已播放背景色 **/
+  .vjs-play-progress {
+    background-color: $yunli-color;
+  }
+
+  /** 倍速选中背景色 **/
+  .vjs-menu li.vjs-selected {
+    background-color: transparent;
+    color: $yunli-color;
+  }
+
+  /** 显示时间 xx/xx **/
+  .vjs-current-time,
+  .vjs-time-divider,
+  .vjs-duration {
+    display: block;
+  }
+
+  .vjs-current-time {
+    padding-right: 2px;
+  }
+  .vjs-duration {
+    padding-left: 2px;
+  }
+
+  .vjs-time-divider {
+    padding-left: 0;
+    padding-right: 0;
+    min-width: auto;
+  }
+
+  /** 占据剩余空间 **/
+  .vjs-custom-control-spacer {
+    display: block;
+    flex: 1;
+  }
+
+  .vjs-live-display {
+    padding-left: 1em;
+  }
+
+  .yl-spin-dot-item {
+    position: absolute;
+    display: block;
+    width: 9px;
+    height: 9px;
+    background-color: $yunli-color;
+    border-radius: 100%;
+    transform: scale(0.75);
+    transform-origin: 50% 50%;
+    opacity: 0.1;
+    animation: ylSpinMove 1s infinite linear alternate;
+  }
+
+  /** 离边框的距离 */
+  $gap: 8px;
+  .yl-spin-dot-item:nth-child(1) {
+    top: $gap;
+    left: $gap;
+  }
+
+  .yl-spin-dot-item:nth-child(2) {
+    top: $gap;
+    right: $gap;
+    animation-delay: 0.4s;
+  }
+
+  .yl-spin-dot-item:nth-child(3) {
+    right: $gap;
+    bottom: $gap;
+    animation-delay: 0.8s;
+  }
+
+  .yl-spin-dot-item:nth-child(4) {
+    bottom: $gap;
+    left: $gap;
+    animation-delay: 1.2s;
+  }
+
+  .vjs-loading-spinner {
+    transform: rotate(45deg);
+    animation: ylRotate 1.2s infinite linear;
+    visibility: visible;
+    border: 0 none;
+    opacity: 1;
+
+    &:before,
+    &:after {
+      display: none;
+    }
+  }
+
+  &.vjs-error .vjs-loading-spinner {
+    display: none;
+  }
+
+  &.vjs-loading-data {
+    .vjs-big-play-button {
+      display: none;
+    }
+
+    .vjs-loading-spinner {
+      display: block;
+    }
+  }
+
+  @keyframes ylRotate {
+    to {
+      transform: rotate(405deg);
+    }
+  }
+
+  @keyframes ylSpinMove {
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /** 错误提示 **/
+  $yunl-error-width: 80px;
+  @mixin yunlierror($name) {
+    background-image: url(img/#{$name}.png);
+    background-position: left top;
+    background-repeat: no-repeat;
+    background-size: 100% auto;
+    height: $yunl-error-width;
+    width: $yunl-error-width;
+  }
+  &.vjs-error .vjs-error-display {
+    cursor: pointer;
+
+    .vjs-yunli-error {
+      width: $yunl-error-width + 40px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .vjs-yunli-offline {
+      @include yunlierror("offline");
+    }
+    .vjs-yunli-timeout {
+      @include yunlierror("timeout");
+    }
+    .vjs-yunli-notfound {
+      @include yunlierror("notfound");
+    }
+    .vjs-yunli-shutdown {
+      @include yunlierror("shutdown");
+    }
+    .vjs-yunli-neterror {
+      @include yunlierror("offline");
+    }
+
+    &:hover {
+      .vjs-yunli-tip {
+        color: $yunli-color;
+      }
+    }
+    .vjs-yunli-tip {
+      padding-top: 10px;
+      font-size: 14px;
+      font-weight: normal;
+      color: #fff;
+    }
+
+    &:before {
+      display: none;
+    }
+  }
+
+  .vjs-yunli-snap {
+    text-align: center;
+    .vjs-icon-placeholder {
+      display: inline-block;
+      width: 25px;
+      height: 25px;
+      background-image: url(img/snapshot.png);
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-size: 100% auto;
+    }
+  }
+}

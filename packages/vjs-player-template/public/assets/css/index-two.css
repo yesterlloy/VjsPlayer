@@ -1,0 +1,574 @@
+.yl-comp-field-label {
+  color: #fff;
+  flex: 1;
+  height: 26px;
+  min-width: 112px;
+  line-height: 26px;
+  padding-right: 5px;
+  padding-left: 12px;
+}
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flex {
+  flex: 1;
+  display: flex;
+}
+.left {
+  text-align: left;
+}
+.right {
+  text-align: right;
+}
+.center {
+  text-align: center;
+}
+.font1 {
+  color: #fff;
+  font-size: 12px;
+}
+.font2 {
+  color: #fff;
+  font-size: 14px;
+}
+.font3 {
+  color: #fff;
+  font-size: 16px;
+}
+span {
+  user-select: none;
+  cursor: pointer;
+}
+.row {
+  width: 100%;
+  display: flex;
+}
+.row .col-* {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.col-1 {
+  flex: 1;
+}
+.col-2 {
+  flex: 2;
+}
+.col-3 {
+  flex: 3;
+}
+.col-4 {
+  flex: 4;
+}
+.col-5 {
+  flex: 5;
+}
+.col-6 {
+  flex: 6;
+}
+.col-7 {
+  flex: 7;
+}
+.col-8 {
+  flex: 8;
+}
+.col-9 {
+  flex: 9;
+}
+.col-10 {
+  flex: 10;
+}
+.col-11 {
+  flex: 11;
+}
+.col-12 {
+  padding-left: 8px;
+  padding-right: 8px;
+  flex: 12;
+}
+.cursor {
+  cursor: pointer;
+}
+.icon-arrow {
+  user-select: none;
+  pointer-events: none;
+  cursor: pointer;
+  color: #A1AEB3;
+  font-style: normal;
+  font-size: 12px;
+  padding: 1px 2px;
+  line-height: 26px;
+  display: inline-block;
+}
+.icon-arrow > * {
+  transition: transform 0.3s ease-in-out;
+}
+.icon-arrow.open > * {
+  transform: rotate(0.25turn);
+}
+/** padding margin **/
+.paddingRight4 {
+  padding-right: 4px;
+}
+.paddingRight8 {
+  padding-right: 8px;
+}
+.paddingRight12 {
+  padding-right: 12px;
+}
+.paddingRight16 {
+  padding-right: 16px;
+}
+.paddingRight20 {
+  padding-right: 20px;
+}
+.marginRight4 {
+  margin-right: 4px;
+}
+.marginRight8 {
+  margin-right: 8px;
+}
+.marginRight12 {
+  margin-right: 12px;
+}
+.marginRight16 {
+  margin-right: 16px;
+}
+.marginRight20 {
+  margin-right: 20px;
+}
+.paddingLeft16 {
+  padding-left: 16px;
+}
+.marginLeft16 {
+  margin-left: 16px;
+}
+.paddingLeft8 {
+  padding-left: 8px;
+}
+.marginLeft8 {
+  margin-left: 8px;
+}
+.paddingLeft0 {
+  padding-left: 0px;
+}
+.paddingLeft4 {
+  padding-left: 4px;
+}
+.marginLeft4 {
+  margin-left: 4px;
+}
+.paddingBottom16 {
+  padding-bottom: 16px;
+}
+.marginBottom16 {
+  margin-bottom: 16px;
+}
+.paddingBottom8 {
+  padding-bottom: 8px;
+}
+.marginBottom8 {
+  margin-bottom: 8px;
+}
+.paddingBottom4 {
+  padding-bottom: 4px;
+}
+.marginBottom4 {
+  margin-bottom: 4px;
+}
+.paddingTop16 {
+  padding-top: 16px;
+}
+.marginTop16 {
+  margin-top: 16px;
+}
+.paddingTop8 {
+  padding-top: 8px;
+}
+.marginTop8 {
+  margin-top: 8px;
+}
+.paddingTop4 {
+  padding-top: 4px;
+}
+.marginTop4 {
+  margin-top: 4px;
+}
+/***/
+.comp-input .comp-input-content {
+  line-height: 16px;
+  color: #a1aeb3;
+  width: 100%;
+  caret-color: #2483ff;
+  box-sizing: border-box;
+  box-shadow: none;
+  margin: 0;
+  outline: 0;
+  border-radius: 0;
+  font-size: 12px;
+  border: 1px solid #0b0c0d;
+  transition: border 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  height: 100%;
+  flex: 1;
+}
+.comp-input .comp-input-content .input {
+  font-size: 12px;
+  color: #fff;
+  flex: 1;
+  background: 0 0;
+  display: block;
+  line-height: 16px;
+  resize: none;
+  padding: 0 7px;
+  border: none;
+  width: 38px;
+  height: 24px;
+  background: #262C33;
+}
+.comp-input .input-operation {
+  box-sizing: border-box;
+  width: 20px;
+  border: 1px solid #0b0c0d;
+}
+.comp-input .input-operation span {
+  line-height: 16px;
+  font-size: 12px;
+  color: #a1aeb3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 12px;
+  line-height: 12px;
+  border: 1px solid transparent;
+  transition: border 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+.comp-input .input-operation span:hover {
+  border: 1px solid #2483ff;
+  z-index: 1;
+}
+.comp-drop-panel {
+  flex-flow: column;
+}
+.comp-drop-panel .comp-drop-panel-header {
+  height: 26px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(52, 52, 52, 0.5);
+}
+.comp-drop-panel .drop-operation-icon {
+  display: inline-block;
+  margin-right: 8px;
+}
+.comp-drop-panel .comp-drop-panel-container {
+  overflow: hidden;
+  transition: 0.5s ease-in-out;
+  display: none;
+  padding: 8px 0px;
+  background: #0b0c0d;
+}
+.comp-drop-panel .comp-drop-panel-container.open {
+  display: block;
+}
+.comp-drop-panel .comp-drop-panel-container .comp-drop-panel-header {
+  padding-bottom: 8px;
+  height: 34px;
+}
+.comp-drop-panel .comp-drop-panel-container .yl-comp-text-field {
+  padding: 0px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.comp-drop-panel .comp-drop-panel-container .yl-comp-text-field:last-child {
+  margin-bottom: 0px;
+}
+.comp-select {
+  cursor: pointer;
+  background: #262C33;
+  border: 1px solid #0b0c0d;
+  box-sizing: border-box;
+  height: 26px;
+  line-height: 26px;
+}
+.comp-select:hover {
+  border-color: #2681FF;
+}
+.comp-select .comp-select-label {
+  pointer-events: none;
+}
+.comp-select > div {
+  padding-left: 8px;
+  flex: 1;
+}
+.comp-select > .icon {
+  box-sizing: content-box;
+  line-height: 22px;
+  max-width: 12px;
+}
+.comp-select-list {
+  position: absolute;
+  z-index: 10;
+  margin-top: -5px;
+  box-shadow: none;
+  background: #13161A;
+  max-height: 300px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid #2681FF;
+  border-radius: 0 !important;
+  box-sizing: border-box;
+  margin-left: -1000px;
+}
+.comp-select-list ul {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.comp-select-list li {
+  color: #fff;
+  padding-left: 12px;
+  height: 24px;
+  line-height: 24px;
+  list-style: none;
+  border-left: 2px solid transparent;
+}
+.comp-select-list li:hover {
+  padding: 0 12px;
+  background: #1B3964;
+  border-left: 2px solid #2681FF;
+  cursor: pointer;
+}
+.comp-switch {
+  box-sizing: content-box;
+  padding: 4px 0;
+  background-clip: content-box !important;
+  display: inline-block;
+  position: relative;
+  width: 26px;
+  height: 12px;
+  cursor: pointer;
+}
+.comp-switch::before {
+  content: '';
+  display: block;
+  position: absolute;
+  background: #303740;
+  left: 4px;
+  top: 4px;
+  width: 26px;
+  height: 12px;
+  border-radius: 6px;
+  transition: 0.2s ease-in-out;
+  border: 1px solid #0b0c0d;
+  box-sizing: border-box;
+}
+.comp-switch::after {
+  content: '';
+  display: block;
+  position: absolute;
+  background: white;
+  left: 5px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  transition: 0.2s ease-in-out;
+  box-shadow: 0 0 3px 0 rgba(0, 0, 0, 0.67);
+}
+.comp-switch.open::before {
+  background: #2483FF;
+}
+.comp-switch.open::after {
+  left: 19px;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 8px;
+  width: 8px;
+  margin-top: 0px;
+  /*使滑块超出轨道部分的偏移量相等*/
+  background: #2681FF;
+  border-radius: 0;
+  /*外观设置为圆形*/
+  border: solid 0.125em #fff;
+  /*设置边框*/
+}
+.comp-range {
+  cursor: pointer;
+  height: 2px;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  outline: 0;
+  margin: 0;
+  display: inline-block;
+}
+.comp-color .comp-color-tag {
+  border: 3px solid #FFF;
+  width: 24px;
+  background: red;
+}
+.comp-color .comp-color-tag2 {
+  width: 24px;
+  background: red;
+}
+/** 覆盖颜色插件 */
+.sketch-picker {
+  width: 192px !important;
+  position: fixed;
+}
+.comp-checkbox {
+  line-height: 26px;
+  white-space: nowrap;
+}
+.comp-checkbox .comp-checkbox-box {
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+  height: 15px;
+  width: 15px;
+  border: 1px solid #3a4659;
+  outline: 1px solid #0b0c0d;
+  background: 0 0;
+  transition: 0.2s;
+  cursor: pointer;
+}
+.comp-checkbox .comp-checkbox-box input[type=checkbox] {
+  visibility: hidden;
+}
+.comp-checkbox .comp-checkbox-box.checked {
+  border-color: #2483ff;
+}
+.comp-checkbox .comp-checkbox-box.checked::after {
+  position: absolute;
+  content: '';
+  width: 7px;
+  height: 3px;
+  top: 3px;
+  left: 2px;
+  border: 1px solid #2483ff;
+  border-top: none;
+  border-right: none;
+  background: rgba(0, 0, 0, 0);
+  -webkit-transform: rotate(-45deg);
+  transform: rotate(-45deg);
+  box-sizing: content-box;
+  opacity: 1;
+}
+.comp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(28, 34, 43, 0.5);
+}
+.comp-modal .comp-modal-content {
+  max-width: 90%;
+  width: 90%;
+  height: 90%;
+  background: #222425;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 400px;
+  color: #fff;
+  padding: 16px 20px;
+  z-index: 0;
+  cursor: default;
+  z-index: 10;
+  left: 5%;
+  top: 5%;
+}
+.comp-button {
+  color: #2483FF;
+  border: 1px solid #2483FF;
+  background: transparent;
+  width: 120px;
+  height: 24px;
+  line-height: 24px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.comp-button:hover {
+  color: #fff;
+  background: #409fff;
+  border-color: #409fff;
+  background-clip: border-box;
+}
+.comp-button:active {
+  color: #fff;
+  background: #2681FF;
+  border-color: #2681FF;
+  box-shadow: none;
+  outline: none;
+}
+.comp-button:focus {
+  outline: none;
+}
+.empty-line {
+  height: 1px;
+  width: 100%;
+  background: #282f3a;
+}
+.icon-close {
+  color: #fff;
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  font-size: 40px;
+  line-height: 18px;
+  transform: rotate(45deg);
+  cursor: pointer;
+}
+.comp-tabs .comp-tabs-ul {
+  padding: 0;
+  margin: 0;
+  overflow: auto;
+}
+.comp-tabs .comp-tabs-ul li {
+  float: left;
+  list-style: none;
+  text-align: center;
+  font-size: 14px;
+  height: 30px;
+  line-height: 28px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-right: 8px;
+  margin-left: 8px;
+}
+.comp-tabs .comp-tabs-ul li .tab-span {
+  display: inline-block;
+  border-bottom: 2px solid transparent;
+}
+.comp-tabs .comp-tabs-ul li:hover .tab-span,
+.comp-tabs .comp-tabs-ul li.active .tab-span {
+  box-sizing: border-box;
+  color: #2483FF;
+  border-bottom-color: #2483ff;
+}
+.comp-tabs .tab-container {
+  padding: 12px 0px;
+}
+.com-range-and-input {
+  display: flex;
+}
+.com-range-and-input .left-range {
+  margin-top: 14px;
+  margin-right: 10px;
+  width: 108px;
+}
+::-webkit-scrollbar {
+  display: block;
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #434b55;
+  border: 1px solid #434b55;
+}
+::-webkit-scrollbar-track {
+  background: #1c222b;
+}

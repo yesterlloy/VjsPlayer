@@ -1,0 +1,29 @@
+{
+  "name": "@yl/vjs-player-sdk",
+  "version": "0.0.10",
+  "description": "",
+  "uimodule": "YunliVjsPlayer",
+  "main": "esm/index.js",
+  "scripts": {
+    "publish": "npm publish --registry=http://172.22.0.60:4873/",
+    "start": "rollup -c rollup/dev.js -w",
+    "build": "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
+    "postbuild": "cp -f dist/* ../vjs-player-resources/src/libs/"
+  },
+  "author": "",
+  "license": "ISC",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "flv.js": "^1.5.0",
+    "video.js": "^7.8.2",
+    "videojs-flash": "^2.2.1",
+    "videojs-flvjs": "^0.2.0",
+    "videojs-swf": "^5.4.2"
+  },
+  "devDependencies": {
+    "node-sass": "^4.13.1",
+    "postcss-url": "^8.0.0"
+  }
+}

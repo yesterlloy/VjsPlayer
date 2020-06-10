@@ -1,0 +1,17 @@
+# 请参考 https://help.aliyun.com/document_detail/59293.html 了解更多关于release文件的编写方式 
+
+# 构建源码语言类型
+code.language=node10.x
+
+build.command=yarn config set registry https://registry.npm.taobao.org/;yarn global add lerna;lerna bootstrap;yarn build
+build.output=packages/vjs-player-template/build/*
+
+
+#docker编排脚本
+docker.file=Dockerfile
+
+# Docker镜像构建之后push的仓库地址
+docker.repo=registry.cn-zhangjiakou.aliyuncs.com/yunli_mid_platform/web-vjs-player
+
+#版本
+docker.tag=${ENV_IMG_TAG}

@@ -1,0 +1,494 @@
+import React, { CSSProperties } from 'react'
+import YunliVjsPlayer from '@yl/vjs-player-sdk'
+import videojs from 'video.js'
+import { getSourceType } from './utils'
+import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
+
+interface yunliVjsState {
+  playUrl: string
+  sessionID: string
+  streamType: boolean | 'live' | 'history'
+  channelID: string
+  beginTime: string
+  endTime: string
+  error: string
+  source: any
+  isPlaying: boolean
+}
+
+interface yunliVjsWithApiProps {
+
+}
+
+export default class YunliVjsPlayerApi extends React.Component<
+  any,
+  yunliVjsState
+  > {
+  player: any
+  videoNode: any
+
+  container: any
+
+  playerId: number 
+
+  constructor(props) {
+    super(props)
+
+    this.state = {
+      playUrl: '',
+      sessionID: '',
+      channelID: this.props.channelID || '',
+      streamType: this.props.yunliMode,
+      beginTime: this.props.beginTime || '',
+      endTime: this.props.endTime || '',
+      error: '',
+      source: null,
+      isPlaying: false,
+    }
+
+    this.player = {}
+    this.keepRetry = this.keepRetry.bind(this)
+  }
+
+  componentDidMount() {
+    // instantiate Video.js
+
+    console.log('this player', this.player)
+
+    this.handleMount()
+  }
+
+  // destroy player on unmount
+  componentWillUnmount() {
+    const { streamType, sessionID } = this.state
+    if (this.player) {
+      if(this.props.globalControls){
+        let yunliPlayers_ = (window as any).yunliPlayers_
+        if(yunliPlayers_ && this.player.player_ && this.player.player_.id_){
+          delete yunliPlayers_[this.player.player_.id_]
+        }
+      }
+      this.player.dispose && this.player.dispose()
+    }
+    /* 切换为心跳保活，不用手动关闭
+    if (!this.props.useCache) {
+      this.stopSource({ streamType, sessionID })
+    }
+    */
+  }
+
+  componentDidUpdate(prevProps, prevState, snapshot) {
+    console.log('did update', prevProps, this.props)
+
+    if (
+      prevProps.channelID !== this.props.channelID ||
+      prevProps.yunliMode !== this.props.yunliMode ||
+      prevProps.streamType !== this.props.streamType ||
+      prevProps.beginTime !== this.props.beginTime ||
+      prevProps.endTime !== this.props.endTime
+    ) {
+      if (this.props.channelID) {
+        this.handleUpdate({
+          sessionID: this.state.sessionID,
+          streamType: prevProps.streamType,
+          preChannelID: prevProps.channelID,
+        })
+      } else {
+        this.player.errorHandler('notfound')
+      }
+    }
+    if(prevProps.width !== this.props.width || prevProps.height !== this.props.height) {
+      //this.player.src([this.state.source])
+      //this.player.player_.el_.style.width = this.props.width
+      //this.player.player_.el_.style.height = this.props.height
+    }
+  }
+
+  keepRetry(source, intervalSecond: number = 8000, useReset: boolean = false) {
+    //console.log('playing start')
+    setTimeout(() => {
+      const { isPlaying } = this.state
+      console.log('playing', this.player.player_.paused(), Array.isArray(source), source)
+      if (this.props.yunliMode === 'history') {
+          this.player.src && this.player.src([source])
+        setTimeout(() => {
+          if (this.player.player_.paused()) {
+            this.player.src && this.player.src([source])
+          }
+        }, 8000)
+        return
+      }
+      if(!this.player.player_.paused() || isPlaying) {
+        return;
+      }
+
+      if(useReset){
+        this.player.reset()
+      } 
+      
+      console.log('after playing', JSON.stringify(source))
+      if(this.player.player_ && this.player.player_.techName_ === 'Flvjs') {
+        //this.player.dispose()
+        //this.replaceNode()
+        console.log('after playing', JSON.stringify(source))
+      }
+      this.player.src && this.player.src([source])
+      console.log('after playing 1', this.player.player_.paused(), isPlaying)
+      
+    }, intervalSecond)
+  }
+
+  replaceNode(){
+    this.player && this.player.dispose()
+    if(this.container){
+      let videoEl = document.createElement('video')
+      videoEl.className = 'vjs-yunli video-js vjs-default-skin'
+      this.container.appendChild(videoEl)
+      let opts = {...this.props}
+      opts.sources = [this.state.source]
+      setTimeout(() => {
+        this.player = new YunliVjsPlayer(videoEl, opts, function(){
+            console.log('flv video rerender', this)
+            this.play()
+        })
+      }, 200)
+    }
+  }
+
+  showModal(showTime: number = 5000){
+    let el = document.querySelector('#yl_monitor_modal')
+    if(el){
+      return
+    } else {
+      el = document.createElement('div') 
+      el.id = 'yl_monitor_modal'
+      el.setAttribute('style', 'position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:999;')
+
+      let container = document.createElement('div')
+      container.className = 'ant-spin ant-spin-lg ant-spin-spinning'
+
+      let spinner = document.createElement('div')
+      spinner.className = 'ant-spin ant-spin-lg ant-spin-spinning'
+      spinner.setAttribute('style', 'display: block;position: absolute;width: 50px;height: 50px;left:50%;top:50%;transform:transilate(-50%,-50%)')
+
+      let span = document.createElement('span')
+      span.className = 'ant-spin-dot ant-spin-dot-spin'
+
+      for (let i = 0; i < 4; i++) {
+        let it = document.createElement('i')
+        it.classList.add('ant-spin-dot-item')
+        span.appendChild(it)
+      }
+      spinner.appendChild(span)
+      el.appendChild(spinner)
+      document.body.appendChild(el)
+      setTimeout(() => {
+        document.body.removeChild(el)
+      }, showTime)
+    }
+  }
+
+  /**
+   * 处理播放器初始化
+   */
+  async handleMount() {
+    console.log('handle mount')
+    let data = {}
+    let sources: any = []
+
+    if(!this.props.yunliMode && this.props.sources) {
+      sources = this.props.sources
+    } else {
+
+      try {
+        data = await this.fetchSource()
+      } catch (err) {
+        /*
+        this.setState({
+          error: err.toString().indexOf('timeout') > -1 ? '请求超时' : '网络错误',
+        })
+        return
+        */
+        this.player && this.player.errorHandler('neterror')
+      }
+      sources = [this.getSouceByData(data)]
+    }
+    if (sources) {
+      let opts = { ...this.props }
+      opts.sources = sources
+      const this_ = this
+      this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
+        console.log('onPlayerReady', this)
+        this_.keepRetry(sources[0])
+        if(opts.autoplay){
+          console.log('autoplay play', this)
+          this_.player.play()
+        }
+        let { isPlaying } = this_.state 
+
+        this_.player.player_.on(['waiting', 'pause'], function () {
+          isPlaying = false;
+          this_.setState({ isPlaying })
+        });
+
+        this_.player.player_.on('playing', function () {
+          isPlaying = true;
+          this_.setState({ isPlaying })
+        });
+        this_.player.player_.on('error', function () {
+          this_.keepRetry(sources[0])
+        });
+        if(opts.globalControls){
+          let yunliPlayers_ = window.yunliPlayers_ || {} 
+          yunliPlayers_[this.player_.id_] = this_.player
+          window.yunliPlayers_ = yunliPlayers_
+          console.log('onplay reader over', yunliPlayers_)
+        }
+
+        if(opts.autoplay){
+          this.player_.play()
+        }
+
+
+      })
+      
+    }
+  }
+
+  /**
+   * 处理返回结果
+   * @param data 
+   */
+  getSouceByData(data) {
+    if (data.code === 0) {
+      if (!data.result.outputUrl) {
+        this.player.errorHandler('notfound')
+        return null
+      }
+
+      let outputUrl = data.result.outputUrl
+      if(this.props.toFlv){
+        outputUrl = outputUrl.replace(/m3u8$/, 'flv')
+
+      }
+      let source = {
+        src: outputUrl,
+        type: getSourceType(outputUrl),
+        sessionID: data.result.sessionID,
+        channelID: this.props.channelID,
+      }
+
+      const { channelID } = this.props
+      if(this.props.useCache){
+        sessionStorage.setItem(channelID, JSON.stringify(source))
+      }
+      this.setState({
+        error: '',
+        channelID,
+        source,
+        playUrl: outputUrl,
+        sessionID: data.result.sessionID,
+      })
+      return source
+    } else {
+      this.setState({
+        error: data.msg,
+      })
+    }
+  }
+
+  /**
+   * 处理频道更新
+   */
+  async handleUpdate({ sessionID, streamType, preChannelID }) {
+    const { channelID } = this.props
+    let source: any = null 
+    //sessionStorage中没有则删除之前的频道
+    /*
+    if (!this.props.useCache || (this.props.useCache && !sessionStorage.getItem(preChannelID))) {
+      const rs = await this.stopSource({ sessionID, streamType })
+    }
+    */
+    if(this.props.useCache) {
+      source = sessionStorage.getItem(channelID) 
+    }
+
+    let data = {}
+    if(source){
+      source = JSON.parse(source)
+      this.setState({ source })
+    } else {
+      try {
+        data = await this.fetchSource()
+      } catch (err) {
+        /*
+        this.setState({
+          error: err.toString().indexOf('timeout') > -1 ? '请求超时' : '网络错误',
+        })
+        return
+        */
+
+        this.player && this.player.errorHandler('neterror')
+      }
+      source = this.getSouceByData(data)
+    }
+    //console.log('handleUpdate yunl ', this.player.player_.id_, source)
+    if (this.player) {
+      /*
+      if(this.player.player_.techName_ === 'Flash'){
+        this.player.reset()
+      }
+      */
+      if (this.props.eventMode === 'monitor') {
+        this.showModal(5000)
+        setTimeout(() => {
+          console.log('playing aa', this.player)
+          if (this.player.player_ && this.player.player_.techName_ === 'Flvjs') {
+            this.replaceNode()
+            console.log('after playing', JSON.stringify(source))
+          } else {
+            //this.player.reset && this.player.reset()
+          }
+          this.player.src && this.player.src([source])
+          this.keepRetry(source, 8000)
+        }, 5000)
+      } else {
+        this.player.src && this.player.src([source])
+      }
+    } else {
+        let opts = { ...this.props }
+        opts.sources = [source]
+        this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
+          //console.log('onPlayerReady', this)
+          if(opts.autoplay){
+            this.play()
+          }
+        })
+    }
+
+  }
+
+  /**
+   * 获取播放地址
+   */
+  fetchSource() {
+    const {
+      yunliApiRoot = '',
+      beginTime,
+      endTime,
+      timeout = 8000,
+      channelID,
+      yunliMode,
+      outputType = 'rtmp', // 'hls' | 'rtmp'  
+    } = this.props
+    //const { channelID, streamType } = this.state
+    console.log('vjs fetch', channelID)
+    const streamType = yunliMode || 'live'
+
+    let params = {
+      channelID,
+      outputType,
+    }
+
+    let type = 'realplay'
+    if (streamType === 'history') {
+      type = 'history'
+      params = Object.assign(params, {
+        beginTime,
+        endTime,
+      })
+    }
+
+    let opt = {
+      method: 'POST',
+      url: `${yunliApiRoot}/ylv/v1/${type}/${channelID}`,
+      withCredentials: true,
+      json: true,
+      headers: {
+        Accept: 'application/json',
+      },
+      data: params,
+      timeout,
+    }
+
+    const _this = this
+    return new Promise((resolve, reject) => {
+      videojs.xhr(opt, function (err, resp) {
+        console.log('resp', resp)
+        if (err) {
+          reject(err)
+        } else {
+          resolve(resp.body)
+        }
+
+      })
+    })
+  }
+
+  /**
+   * 关闭播放地址
+   * @param param 
+   */
+  stopSource({ sessionID, streamType }) {
+    const { yunliApiRoot } = this.props
+
+    let type = 'realplay'
+    if (streamType === 'history') {
+      type = 'history'
+    }
+
+    let opt = {
+      method: 'DELETE',
+      url: `${yunliApiRoot}/ylv/v1/${type}/${sessionID}`,
+      withCredentials: true,
+      json: true,
+      headers: {
+        Accept: 'application/json',
+      },
+      data: {
+        sessionID,
+      },
+    }
+
+    return new Promise((resolve, reject) => {
+      videojs.xhr(opt, function (err, resp) {
+        if (err) {
+          reject(err)
+        } else {
+          resolve(resp.body)
+        }
+        console.log('vjs stop resp', resp)
+      })
+    })
+  }
+
+  // wrap the player in a div with a `data-vjs-player` attribute
+  // so videojs won't create additional wrapper in the DOM
+  // see https://github.com/videojs/video.js/pull/3856
+  render() {
+    console.log('render api', this)
+    let { height = '100%', width = '100%' } = this.props
+    const { error } = this.state
+
+    const contStyle = {
+      height,
+      width,
+      backgroundColor: '#000',
+    }
+
+    const errStyle: CSSProperties = {
+      color: '#fff',
+      textAlign: 'center',
+    }
+
+    return (
+      <div ref={el => (this.container = el)} style={contStyle}>
+        <video
+          ref={node => (this.videoNode = node)}
+          className="vjs-yunli video-js vjs-default-skin"
+        ></video>
+        {/*error ? <div style={errStyle}>{error}</div> : null*/}
+      </div>
+    )
+  }
+}

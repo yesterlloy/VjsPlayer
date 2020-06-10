@@ -1,0 +1,242 @@
+@charset "UTF-8";
+/*
+  Player Skin Designer for Video.js
+  http://videojs.com
+
+  To customize the player skin edit 
+  the CSS below. Click "details" 
+  below to add comments or questions.
+  This file uses some SCSS. Learn more  
+  at http://sass-lang.com/guide)
+
+  This designer can be linked to at:
+  https://codepen.io/heff/pen/EarCt/left/?editors=010
+*/
+.vjs-yunli.video-js {
+  overflow: hidden;
+  /* The base font size controls the size of everything, not just text.
+    All dimensions use em-based sizes so that the scale along with the font size.
+    Try increasing it to 15px and see what happens. */
+  font-size: 15px;
+  /* The main font color changes the ICON COLORS as well as the text */
+  color: #fff;
+  /* The "Big Play Button" is the play button that shows before the video plays.
+   To center it set the align values to center and middle. The typical location
+   of the button is the center, but there is trend towards moving it to a corner
+   where it gets out of the way of valuable content in the poster image.*/
+  /* The default color of control backgrounds is mostly black but with a little
+   bit of blue so it can still be seen on all-black video frames, which are common. */
+  /* Slider - used for Volume bar and Progress bar */
+  /* The slider bar color is used for the progress bar and the volume bar
+   (the first two can be removed after a fix that's coming) */
+  /* The main progress bar also has a bar that shows how much has been loaded. */
+  /* The load progress bar also has internal divs that represent
+   smaller disconnected loaded time ranges */
+  /** 进度条 **/
+  /** 进度条两边不留白 **/
+  /** 进度条已播放背景色 **/
+  /** 倍速选中背景色 **/
+  /** 显示时间 xx/xx **/
+  /** 占据剩余空间 **/
+  /** 离边框的距离 */
+  /** 错误提示 **/ }
+  .vjs-yunli.video-js button {
+    outline: 0 none; }
+  .vjs-yunli.video-js .vjs-big-play-button {
+    /* 
+    The font size is what makes the big play button...big. 
+     All width/height values use ems, which are a multiple of the font size.
+     If the .video-js font-size is 10px, then 3em equals 30px.
+  */
+    font-size: 3em;
+    /* 
+    We're using SCSS vars here because the values are used in multiple places.
+     Now that font size is set, the following em values will be a multiple of the
+     new font size. If the font-size is 3em (30px), then setting any of
+     the following values to 3em would equal 30px. 3 * font-size.
+  */
+    /* 1.5em = 45px default */
+    line-height: 1.2em;
+    height: 1.2em;
+    width: 1.2em;
+    /* 0.06666em = 2px default */
+    border: 1px solid #fff;
+    /* 0.3em = 9px default */
+    border-radius: 0.6em;
+    /* Align center */
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%); }
+  .vjs-yunli.video-js.vjs-paused .vjs-big-play-button {
+    display: block; }
+  .vjs-yunli.video-js.vjs-paused.vjs-error .vjs-big-play-button {
+    display: none; }
+  .vjs-yunli.video-js .vjs-control-bar,
+  .vjs-yunli.video-js .vjs-big-play-button,
+  .vjs-yunli.video-js .vjs-menu-button .vjs-menu-content {
+    /* IE8 - has no alpha support */
+    background-color: #2b333f;
+    /* Opacity: 1.0 = 100%, 0.0 = 0% */
+    background-color: rgba(43, 51, 63, 0.7); }
+  .vjs-yunli.video-js .vjs-slider {
+    background-color: #73859f;
+    background-color: rgba(115, 133, 159, 0.5); }
+  .vjs-yunli.video-js .vjs-volume-level,
+  .vjs-yunli.video-js .vjs-play-progress,
+  .vjs-yunli.video-js .vjs-slider-bar {
+    background: #fff; }
+  .vjs-yunli.video-js .vjs-load-progress {
+    /* For IE8 we'll lighten the color */
+    background: #bfc7d3;
+    /* Otherwise we'll rely on stacked opacities */
+    background: rgba(115, 133, 159, 0.5); }
+  .vjs-yunli.video-js .vjs-load-progress div {
+    /* For IE8 we'll lighten the color */
+    background: white;
+    /* Otherwise we'll rely on stacked opacities */
+    background: rgba(115, 133, 159, 0.75); }
+  .vjs-yunli.video-js .vjs-progress-control {
+    position: absolute;
+    top: -0.3em;
+    left: 0;
+    width: 100%;
+    height: 0.3em; }
+  .vjs-yunli.video-js .vjs-progress-control .vjs-progress-holder {
+    margin: 0; }
+  .vjs-yunli.video-js .vjs-play-progress {
+    background-color: #18caf8; }
+  .vjs-yunli.video-js .vjs-menu li.vjs-selected {
+    background-color: transparent;
+    color: #18caf8; }
+  .vjs-yunli.video-js .vjs-current-time,
+  .vjs-yunli.video-js .vjs-time-divider,
+  .vjs-yunli.video-js .vjs-duration {
+    display: block; }
+  .vjs-yunli.video-js .vjs-current-time {
+    padding-right: 2px; }
+  .vjs-yunli.video-js .vjs-duration {
+    padding-left: 2px; }
+  .vjs-yunli.video-js .vjs-time-divider {
+    padding-left: 0;
+    padding-right: 0;
+    min-width: auto; }
+  .vjs-yunli.video-js .vjs-custom-control-spacer {
+    display: block;
+    flex: 1; }
+  .vjs-yunli.video-js .vjs-live-display {
+    padding-left: 1em; }
+  .vjs-yunli.video-js .yl-spin-dot-item {
+    position: absolute;
+    display: block;
+    width: 9px;
+    height: 9px;
+    background-color: #18caf8;
+    border-radius: 100%;
+    transform: scale(0.75);
+    transform-origin: 50% 50%;
+    opacity: 0.1;
+    animation: ylSpinMove 1s infinite linear alternate; }
+  .vjs-yunli.video-js .yl-spin-dot-item:nth-child(1) {
+    top: 8px;
+    left: 8px; }
+  .vjs-yunli.video-js .yl-spin-dot-item:nth-child(2) {
+    top: 8px;
+    right: 8px;
+    animation-delay: 0.4s; }
+  .vjs-yunli.video-js .yl-spin-dot-item:nth-child(3) {
+    right: 8px;
+    bottom: 8px;
+    animation-delay: 0.8s; }
+  .vjs-yunli.video-js .yl-spin-dot-item:nth-child(4) {
+    bottom: 8px;
+    left: 8px;
+    animation-delay: 1.2s; }
+  .vjs-yunli.video-js .vjs-loading-spinner {
+    transform: rotate(45deg);
+    animation: ylRotate 1.2s infinite linear;
+    visibility: visible;
+    border: 0 none;
+    opacity: 1; }
+    .vjs-yunli.video-js .vjs-loading-spinner:before, .vjs-yunli.video-js .vjs-loading-spinner:after {
+      display: none; }
+  .vjs-yunli.video-js.vjs-error .vjs-loading-spinner {
+    display: none; }
+  .vjs-yunli.video-js.vjs-loading-data .vjs-big-play-button {
+    display: none; }
+  .vjs-yunli.video-js.vjs-loading-data .vjs-loading-spinner {
+    display: block; }
+
+@keyframes ylRotate {
+  to {
+    transform: rotate(405deg); } }
+
+@keyframes ylSpinMove {
+  to {
+    opacity: 1;
+    transform: scale(1); } }
+  .vjs-yunli.video-js.vjs-error .vjs-error-display {
+    cursor: pointer; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-yunli-error {
+      width: 120px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-yunli-offline {
+      background-image: url(img/offline.png);
+      background-position: left top;
+      background-repeat: no-repeat;
+      background-size: 100% auto;
+      height: 80px;
+      width: 80px; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-yunli-timeout {
+      background-image: url(img/timeout.png);
+      background-position: left top;
+      background-repeat: no-repeat;
+      background-size: 100% auto;
+      height: 80px;
+      width: 80px; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-yunli-notfound {
+      background-image: url(img/notfound.png);
+      background-position: left top;
+      background-repeat: no-repeat;
+      background-size: 100% auto;
+      height: 80px;
+      width: 80px; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-yunli-shutdown {
+      background-image: url(img/shutdown.png);
+      background-position: left top;
+      background-repeat: no-repeat;
+      background-size: 100% auto;
+      height: 80px;
+      width: 80px; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-yunli-neterror {
+      background-image: url(img/offline.png);
+      background-position: left top;
+      background-repeat: no-repeat;
+      background-size: 100% auto;
+      height: 80px;
+      width: 80px; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display:hover .vjs-yunli-tip {
+      color: #18caf8; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-yunli-tip {
+      padding-top: 10px;
+      font-size: 14px;
+      font-weight: normal;
+      color: #fff; }
+    .vjs-yunli.video-js.vjs-error .vjs-error-display:before {
+      display: none; }
+  .vjs-yunli.video-js .vjs-yunli-snap {
+    text-align: center; }
+    .vjs-yunli.video-js .vjs-yunli-snap .vjs-icon-placeholder {
+      display: inline-block;
+      width: 25px;
+      height: 25px;
+      background-image: url(img/snapshot.png);
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-size: 100% auto; }
