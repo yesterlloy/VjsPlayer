@@ -1,6 +1,6 @@
 (function (global, factory) {
-	typeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory(require('react'), require('video.js'), require('@yl/vjs-player-sdk/dist/yunli-vjs-skin.css')) :
-	typeof define === 'function' && define.amd ? define(['react', 'video.js', '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'], factory) :
+	typeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory(require('react'), require('video.js')) :
+	typeof define === 'function' && define.amd ? define(['react', 'video.js'], factory) :
 	(global = global || self, global.YunliVjsPlayerWithApi = factory(global.React, global.videojs));
 }(this, (function (React, videojs) { 'use strict';
 
@@ -1722,6 +1722,84 @@
 
 	var construct$3 = construct$2;
 
+	var nativeAssign = Object.assign;
+	var defineProperty$5 = Object.defineProperty;
+
+	// `Object.assign` method
+	// https://tc39.github.io/ecma262/#sec-object.assign
+	var objectAssign = !nativeAssign || fails(function () {
+	  // should have correct order of operations (Edge bug)
+	  if (descriptors && nativeAssign({ b: 1 }, nativeAssign(defineProperty$5({}, 'a', {
+	    enumerable: true,
+	    get: function () {
+	      defineProperty$5(this, 'b', {
+	        value: 3,
+	        enumerable: false
+	      });
+	    }
+	  }), { b: 2 })).b !== 1) return true;
+	  // should work with symbols and should have deterministic property order (V8 bug)
+	  var A = {};
+	  var B = {};
+	  // eslint-disable-next-line no-undef
+	  var symbol = Symbol();
+	  var alphabet = 'abcdefghijklmnopqrst';
+	  A[symbol] = 7;
+	  alphabet.split('').forEach(function (chr) { B[chr] = chr; });
+	  return nativeAssign({}, A)[symbol] != 7 || objectKeys(nativeAssign({}, B)).join('') != alphabet;
+	}) ? function assign(target, source) { // eslint-disable-line no-unused-vars
+	  var T = toObject(target);
+	  var argumentsLength = arguments.length;
+	  var index = 1;
+	  var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+	  var propertyIsEnumerable = objectPropertyIsEnumerable.f;
+	  while (argumentsLength > index) {
+	    var S = indexedObject(arguments[index++]);
+	    var keys = getOwnPropertySymbols ? objectKeys(S).concat(getOwnPropertySymbols(S)) : objectKeys(S);
+	    var length = keys.length;
+	    var j = 0;
+	    var key;
+	    while (length > j) {
+	      key = keys[j++];
+	      if (!descriptors || propertyIsEnumerable.call(S, key)) T[key] = S[key];
+	    }
+	  } return T;
+	} : nativeAssign;
+
+	// `Object.assign` method
+	// https://tc39.github.io/ecma262/#sec-object.assign
+	_export({ target: 'Object', stat: true, forced: Object.assign !== objectAssign }, {
+	  assign: objectAssign
+	});
+
+	var assign = path.Object.assign;
+
+	var assign$1 = assign;
+
+	var assign$2 = assign$1;
+
+	var _extends_1 = createCommonjsModule(function (module) {
+	function _extends() {
+	  module.exports = _extends = assign$2 || function (target) {
+	    for (var i = 1; i < arguments.length; i++) {
+	      var source = arguments[i];
+
+	      for (var key in source) {
+	        if (Object.prototype.hasOwnProperty.call(source, key)) {
+	          target[key] = source[key];
+	        }
+	      }
+	    }
+
+	    return target;
+	  };
+
+	  return _extends.apply(this, arguments);
+	}
+
+	module.exports = _extends;
+	});
+
 	// `String.prototype.{ codePointAt, at }` methods implementation
 	var createMethod$2 = function (CONVERT_TO_STRING) {
 	  return function ($this, pos) {
@@ -2610,61 +2688,9 @@
 
 	var concat$2 = concat$1;
 
-	var nativeAssign = Object.assign;
-	var defineProperty$5 = Object.defineProperty;
+	var assign$3 = assign;
 
-	// `Object.assign` method
-	// https://tc39.github.io/ecma262/#sec-object.assign
-	var objectAssign = !nativeAssign || fails(function () {
-	  // should have correct order of operations (Edge bug)
-	  if (descriptors && nativeAssign({ b: 1 }, nativeAssign(defineProperty$5({}, 'a', {
-	    enumerable: true,
-	    get: function () {
-	      defineProperty$5(this, 'b', {
-	        value: 3,
-	        enumerable: false
-	      });
-	    }
-	  }), { b: 2 })).b !== 1) return true;
-	  // should work with symbols and should have deterministic property order (V8 bug)
-	  var A = {};
-	  var B = {};
-	  // eslint-disable-next-line no-undef
-	  var symbol = Symbol();
-	  var alphabet = 'abcdefghijklmnopqrst';
-	  A[symbol] = 7;
-	  alphabet.split('').forEach(function (chr) { B[chr] = chr; });
-	  return nativeAssign({}, A)[symbol] != 7 || objectKeys(nativeAssign({}, B)).join('') != alphabet;
-	}) ? function assign(target, source) { // eslint-disable-line no-unused-vars
-	  var T = toObject(target);
-	  var argumentsLength = arguments.length;
-	  var index = 1;
-	  var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
-	  var propertyIsEnumerable = objectPropertyIsEnumerable.f;
-	  while (argumentsLength > index) {
-	    var S = indexedObject(arguments[index++]);
-	    var keys = getOwnPropertySymbols ? objectKeys(S).concat(getOwnPropertySymbols(S)) : objectKeys(S);
-	    var length = keys.length;
-	    var j = 0;
-	    var key;
-	    while (length > j) {
-	      key = keys[j++];
-	      if (!descriptors || propertyIsEnumerable.call(S, key)) T[key] = S[key];
-	    }
-	  } return T;
-	} : nativeAssign;
-
-	// `Object.assign` method
-	// https://tc39.github.io/ecma262/#sec-object.assign
-	_export({ target: 'Object', stat: true, forced: Object.assign !== objectAssign }, {
-	  assign: objectAssign
-	});
-
-	var assign = path.Object.assign;
-
-	var assign$1 = assign;
-
-	var assign$2 = assign$1;
+	var assign$4 = assign$3;
 
 	var runtime_1 = createCommonjsModule(function (module) {
 	/**
@@ -3570,18 +3596,6 @@
 
 	var stringify$2 = stringify$1;
 
-	// `Array.isArray` method
-	// https://tc39.github.io/ecma262/#sec-array.isarray
-	_export({ target: 'Array', stat: true }, {
-	  isArray: isArray
-	});
-
-	var isArray$1 = path.Array.isArray;
-
-	var isArray$2 = isArray$1;
-
-	var isArray$3 = isArray$2;
-
 	var slice$1 = [].slice;
 	var MSIE = /MSIE .\./.test(engineUserAgent); // <- dirty ie9- check
 
@@ -4351,6 +4365,18 @@
 	var symbol$3 = symbol;
 
 	var symbol$4 = symbol$3;
+
+	// `Array.isArray` method
+	// https://tc39.github.io/ecma262/#sec-array.isarray
+	_export({ target: 'Array', stat: true }, {
+	  isArray: isArray
+	});
+
+	var isArray$1 = path.Array.isArray;
+
+	var isArray$2 = isArray$1;
+
+	var isArray$3 = isArray$2;
 
 	var $indexOf = arrayIncludes.indexOf;
 
@@ -5556,7 +5582,7 @@
 	var objectGetOwnPropertySymbols$1 = {
 	  f: f$3$1
 	};
-	var nativeAssign$1 = assign$2;
+	var nativeAssign$1 = assign$4;
 	var defineProperty$1$1 = defineProperty$1; // `Object.assign` method
 	// https://tc39.github.io/ecma262/#sec-object.assign
 
@@ -5621,13 +5647,13 @@
 	_export$1({
 	  target: 'Object',
 	  stat: true,
-	  forced: assign$2 !== objectAssign$1
+	  forced: assign$4 !== objectAssign$1
 	}, {
 	  assign: objectAssign$1
 	});
 
-	var assign$3 = path$1.Object.assign;
-	var assign$1$1 = assign$3;
+	var assign$5 = path$1.Object.assign;
+	var assign$1$1 = assign$5;
 	var assign$2$1 = assign$1$1;
 	/**
 	 * Returns whether an object is `Promise`-like (i.e. has a `then` method).
@@ -9066,7 +9092,7 @@
 
 	function ownKeys$1(object, enumerableOnly) { var keys = keys$3(object); if (getOwnPropertySymbols$2) { var symbols = getOwnPropertySymbols$2(object); if (enumerableOnly) symbols = filter$2(symbols).call(symbols, function (sym) { return getOwnPropertyDescriptor$3(object, sym).enumerable; }); keys.push.apply(keys, symbols); } return keys; }
 
-	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context8; forEach$2(_context8 = ownKeys$1(Object(source), true)).call(_context8, function (key) { defineProperty$8(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context9; forEach$2(_context9 = ownKeys$1(Object(source))).call(_context9, function (key) { defineProperty$1(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
+	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context9; forEach$2(_context9 = ownKeys$1(Object(source), true)).call(_context9, function (key) { defineProperty$8(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context10; forEach$2(_context10 = ownKeys$1(Object(source))).call(_context10, function (key) { defineProperty$1(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
 
 	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = getPrototypeOf$3(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = getPrototypeOf$3(this).constructor; result = construct$3(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return possibleConstructorReturn(this, result); }; }
 
@@ -9078,7 +9104,7 @@
 	  var _super = _createSuper(YunliVjsPlayerApi);
 
 	  function YunliVjsPlayerApi(props) {
-	    var _context;
+	    var _context, _context2;
 
 	    var _this2;
 
@@ -9094,6 +9120,8 @@
 
 	    defineProperty$8(assertThisInitialized(_this2), "playerId", void 0);
 
+	    defineProperty$8(assertThisInitialized(_this2), "retryTimer", void 0);
+
 	    _this2.state = {
 	      playUrl: '',
 	      sessionID: '',
@@ -9103,10 +9131,15 @@
 	      endTime: _this2.props.endTime || '',
 	      error: '',
 	      source: null,
-	      isPlaying: false
+	      isPlaying: false,
+	      //重新render
+	      isSetVideoError: false
 	    };
 	    _this2.player = {};
 	    _this2.keepRetry = bind$3(_context = _this2.keepRetry).call(_context, assertThisInitialized(_this2));
+	    _this2.clickRetryPlay = bind$3(_context2 = _this2.clickRetryPlay).call(_context2, assertThisInitialized(_this2));
+	    _this2.retryTimer = null;
+	    _this2.stopErrorTimer = null;
 	    return _this2;
 	  }
 
@@ -9115,12 +9148,16 @@
 	    value: function componentDidMount() {
 	      // instantiate Video.js
 	      console.log('this player', this.player);
-	      this.handleMount();
+	      this.handleMount(); //30秒不能正常播放，提示视频错误
+
+	      this.stopAndShowError();
 	    } // destroy player on unmount
 
 	  }, {
 	    key: "componentWillUnmount",
 	    value: function componentWillUnmount() {
+	      window.clearTimeout(this.retryTimer);
+	      window.clearTimeout(this.stopErrorTimer);
 	      var _this$state = this.state,
 	          streamType = _this$state.streamType,
 	          sessionID = _this$state.sessionID;
@@ -9163,54 +9200,90 @@
 	      if (prevProps.width !== this.props.width || prevProps.height !== this.props.height) ;
 	    }
 	  }, {
+	    key: "stopAndShowError",
+	    value: function stopAndShowError() {
+	      var _this3 = this;
+
+	      if (this.stopErrorTimer) {
+	        clearTimeout(this.stopErrorTimer);
+	      }
+
+	      this.stopErrorTimer = setTimeout$2(function () {
+	        console.log('playing stop error', _this3.player.player_.paused(), _this3.state.isPlaying);
+
+	        if (!_this3.player.player_ && _this3.player.player_.techName_ === 'Flash') {
+	          return;
+	        }
+
+	        if (!_this3.player.player_.paused() && _this3.state.isPlaying) {
+	          return;
+	        } else {
+	          _this3.player.player_ && _this3.player.player_.error({
+	            code: 4,
+	            message: 'not found'
+	          });
+	        }
+	      }, 30000);
+	    }
+	  }, {
 	    key: "keepRetry",
 	    value: function keepRetry(source) {
-	      var _this3 = this;
+	      var _this4 = this;
 
 	      var intervalSecond = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 8000;
 	      var useReset = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : false;
+	      source = source || this.state.source; //console.log('playing start')
 
-	      //console.log('playing start')
-	      setTimeout$2(function () {
-	        var isPlaying = _this3.state.isPlaying;
-	        console.log('playing', _this3.player.player_.paused(), isArray$3(source), source);
+	      if (this.retryTimer) {
+	        window.clearTimeout(this.retryTimer);
+	      }
 
-	        if (_this3.props.yunliMode === 'history') {
-	          _this3.player.src && _this3.player.src([source]);
+	      this.retryTimer = setTimeout$2(function () {
+	        var isPlaying = _this4.state.isPlaying;
+	        console.log('playing', _this4.player.player_.paused(), isPlaying, source);
+
+	        if (_this4.props.yunliMode === 'history') {
+	          _this4.player.src && _this4.player.src([source]);
 
 	          setTimeout$2(function () {
-	            if (_this3.player.player_.paused()) {
-	              _this3.player.src && _this3.player.src([source]);
+	            if (_this4.player.player_.paused()) {
+	              _this4.player.src && _this4.player.src([source]);
 	            }
 	          }, 8000);
 
 	          return;
 	        }
 
-	        if (!_this3.player.player_.paused() || isPlaying) {
+	        if (!_this4.player.player_.paused() && isPlaying) {
 	          return;
 	        }
 
 	        if (useReset) {
-	          _this3.player.reset();
+	          _this4.player.reset();
 	        }
 
 	        console.log('after playing', stringify$2(source));
 
-	        if (_this3.player.player_ && _this3.player.player_.techName_ === 'Flvjs') {
+	        if (_this4.player.player_ && _this4.player.player_.techName_ === 'Flash') {
+	          _this4.player.reset();
+
+	          console.log('after playing', stringify$2(source));
+	        }
+
+	        if (_this4.player.player_ && _this4.player.player_.techName_ === 'Flvjs') {
 	          //this.player.dispose()
 	          //this.replaceNode()
 	          console.log('after playing', stringify$2(source));
 	        }
 
-	        _this3.player.src && _this3.player.src([source]);
-	        console.log('after playing 1', _this3.player.player_.paused(), isPlaying);
+	        _this4.player.src && _this4.player.src([source]);
+	        console.log('after playing 1', _this4.player.player_.paused(), isPlaying);
 	      }, intervalSecond);
 	    }
 	  }, {
 	    key: "replaceNode",
 	    value: function replaceNode() {
-	      var _this4 = this;
+	      var _this5 = this;
 
 	      this.player && this.player.dispose();
 
@@ -9224,12 +9297,18 @@
 	        opts.sources = [this.state.source];
 
 	        setTimeout$2(function () {
-	          _this4.player = new YunliVjsPlayer(videoEl, opts, function () {
+	          _this5.player = new YunliVjsPlayer(videoEl, opts, function () {
 	            console.log('flv video rerender', this);
 	            this.play();
 	          });
 	        }, 200);
 	      }
+	    }
+	  }, {
+	    key: "clickRetryPlay",
+	    value: function clickRetryPlay() {
+	      this.handleUpdate({}, true);
+	      this.keepRetry();
 	    }
 	  }, {
 	    key: "showModal",
@@ -9275,36 +9354,36 @@
 	    value: function () {
 	      var _handleMount = asyncToGenerator( /*#__PURE__*/regenerator.mark(function _callee() {
 	        var data, sources, opts, this_;
-	        return regenerator.wrap(function _callee$(_context2) {
+	        return regenerator.wrap(function _callee$(_context3) {
 	          while (1) {
-	            switch (_context2.prev = _context2.next) {
+	            switch (_context3.prev = _context3.next) {
 	              case 0:
 	                console.log('handle mount');
 	                data = {};
 	                sources = [];
 
 	                if (!(!this.props.yunliMode && this.props.sources)) {
-	                  _context2.next = 7;
+	                  _context3.next = 7;
 	                  break;
 	                }
 
 	                sources = this.props.sources;
-	                _context2.next = 17;
+	                _context3.next = 17;
 	                break;
 
 	              case 7:
-	                _context2.prev = 7;
-	                _context2.next = 10;
+	                _context3.prev = 7;
+	                _context3.next = 10;
 	                return this.fetchSource();
 
 	              case 10:
-	                data = _context2.sent;
-	                _context2.next = 16;
+	                data = _context3.sent;
+	                _context3.next = 16;
 	                break;
 
 	              case 13:
-	                _context2.prev = 13;
-	                _context2.t0 = _context2["catch"](7);
+	                _context3.prev = 13;
+	                _context3.t0 = _context3["catch"](7);
 
 	                /*
 	                this.setState({
@@ -9331,21 +9410,27 @@
 	                      this_.player.play();
 	                    }
 
-	                    var isPlaying = this_.state.isPlaying;
-	                    this_.player.player_.on(['waiting', 'pause'], function () {
-	                      isPlaying = false;
+	                    this_.player.player_.on('waiting', function () {
+	                      if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+	                        console.log('waiting retry', stringify$2(source));
+	                        this.clickRetryPlay();
+	                        return;
+	                      }
+
 	                      this_.setState({
-	                        isPlaying: isPlaying
+	                        isPlaying: false
 	                      });
 	                    });
 	                    this_.player.player_.on('playing', function () {
-	                      isPlaying = true;
 	                      this_.setState({
-	                        isPlaying: isPlaying
+	                        isPlaying: true
 	                      });
-	                    });
+	                    }); //拦截到错误，添加click事件
+
 	                    this_.player.player_.on('error', function () {
-	                      this_.keepRetry(sources[0]);
+	                      this_.setState({
+	                        isSetVideoError: !this.state.isSetVideoError
+	                      });
 	                    });
 
 	                    if (opts.globalControls) {
@@ -9363,7 +9448,7 @@
 
 	              case 18:
 	              case "end":
-	                return _context2.stop();
+	                return _context3.stop();
 	            }
 	          }
 	        }, _callee, this, [[7, 13]]);
@@ -9395,7 +9480,7 @@
 	          outputUrl = outputUrl.replace(/m3u8$/, 'flv');
 	        }
 
-	        var source = {
+	        var _source = {
 	          src: outputUrl,
 	          type: getSourceType(outputUrl),
 	          sessionID: data.result.sessionID,
@@ -9404,17 +9489,17 @@
 	        var channelID = this.props.channelID;
 
 	        if (this.props.useCache) {
-	          sessionStorage.setItem(channelID, stringify$2(source));
+	          sessionStorage.setItem(channelID, stringify$2(_source));
 	        }
 
 	        this.setState({
 	          error: '',
 	          channelID: channelID,
-	          source: source,
+	          source: _source,
 	          playUrl: outputUrl,
 	          sessionID: data.result.sessionID
 	        });
-	        return source;
+	        return _source;
 	      } else {
 	        this.setState({
 	          error: data.msg
@@ -9429,14 +9514,24 @@
 	    key: "handleUpdate",
 	    value: function () {
 	      var _handleUpdate = asyncToGenerator( /*#__PURE__*/regenerator.mark(function _callee2(_ref) {
-	        var _this5 = this;
+	        var _this6 = this;
 
-	        var sessionID, streamType, preChannelID, channelID, source, data, opts;
-	        return regenerator.wrap(function _callee2$(_context3) {
+	        var sessionID,
+	            streamType,
+	            preChannelID,
+	            isSecond,
+	            channelID,
+	            source,
+	            data,
+	            opts,
+	            _args2 = arguments;
+	        return regenerator.wrap(function _callee2$(_context4) {
 	          while (1) {
-	            switch (_context3.prev = _context3.next) {
+	            switch (_context4.prev = _context4.next) {
 	              case 0:
 	                sessionID = _ref.sessionID, streamType = _ref.streamType, preChannelID = _ref.preChannelID;
+	                isSecond = _args2.length > 1 && _args2[1] !== undefined ? _args2[1] : false;
+	                this.stopAndShowError();
 	                channelID = this.props.channelID;
 	                source = null; //sessionStorage中没有则删除之前的频道
 
@@ -9446,14 +9541,14 @@
 	                }
 	                */
 
-	                if (this.props.useCache) {
+	                if (this.props.useCache && !isSecond) {
 	                  source = sessionStorage.getItem(channelID);
 	                }
 
 	                data = {};
 
 	                if (!source) {
-	                  _context3.next = 10;
+	                  _context4.next = 12;
 	                  break;
 	                }
 
@@ -9461,22 +9556,22 @@
 	                this.setState({
 	                  source: source
 	                });
-	                _context3.next = 20;
+	                _context4.next = 22;
 	                break;
 
-	              case 10:
-	                _context3.prev = 10;
-	                _context3.next = 13;
+	              case 12:
+	                _context4.prev = 12;
+	                _context4.next = 15;
 	                return this.fetchSource();
 
-	              case 13:
-	                data = _context3.sent;
-	                _context3.next = 19;
+	              case 15:
+	                data = _context4.sent;
+	                _context4.next = 21;
 	                break;
 
-	              case 16:
-	                _context3.prev = 16;
-	                _context3.t0 = _context3["catch"](10);
+	              case 18:
+	                _context4.prev = 18;
+	                _context4.t0 = _context4["catch"](12);
 
 	                /*
 	                this.setState({
@@ -9486,53 +9581,75 @@
 	                */
 	                this.player && this.player.errorHandler('neterror');
 
-	              case 19:
+	              case 21:
 	                source = this.getSouceByData(data);
 
-	              case 20:
-	                //console.log('handleUpdate yunl ', this.player.player_.id_, source)
-	                if (this.player) {
-	                  /*
-	                  if(this.player.player_.techName_ === 'Flash'){
-	                    this.player.reset()
-	                  }
-	                  */
-	                  if (this.props.eventMode === 'monitor') {
-	                    this.showModal(5000);
-
-	                    setTimeout$2(function () {
-	                      console.log('playing aa', _this5.player);
-
-	                      if (_this5.player.player_ && _this5.player.player_.techName_ === 'Flvjs') {
-	                        _this5.replaceNode();
-
-	                        console.log('after playing', stringify$2(source));
-	                      }
-
-	                      _this5.player.src && _this5.player.src([source]);
-
-	                      _this5.keepRetry(source, 8000);
-	                    }, 5000);
-	                  } else {
-	                    this.player.src && this.player.src([source]);
-	                  }
-	                } else {
-	                  opts = _objectSpread({}, this.props);
-	                  opts.sources = [source];
-	                  this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
-	                    //console.log('onPlayerReady', this)
-	                    if (opts.autoplay) {
-	                      this.play();
-	                    }
-	                  });
+	              case 22:
+	                if (!this.player) {
+	                  _context4.next = 35;
+	                  break;
 	                }
 
-	              case 21:
+	                if (!(this.props.eventMode === 'monitor')) {
+	                  _context4.next = 32;
+	                  break;
+	                }
+
+	                if (!isSecond) {
+	                  _context4.next = 28;
+	                  break;
+	                }
+
+	                if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+	                  this.player.reset();
+	                }
+
+	                this.player.src && this.player.src([source]);
+	                return _context4.abrupt("return");
+
+	              case 28:
+	                this.showModal(5000);
+
+	                setTimeout$2(function () {
+	                  console.log('playing aa', _this6.player);
+
+	                  if (_this6.player.player_ && _this6.player.player_.techName_ === 'Flvjs') {
+	                    _this6.replaceNode();
+
+	                    console.log('after playing', stringify$2(source));
+	                  }
+
+	                  _this6.player.src && _this6.player.src([source]);
+
+	                  _this6.keepRetry(source, 8000);
+	                }, 5000);
+
+	                _context4.next = 33;
+	                break;
+
+	              case 32:
+	                this.player.src && this.player.src([source]);
+
+	              case 33:
+	                _context4.next = 38;
+	                break;
+
+	              case 35:
+	                opts = _objectSpread({}, this.props);
+	                opts.sources = [source];
+	                this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
+	                  //console.log('onPlayerReady', this)
+	                  if (opts.autoplay) {
+	                    this.play();
+	                  }
+	                });
+
+	              case 38:
 	              case "end":
-	                return _context3.stop();
+	                return _context4.stop();
 	            }
 	          }
-	        }, _callee2, this, [[10, 16]]);
+	        }, _callee2, this, [[12, 18]]);
 	      }));
 
 	      function handleUpdate(_x) {
@@ -9548,7 +9665,7 @@
 	  }, {
 	    key: "fetchSource",
 	    value: function fetchSource() {
-	      var _context4, _context5;
+	      var _context5, _context6;
 
 	      var _this$props = this.props,
 	          _this$props$yunliApiR = _this$props.yunliApiRoot,
@@ -9572,7 +9689,7 @@
 
 	      if (streamType === 'history') {
 	        type = 'history';
-	        params = assign$2(params, {
+	        params = assign$4(params, {
 	          beginTime: beginTime,
 	          endTime: endTime
 	        });
@@ -9580,7 +9697,7 @@
 
 	      var opt = {
 	        method: 'POST',
-	        url: concat$2(_context4 = concat$2(_context5 = "".concat(yunliApiRoot, "/ylv/v1/")).call(_context5, type, "/")).call(_context4, channelID),
+	        url: concat$2(_context5 = concat$2(_context6 = "".concat(yunliApiRoot, "/ylv/v1/")).call(_context6, type, "/")).call(_context5, channelID),
 	        withCredentials: true,
 	        json: true,
 	        headers: {
@@ -9610,7 +9727,7 @@
 	  }, {
 	    key: "stopSource",
 	    value: function stopSource(_ref2) {
-	      var _context6, _context7;
+	      var _context7, _context8;
 
 	      var sessionID = _ref2.sessionID,
 	          streamType = _ref2.streamType;
@@ -9623,7 +9740,7 @@
 
 	      var opt = {
 	        method: 'DELETE',
-	        url: concat$2(_context6 = concat$2(_context7 = "".concat(yunliApiRoot, "/ylv/v1/")).call(_context7, type, "/")).call(_context6, sessionID),
+	        url: concat$2(_context7 = concat$2(_context8 = "".concat(yunliApiRoot, "/ylv/v1/")).call(_context8, type, "/")).call(_context7, sessionID),
 	        withCredentials: true,
 	        json: true,
 	        headers: {
@@ -9651,7 +9768,7 @@
 	  }, {
 	    key: "render",
 	    value: function render() {
-	      var _this6 = this;
+	      var _this7 = this;
 
 	      console.log('render api', this);
 	      var _this$props2 = this.props,
@@ -9665,17 +9782,31 @@
 	        width: width,
 	        backgroundColor: '#000'
 	      };
+	      var maskProps = {
+	        onDoubleClick: function onDoubleClick() {
+	          return _this7.props.doubleClickHandler && _this7.props.doubleClickHandler();
+	        }
+	      };
+
+	      if (this.player.player_ && this.player.player_.error()) {
+	        maskProps.onClick = function () {
+	          _this7.clickRetryPlay();
+	        };
+	      }
+
 	      return /*#__PURE__*/React.createElement("div", {
 	        ref: function ref(el) {
-	          return _this6.container = el;
+	          return _this7.container = el;
 	        },
 	        style: contStyle
 	      }, /*#__PURE__*/React.createElement("video", {
 	        ref: function ref(node) {
-	          return _this6.videoNode = node;
+	          return _this7.videoNode = node;
 	        },
 	        className: "vjs-yunli video-js vjs-default-skin"
-	      }));
+	      }), /*#__PURE__*/React.createElement("div", _extends_1({
+	        className: "video-mask"
+	      }, maskProps)));
 	    }
 	  }]);
 

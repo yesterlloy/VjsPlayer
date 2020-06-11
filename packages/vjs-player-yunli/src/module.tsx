@@ -30,6 +30,7 @@ export default class YunliVjsPlayerApi extends React.Component<
   container: any
 
   playerId: number 
+  retryTimer: any
 
   constructor(props) {
     super(props)
@@ -44,10 +45,17 @@ export default class YunliVjsPlayerApi extends React.Component<
       error: '',
       source: null,
       isPlaying: false,
+
+      //重新render
+      isSetVideoError: false,
     }
 
     this.player = {}
     this.keepRetry = this.keepRetry.bind(this)
+    this.clickRetryPlay = this.clickRetryPlay.bind(this)
+    this.retryTimer = null
+    this.stopErrorTimer = null
+    this.flashTimer = null
   }
 
   componentDidMount() {
@@ -56,10 +64,16 @@ export default class YunliVjsPlayerApi extends React.Component<
     console.log('this player', this.player)
 
     this.handleMount()
+
+    //30秒不能正常播放，提示视频错误
+    this.stopAndShowError()
   }
 
   // destroy player on unmount
   componentWillUnmount() {
+    window.clearTimeout(this.retryTimer)
+    window.clearTimeout(this.stopErrorTimer)
+    window.clearTimeout(this.flashTimer)
     const { streamType, sessionID } = this.state
     if (this.player) {
       if(this.props.globalControls){
@@ -104,11 +118,35 @@ export default class YunliVjsPlayerApi extends React.Component<
     }
   }
 
+  stopAndShowError() {
+    if(this.stopErrorTimer){
+      clearTimeout(this.stopErrorTimer)
+    }
+    this.stopErrorTimer = setTimeout(() => {
+      console.log('playing stop error', this.player.player_.paused(), this.state.isPlaying)
+      if(!this.player.player_ && this.player.player_.techName_ === 'Flash') {
+        return
+      }
+      if(!this.player.player_.paused() && this.state.isPlaying) {
+        return
+      } else {
+        this.player.player_ && this.player.player_.error({
+          code: 4,
+          message: 'not found'
+        })
+      }
+    }, 30000);
+  }
+
   keepRetry(source, intervalSecond: number = 8000, useReset: boolean = false) {
+    source = source || this.state.source
     //console.log('playing start')
-    setTimeout(() => {
+    if(this.retryTimer){
+      window.clearTimeout(this.retryTimer)
+    }
+    this.retryTimer = setTimeout(() => {
       const { isPlaying } = this.state
-      console.log('playing', this.player.player_.paused(), Array.isArray(source), source)
+      console.log('playing', this.player.player_.paused(), isPlaying, source)
       if (this.props.yunliMode === 'history') {
           this.player.src && this.player.src([source])
         setTimeout(() => {
@@ -118,7 +156,7 @@ export default class YunliVjsPlayerApi extends React.Component<
         }, 8000)
         return
       }
-      if(!this.player.player_.paused() || isPlaying) {
+      if(!this.player.player_.paused() && isPlaying) {
         return;
       }
 
@@ -127,6 +165,10 @@ export default class YunliVjsPlayerApi extends React.Component<
       } 
       
       console.log('after playing', JSON.stringify(source))
+      if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+        this.player.reset()
+        console.log('after playing', JSON.stringify(source))
+      }
       if(this.player.player_ && this.player.player_.techName_ === 'Flvjs') {
         //this.player.dispose()
         //this.replaceNode()
@@ -153,6 +195,23 @@ export default class YunliVjsPlayerApi extends React.Component<
         })
       }, 200)
     }
+  }
+
+  clickRetryPlay(){
+    this.handleUpdate({}, true)
+    this.keepRetry()
+  }
+
+  flashRetry() {
+    if (this.flashTimer){
+      clearTimeout(this.flashTimer)
+    }
+    this.flashTimer = setTimeout(() => {
+      if (!this.player.player_.paused() && this.state.isPlaying) {
+        return
+      }
+      this.clickRetryPlay()
+    }, 20000);
   }
 
   showModal(showTime: number = 5000){
@@ -187,6 +246,7 @@ export default class YunliVjsPlayerApi extends React.Component<
       }, showTime)
     }
   }
+
 
   /**
    * 处理播放器初始化
@@ -224,20 +284,27 @@ export default class YunliVjsPlayerApi extends React.Component<
           console.log('autoplay play', this)
           this_.player.play()
         }
-        let { isPlaying } = this_.state 
 
-        this_.player.player_.on(['waiting', 'pause'], function () {
-          isPlaying = false;
-          this_.setState({ isPlaying })
-        });
+        this_.player.player_.on('waiting', function () {
+          if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+            console.log('waiting retry', JSON.stringify(source))
+            this.flashRetry()
+            return
+          }
+          this_.setState({ isPlaying: false })
+        })
 
         this_.player.player_.on('playing', function () {
-          isPlaying = true;
-          this_.setState({ isPlaying })
-        });
+          this_.setState({ isPlaying: true })
+        })
+
+        //拦截到错误，添加click事件
         this_.player.player_.on('error', function () {
-          this_.keepRetry(sources[0])
-        });
+          this_.setState({ 
+            isSetVideoError: !this.state.isSetVideoError,
+          })
+        })
+
         if(opts.globalControls){
           let yunliPlayers_ = window.yunliPlayers_ || {} 
           yunliPlayers_[this.player_.id_] = this_.player
@@ -300,7 +367,8 @@ export default class YunliVjsPlayerApi extends React.Component<
   /**
    * 处理频道更新
    */
-  async handleUpdate({ sessionID, streamType, preChannelID }) {
+  async handleUpdate({ sessionID, streamType, preChannelID }: any, isSecond?:any = false) {
+    this.stopAndShowError()
     const { channelID } = this.props
     let source: any = null 
     //sessionStorage中没有则删除之前的频道
@@ -309,7 +377,7 @@ export default class YunliVjsPlayerApi extends React.Component<
       const rs = await this.stopSource({ sessionID, streamType })
     }
     */
-    if(this.props.useCache) {
+    if(this.props.useCache && !isSecond) {
       source = sessionStorage.getItem(channelID) 
     }
 
@@ -340,13 +408,20 @@ export default class YunliVjsPlayerApi extends React.Component<
       }
       */
       if (this.props.eventMode === 'monitor') {
+        if(isSecond){
+          if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+            this.player.reset()
+          }
+          this.player.src && this.player.src([source])
+          return
+        }
         this.showModal(5000)
         setTimeout(() => {
           console.log('playing aa', this.player)
           if (this.player.player_ && this.player.player_.techName_ === 'Flvjs') {
             this.replaceNode()
             console.log('after playing', JSON.stringify(source))
-          } else {
+          }else {
             //this.player.reset && this.player.reset()
           }
           this.player.src && this.player.src([source])
@@ -462,6 +537,7 @@ export default class YunliVjsPlayerApi extends React.Component<
     })
   }
 
+
   // wrap the player in a div with a `data-vjs-player` attribute
   // so videojs won't create additional wrapper in the DOM
   // see https://github.com/videojs/video.js/pull/3856
@@ -481,12 +557,23 @@ export default class YunliVjsPlayerApi extends React.Component<
       textAlign: 'center',
     }
 
+    let maskProps = {
+      onDoubleClick: () => this.props.doubleClickHandler && this.props.doubleClickHandler(),
+    }
+    if(this.player.player_ && this.player.player_.error()){
+      maskProps.onClick = () => {
+        this.clickRetryPlay()
+      }
+    }
+
     return (
       <div ref={el => (this.container = el)} style={contStyle}>
         <video
           ref={node => (this.videoNode = node)}
           className="vjs-yunli video-js vjs-default-skin"
         ></video>
+
+        <div className="video-mask" {...maskProps} ></div>
         {/*error ? <div style={errStyle}>{error}</div> : null*/}
       </div>
     )
