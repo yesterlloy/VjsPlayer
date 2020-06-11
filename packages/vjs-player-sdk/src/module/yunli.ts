@@ -13,15 +13,15 @@ export function yunliMixin(YunliVjsPlayer: any) {
   /**
    * 实时视频保活
    */
-  YunliVjsPlayer.prototype._keepAlive = function(){
+  YunliVjsPlayer.prototype._keepAlive = function () {
     console.log('keepAlive')
-    if(this._keepAliveTimer){
+    if (this._keepAliveTimer) {
       window.clearTimeout(this._keepAliveTimer)
     }
 
-    let sources = this.sources || this.options_.sources || this.player_.sources
-    if(sources && sources.length > 0 && sources[0].sessionID){
-      this._keepAliveTimer = setTimeout(() => {
+    this._keepAliveTimer = setTimeout(() => {
+      let sources = this.options_.sources || this.player_.sources
+      if (sources && sources.length > 0 && sources[0].sessionID) {
         let sessionID = sources[0].sessionID
         let opt = {
           method: 'PUT',
@@ -46,9 +46,10 @@ export function yunliMixin(YunliVjsPlayer: any) {
           */
           this_._keepAlive()
         })
-      }, this._keepAliveInterval)
 
-    }
+      }
+    }, this._keepAliveInterval)
+
   }
 
   YunliVjsPlayer.prototype._retryPlay = function(channelID) {

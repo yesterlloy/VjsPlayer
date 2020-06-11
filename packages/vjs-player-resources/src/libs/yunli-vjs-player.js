@@ -3866,10 +3866,10 @@
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
 
-	    var sources = this.sources || this.options_.sources || this.player_.sources;
+	    this._keepAliveTimer = setTimeout$1(function () {
+	      var sources = _this.options_.sources || _this.player_.sources;
 
-	    if (sources && sources.length > 0 && sources[0].sessionID) {
-	      this._keepAliveTimer = setTimeout$1(function () {
+	      if (sources && sources.length > 0 && sources[0].sessionID) {
 	        var _context;
 
 	        var sessionID = sources[0].sessionID;
@@ -3896,8 +3896,8 @@
 
 	          this_._keepAlive();
 	        });
-	      }, this._keepAliveInterval);
-	    }
+	      }
+	    }, this._keepAliveInterval);
 	  };
 
 	  YunliVjsPlayer.prototype._retryPlay = function (channelID) {

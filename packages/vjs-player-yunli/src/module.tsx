@@ -14,6 +14,7 @@ interface yunliVjsState {
   error: string
   source: any
   isPlaying: boolean
+  isSetVideoError: boolean
 }
 
 interface yunliVjsWithApiProps {
@@ -31,6 +32,8 @@ export default class YunliVjsPlayerApi extends React.Component<
 
   playerId: number 
   retryTimer: any
+  stopErrorTimer: any
+  flashTimer: any
 
   constructor(props) {
     super(props)
@@ -122,9 +125,10 @@ export default class YunliVjsPlayerApi extends React.Component<
     if(this.stopErrorTimer){
       clearTimeout(this.stopErrorTimer)
     }
+    
     this.stopErrorTimer = setTimeout(() => {
       console.log('playing stop error', this.player.player_.paused(), this.state.isPlaying)
-      if(!this.player.player_ && this.player.player_.techName_ === 'Flash') {
+      if(this.player.player_ && this.player.player_.techName_ === 'Flash') {
         return
       }
       if(!this.player.player_.paused() && this.state.isPlaying) {
@@ -145,18 +149,17 @@ export default class YunliVjsPlayerApi extends React.Component<
       window.clearTimeout(this.retryTimer)
     }
     this.retryTimer = setTimeout(() => {
-      const { isPlaying } = this.state
-      console.log('playing', this.player.player_.paused(), isPlaying, source)
+      console.log('playing', this.player.player_.paused(), this.state.isPlaying, source)
       if (this.props.yunliMode === 'history') {
-          this.player.src && this.player.src([source])
+        this.player.src && this.player.src([source])
         setTimeout(() => {
-          if (this.player.player_.paused()) {
+          if (this.player.player_.paused() && !this.state.isPlaying) {
             this.player.src && this.player.src([source])
           }
         }, 8000)
         return
       }
-      if(!this.player.player_.paused() && isPlaying) {
+      if(!this.player.player_.paused() && this.state.isPlaying) {
         return;
       }
 
@@ -262,6 +265,13 @@ export default class YunliVjsPlayerApi extends React.Component<
 
       try {
         data = await this.fetchSource()
+        if (this.props.yunliMode === 'history') {
+          const a = await new Promise((resolve) => {
+            setTimeout(() => {
+              resolve('ok')
+            }, 5000)
+          })
+        }
       } catch (err) {
         /*
         this.setState({
@@ -367,7 +377,7 @@ export default class YunliVjsPlayerApi extends React.Component<
   /**
    * 处理频道更新
    */
-  async handleUpdate({ sessionID, streamType, preChannelID }: any, isSecond?:any = false) {
+  async handleUpdate({ sessionID, streamType, preChannelID }: any, isSecond: any = false) {
     this.stopAndShowError()
     const { channelID } = this.props
     let source: any = null 
@@ -381,6 +391,12 @@ export default class YunliVjsPlayerApi extends React.Component<
       source = sessionStorage.getItem(channelID) 
     }
 
+    if (isSecond && this.props.yunliMode === 'history') {
+      this.player.src && this.player.src([this.state.source])
+      this.keepRetry(source, 8000)
+      return
+    }
+
     let data = {}
     if(source){
       source = JSON.parse(source)
@@ -388,6 +404,7 @@ export default class YunliVjsPlayerApi extends React.Component<
     } else {
       try {
         data = await this.fetchSource()
+        
       } catch (err) {
         /*
         this.setState({
@@ -410,9 +427,10 @@ export default class YunliVjsPlayerApi extends React.Component<
       if (this.props.eventMode === 'monitor') {
         if(isSecond){
           if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
-            this.player.reset()
+            this.player.replaceNode()
           }
           this.player.src && this.player.src([source])
+          this.keepRetry(source, 8000)
           return
         }
         this.showModal(5000)
@@ -571,6 +589,8 @@ export default class YunliVjsPlayerApi extends React.Component<
         <video
           ref={node => (this.videoNode = node)}
           className="vjs-yunli video-js vjs-default-skin"
+          data-session={this.state.sessionID}
+          data-id={this.state.channelID}
         ></video>
 
         <div className="video-mask" {...maskProps} ></div>
