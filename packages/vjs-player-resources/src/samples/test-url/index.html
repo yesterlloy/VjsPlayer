@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>vjs player</title>
+
+  <link rel="stylesheet" href="../common/video-js.min.css">
+  <link rel="stylesheet" href="../../libs/yunli-vjs-skin.css">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div id="app">
+    <form id="form">
+      <div class="input-wrapper">
+        url:<input type="text" id="src" name="source" class="input"  />
+      </div>
+      <div>
+        <span>
+          实时
+          <input onchange="modeChange(event)" type="radio" name="yunliMode" value="live" checked="checked" />
+        </span>
+        <span>
+          历史 
+          <input onchange="modeChange(event)" type="radio" name="yunliMode" value="history" />
+        </span>
+      </div>
+      <div id="duration_div" class="duration-div">
+        时长
+        <input type="text" id="duration" name="duration" value="60" onchange="durationChange(event)" />
+        秒
+      </div>
+      <div>
+        <button id="btnSubmit" type="button" onclick="submitForm()">提交</button>
+      </div>
+    </form>
+    <div class="container" id="video_container">
+      <video id="videojs_player" class="vjs-yunli video-js vjs-default-skin" controls></video>
+    </div>
+  </div>
+  <script src="../common/video.min.js"></script>
+  <script src="../common/flv.min.js"></script>
+  <script src="../common/videojs-flvjs.min.js"></script>
+  <script src="../common/videojs-flash.min.js"></script>
+  <script src="../../libs/yunli-vjs-player.js"></script>
+  <script src="utils.js"></script>
+  <script src="jquery.min.js"></script>
+  <script >
+      /*
+      var source = {
+        //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
+        src: 'http://192.168.1.105:8080/video_his/http-91541-1587610789-2.m3u8',
+        type: 'application/x-mpegURL',
+        sessionId: 'http-199016-1587718264-7',
+      }
+
+      var source = {
+        src: 'https://vjs.zencdn.net/v/oceans.mp4',
+        type: 'video/mp4'
+      }
+      
+      var source = {
+        src: 'http://192.168.1.102:8080/video/34020000001320000163.flv',
+        //src: 'https://mister-ben.github.io/videojs-flvjs/bbb.flv',
+        type: 'video/x-flv'
+      }
+      */
+
+      var player = null
+     
+      var options = {
+        width: '600px',
+        height: '450px',
+        //sources: [source],
+        autoplay: true,
+        controls: true,
+
+        //自适应大小
+        fluid: true,
+
+        // 使用flv.js处理http-flv流
+        techOrder: ['html5', 'flvjs', 'flash'],
+
+        // 是否使用云粒的源，主要差别：回放为hls流，带倍速和进度条,跟duration属性配合使用
+        //boolean | 'history' | 'live'
+        yunliMode: 'live', 
+
+        // 视频持续时间, 单位秒，只有yunliMode='history'的时候有效
+        duration: 60,
+
+        // 云粒视频控制系统接口前缀
+        yunliApiRoot: 'http://192.168.1.102:8060',
+
+        //flvjs的配置，
+        //详情参考: https://github.com/bilibili/flv.js/blob/master/docs/api.md
+        flvjs: {
+        },
+        flash: {
+          swf: '../common/video-js.swf',
+        },
+        muted: true,
+
+        //截屏配置
+        snap: {
+
+          //图片宽度,默认video的宽度
+          //width: 300,
+
+          //图片高度,默认video的高度
+          //height: 600,
+
+          //成功回调
+          onSuccess: (base64) => {
+            console.log('success index')
+            var snapImg = document.querySelector('.snap')
+            if (!snapImg) {
+              snapImg = document.createElement('img')
+              snapImg.classList.add('snap')
+            }
+            snapImg.src = base64
+            document.body.appendChild(snapImg)
+          },
+
+          //错误回调
+          onError: (err) => {
+            console.log('error index', err)
+          }
+
+        },
+
+        jumpVideoTime: function(time) {
+          console.log('jump time ', time, this)
+        }
+      }
+        
+
+      function submitForm (e){
+        var url = document.getElementById('src').value
+        if(!url){
+          return
+        } else {
+          var source = {
+            src: url,
+            type: getSourceType(url),
+          }
+          options.sources = [source]
+        }
+        if(player && player.dispose){
+          player.dispose()
+        }
+        var videoEl = document.getElementById('videojs_player')
+        if (!videoEl) {
+          videoEl = document.createElement('video')
+          videoEl.className = 'vjs-yunli video-js vjs-default-skin'
+          videoEl.id = 'videojs_player'
+          document.getElementById('video_container').appendChild(videoEl)
+        }
+
+        player = new YunliVjsPlayer(videoEl, options)
+
+        console.log('p', player)
+
+        //组件调用截图,获取截图的base64编码
+        var base64 = player.getSnapShot()
+
+      }
+
+      
+      function durationChange(e) {
+        console.log('duration change to', e.target.value)
+        options.duration = e.target.value
+      }
+      function modeChange(e) {
+        options.yunliMode = e.target.value
+        console.log('mode change to', e.target.value)
+        if(options.yunliMode === 'history'){
+          $('#duration_div').show()
+        } else {
+          $('#duration_div').hide()
+        }
+      }
+
+
+    </script>
+  </body>
+  
+  </html>

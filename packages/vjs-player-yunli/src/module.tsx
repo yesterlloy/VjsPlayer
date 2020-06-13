@@ -269,7 +269,7 @@ export default class YunliVjsPlayerApi extends React.Component<
           const a = await new Promise((resolve) => {
             setTimeout(() => {
               resolve('ok')
-            }, 5000)
+            }, 8000)
           })
         }
       } catch (err) {
@@ -289,7 +289,7 @@ export default class YunliVjsPlayerApi extends React.Component<
       const this_ = this
       this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
         console.log('onPlayerReady', this)
-        this_.keepRetry(sources[0])
+        this_.keepRetry(sources[0], 2000)
         if(opts.autoplay){
           console.log('autoplay play', this)
           this_.player.play()
@@ -436,10 +436,10 @@ export default class YunliVjsPlayerApi extends React.Component<
         this.showModal(5000)
         setTimeout(() => {
           console.log('playing aa', this.player)
-          if (this.player.player_ && this.player.player_.techName_ === 'Flvjs') {
+          if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
             this.replaceNode()
             console.log('after playing', JSON.stringify(source))
-          }else {
+          } else {
             //this.player.reset && this.player.reset()
           }
           this.player.src && this.player.src([source])

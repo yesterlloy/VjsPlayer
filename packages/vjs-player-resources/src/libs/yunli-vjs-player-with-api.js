@@ -8898,7 +8898,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.10";
+	var version$1$1 = "0.0.11";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -9410,7 +9410,7 @@
 	                return new promise$3(function (resolve) {
 	                  setTimeout$2(function () {
 	                    resolve('ok');
-	                  }, 5000);
+	                  }, 8000);
 	                });
 
 	              case 14:
@@ -9442,7 +9442,7 @@
 	                  this_ = this;
 	                  this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
 	                    console.log('onPlayerReady', this);
-	                    this_.keepRetry(sources[0]);
+	                    this_.keepRetry(sources[0], 2000);
 
 	                    if (opts.autoplay) {
 	                      console.log('autoplay play', this);
@@ -9663,7 +9663,7 @@
 	                setTimeout$2(function () {
 	                  console.log('playing aa', _this7.player);
 
-	                  if (_this7.player.player_ && _this7.player.player_.techName_ === 'Flvjs') {
+	                  if (_this7.player.player_ && _this7.player.player_.techName_ === 'Flash') {
 	                    _this7.replaceNode();
 
 	                    console.log('after playing', stringify$2(source));

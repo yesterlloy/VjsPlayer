@@ -1,0 +1,16 @@
+.container {
+  width: 800px;
+  height: 600px;
+}
+
+.duration-div{
+  display: none;
+}
+
+.src {
+  width: 600px;
+}
+
+.input {
+  width: 400px;
+}
