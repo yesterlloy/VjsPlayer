@@ -41,13 +41,23 @@ export function initMixin(YunliVjsPlayer) {
     //重试次数
     this.retryTime = 0
     //最多重试次数
-    this.maxRetryTime = 3
+    this.maxRetryTime = options.maxRetryTime || 3
     //加载中重试前等待时间
     this.waitingInterval = options.waitingInterval || 5000
     this.waitingTimer = null
 
     this._keepAliveTimer = null
     this._keepAliveInterval = options.keepAliveInterval || 15000
+    //心跳保活默认开启
+    this.keepAlive = options.keepAlive || true
+
+    //是否播放状态
+    this.isPlaying = false
+
+    //处理源的格式
+    if(this.options_.sources){
+      this.options_.sources = this._parseSource(this.options_.sources)
+    }
 
     this.setEnv()
     this.setOptions(options)
@@ -170,8 +180,11 @@ export function initMixin(YunliVjsPlayer) {
         this_.readyCallback_()
       }
       if(
-        this_.options_.yunliMode === 'live' || 
-        this_.options_.yunliMode === 'history' 
+        (
+          this_.options_.yunliMode === 'live' || 
+          this_.options_.yunliMode === 'history'
+        ) &&
+        this_.options_.keepAlive 
         ){
         this_._keepAlive()
       }

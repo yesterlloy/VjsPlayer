@@ -5337,12 +5337,21 @@
 
 	    this.retryTime = 0; //最多重试次数
 
-	    this.maxRetryTime = 3; //加载中重试前等待时间
+	    this.maxRetryTime = options.maxRetryTime || 3; //加载中重试前等待时间
 
 	    this.waitingInterval = options.waitingInterval || 5000;
 	    this.waitingTimer = null;
 	    this._keepAliveTimer = null;
-	    this._keepAliveInterval = options.keepAliveInterval || 15000;
+	    this._keepAliveInterval = options.keepAliveInterval || 15000; //心跳保活默认开启
+
+	    this.keepAlive = options.keepAlive || true; //是否播放状态
+
+	    this.isPlaying = false; //处理源的格式
+
+	    if (this.options_.sources) {
+	      this.options_.sources = this._parseSource(this.options_.sources);
+	    }
+
 	    this.setEnv();
 	    this.setOptions(options); //实例化videojs播放器
 
@@ -5446,7 +5455,7 @@
 	        this_.readyCallback_();
 	      }
 
-	      if (this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') {
+	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.options_.keepAlive) {
 	        this_._keepAlive();
 	      }
 	    });
@@ -5761,14 +5770,10 @@
 	  YunliVjsPlayer.prototype.errorHandler = function (type) {
 	    console.log('errorhandler', this.player_.id_, this.waitingTimer, this);
 	    var player = this.player_;
+	    window.clearTimeout(this.waitingTimer);
 
-	    if (!this.options_.autoRetry) {
+	    if (this.options_.autoRetry) {
 	      this.retryTime = 0;
-	      window.clearTimeout(this.waitingTimer);
-	    } else {
-	      if (this.waitingTimer) {
-	        window.clearTimeout(this.waitingTimer);
-	      }
 
 	      this._handleWaiting.call(this);
 	    }
@@ -5819,13 +5824,12 @@
 
 	    if (this.waitingTimer) {
 	      window.clearTimeout(this.waitingTimer);
-	    } // this.options_.autoRetry错误一直重新请求，适合监控使用
+	    }
 
-
-	    if (this.retryTime < this.maxRetryTime || this.options_.autoRetry) {
+	    if (this.retryTime < this.maxRetryTime) {
 	      //silencePromise(this.player_.play())
 	      this.waitingTimer = setTimeout$1$1(function () {
-	        if (!_this.player_.paused()) {
+	        if (!_this.player_.paused() && _this.isPlaying) {
 	          return;
 	        }
 
@@ -6055,11 +6059,13 @@
 	        e.preventDefault();
 	      }
 
+	      _this3.retryTime = 0;
 	      this_.src(this_.options_.sources || player_.currentSources());
 	    };
 
 	    player_.on('waiting', function (e) {
-	      console.log('waiting', player_.id_, this_.waitingTimer, this_); // 离线
+	      console.log('waiting', player_.id_, this_.waitingTimer, this_);
+	      _this3.isPlaying = false; // 离线
 
 	      if (!navigator.onLine) {
 	        this_.errorHandler('offline');
@@ -6092,14 +6098,11 @@
 	      setTimeout$1$1(function () {
 	        player_.el_.classList.remove('vjs-loading-data');
 	      }, 20);
-	    });
-	    player_.on('seeking', function (e) {
-	      console.log('seeking', player_.id_, this_.waitingTimer);
-	      window.clearTimeout(this_.waitingTimer);
 	    }); //数据加载成功，清除定时器
 
 	    player_.on('playing', function (e) {
 	      console.log('playing', player_.id_, this_.options_.sources);
+	      _this3.isPlaying = true;
 	      this_.retryTime = 0;
 	      window.clearTimeout(this_.waitingTimer);
 	      setTimeout$1$1(function () {
@@ -6919,6 +6922,21 @@
 
 	var forEach$3 = forEach$2(entryVirtual$1('Array'));
 
+	var forEach$1$1 = forEach$3;
+	var ArrayPrototype$4$1 = Array.prototype;
+	var DOMIterables$3 = {
+	  DOMTokenList: true,
+	  NodeList: true
+	};
+
+	var forEach_1$1 = function forEach_1(it) {
+	  var own = forEach$2(it);
+
+	  return it === ArrayPrototype$4$1 || it instanceof Array && own === forEach$2(ArrayPrototype$4$1) // eslint-disable-next-line no-prototype-builtins
+	  || DOMIterables$3.hasOwnProperty(classof$1(it)) ? forEach$1$1 : own;
+	};
+
+	var forEach$2$1 = forEach_1$1;
 	var non$1 = "\u200B\x85\u180E"; // check that a method works with the correct list
 	// of whitespaces and has a correct name
 
@@ -8898,7 +8916,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.11";
+	var version$1$1 = "0.0.12";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -8937,6 +8955,39 @@
 	  dependencies: dependencies,
 	  devDependencies: devDependencies
 	};
+
+	function contains(str, containStr) {
+	  var reg = new RegExp("".concat(containStr));
+	  return reg.test(str);
+	}
+
+	function getSourceType(url) {
+	  var types = {
+	    m3u8: 'application/x-mpegURL',
+	    mp4: 'video/mp4',
+	    flv: 'video/x-flv',
+	    rtmp: 'rtmp/flv'
+	  };
+	  var type = '';
+
+	  if (contains(url, '.m3u8')) {
+	    type = types['m3u8'];
+	  }
+
+	  if (contains(url, '.mp4')) {
+	    type = types['mp4'];
+	  }
+
+	  if (contains(url, '.flv')) {
+	    type = types['flv'];
+	  }
+
+	  if (contains(url, 'rtmp')) {
+	    type = types['rtmp'];
+	  }
+
+	  return type;
+	}
 
 	function lifecircleMixin(YunliVjsPlayer) {
 	  /**
@@ -8995,12 +9046,46 @@
 
 
 	  YunliVjsPlayer.prototype.src = function (sources) {
-	    console.log('src in sdk', sources[0].src);
+	    sources = this._parseSource(sources);
 	    this.options_.sources = sources;
 
 	    if (this.player_) {
 	      this.player_.src(sources);
 	    }
+	  };
+	  /**
+	   * 处理源的类型，
+	   * 统一转为[{ src: '', type: '' }]格式
+	   */
+
+
+	  YunliVjsPlayer.prototype._parseSource = function (sources) {
+	    //字符时默认为src，转成对象数组
+	    if (typeof sources === 'string') {
+	      sources = [{
+	        src: sources,
+	        type: getSourceType(sources)
+	      }];
+	    } //不是数组转为数组
+
+
+	    if (!isArray$3$1(sources)) {
+	      sources = [sources];
+	    } //数组中的项为字符串时，转为对象
+	    //缺少type，补充type
+
+
+	    forEach$2$1(sources).call(sources, function (source, i) {
+	      if (typeof source === 'string') {
+	        sources[i] = {
+	          src: source,
+	          type: getSourceType(source)
+	        };
+	      } else if (source.src && !source.type) {
+	        source.type = getSourceType(source.src);
+	      }
+	    });
+	    return sources;
 	  };
 	  /**
 	   * 改变播放倍率
@@ -9062,7 +9147,7 @@
 	  var reg = new RegExp("^".concat(startStr));
 	  return reg.test(str);
 	}
-	function getSourceType(url) {
+	function getSourceType$1(url) {
 	  var types = {
 	    m3u8: 'application/x-mpegURL',
 	    mp4: 'video/mp4',
@@ -9521,7 +9606,7 @@
 
 	        var _source = {
 	          src: outputUrl,
-	          type: getSourceType(outputUrl),
+	          type: getSourceType$1(outputUrl),
 	          sessionID: data.result.sessionID,
 	          channelID: this.props.channelID
 	        };

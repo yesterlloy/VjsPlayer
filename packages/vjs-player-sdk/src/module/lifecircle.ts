@@ -1,5 +1,6 @@
 import { silencePromise } from '../utils/promise'
 import pkg from '../../package.json'
+import { getSourceType } from '../utils/sourceType'
 
 export function lifecircleMixin(YunliVjsPlayer) {
 
@@ -52,11 +53,47 @@ export function lifecircleMixin(YunliVjsPlayer) {
    * 重新播放sources  
    */ 
   YunliVjsPlayer.prototype.src = function(sources) {
-    console.log('src in sdk', sources[0].src)
+    
+    sources = this._parseSource(sources)
+
     this.options_.sources = sources
     if (this.player_) {
       this.player_.src(sources)
     }
+  }
+
+  /**
+   * 处理源的类型，
+   * 统一转为[{ src: '', type: '' }]格式
+   */
+  YunliVjsPlayer.prototype._parseSource = function (sources) {
+    //字符时默认为src，转成对象数组
+    if (typeof sources === 'string') {
+      sources = [{
+        src: sources,
+        type: getSourceType(sources)
+      }]
+    }
+
+    //不是数组转为数组
+    if (!Array.isArray(sources)) {
+      sources = [sources]
+    }
+
+    //数组中的项为字符串时，转为对象
+    //缺少type，补充type
+    sources.forEach((source, i) => {
+      if (typeof source === 'string') {
+        sources[i] = {
+          src: source,
+          type: getSourceType(source),
+        }
+      } else if(source.src && !source.type) {
+        source.type = getSourceType(source.src)
+      }
+    })
+
+    return sources
   }
 
   /**

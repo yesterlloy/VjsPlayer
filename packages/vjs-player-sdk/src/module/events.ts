@@ -7,13 +7,10 @@ export function eventsMixin(YunliVjsPlayer) {
   ) {
     console.log('errorhandler', this.player_.id_, this.waitingTimer, this)
     const player = this.player_
-    if(!this.options_.autoRetry){
+
+    window.clearTimeout(this.waitingTimer)
+    if(this.options_.autoRetry){
       this.retryTime = 0
-      window.clearTimeout(this.waitingTimer)
-    } else {
-      if (this.waitingTimer) {
-        window.clearTimeout(this.waitingTimer)
-      }
       this._handleWaiting.call(this)
     }
     silencePromise(player.pause())
@@ -59,12 +56,11 @@ export function eventsMixin(YunliVjsPlayer) {
       window.clearTimeout(this.waitingTimer)
     }
 
-    // this.options_.autoRetry错误一直重新请求，适合监控使用
-    if (this.retryTime < this.maxRetryTime || this.options_.autoRetry) {
+    if (this.retryTime < this.maxRetryTime) {
 
       //silencePromise(this.player_.play())
       this.waitingTimer = setTimeout(() => {
-        if(!this.player_.paused()) {
+        if(!this.player_.paused() && this.isPlaying) {
           return
         }
         console.log('retry in timeout', this.player_.id_, this.waitingTimer)
@@ -276,12 +272,14 @@ export function eventsMixin(YunliVjsPlayer) {
       if (e) {
         e.preventDefault()
       }
+      this.retryTime = 0
       this_.src(this_.options_.sources || player_.currentSources())
     }
 
 
     player_.on('waiting', e => {
       console.log('waiting', player_.id_, this_.waitingTimer, this_)
+      this.isPlaying = false
       // 离线
       if (!navigator.onLine) {
         this_.errorHandler('offline')
@@ -313,14 +311,12 @@ export function eventsMixin(YunliVjsPlayer) {
       }, 20)
     })
 
-    player_.on('seeking', e => {
-      console.log('seeking', player_.id_, this_.waitingTimer)
-      window.clearTimeout(this_.waitingTimer)
-    })
+  
 
     //数据加载成功，清除定时器
     player_.on('playing', e => {
       console.log('playing', player_.id_, this_.options_.sources)
+      this.isPlaying = true
       this_.retryTime = 0
       window.clearTimeout(this_.waitingTimer)
 

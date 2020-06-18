@@ -851,12 +851,21 @@
 
 	    this.retryTime = 0; //最多重试次数
 
-	    this.maxRetryTime = 3; //加载中重试前等待时间
+	    this.maxRetryTime = options.maxRetryTime || 3; //加载中重试前等待时间
 
 	    this.waitingInterval = options.waitingInterval || 5000;
 	    this.waitingTimer = null;
 	    this._keepAliveTimer = null;
-	    this._keepAliveInterval = options.keepAliveInterval || 15000;
+	    this._keepAliveInterval = options.keepAliveInterval || 15000; //心跳保活默认开启
+
+	    this.keepAlive = options.keepAlive || true; //是否播放状态
+
+	    this.isPlaying = false; //处理源的格式
+
+	    if (this.options_.sources) {
+	      this.options_.sources = this._parseSource(this.options_.sources);
+	    }
+
 	    this.setEnv();
 	    this.setOptions(options); //实例化videojs播放器
 
@@ -961,7 +970,7 @@
 	        this_.readyCallback_();
 	      }
 
-	      if (this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') {
+	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.options_.keepAlive) {
 	        this_._keepAlive();
 	      }
 	    });
@@ -1255,14 +1264,10 @@
 	  YunliVjsPlayer.prototype.errorHandler = function (type) {
 	    console.log('errorhandler', this.player_.id_, this.waitingTimer, this);
 	    var player = this.player_;
+	    window.clearTimeout(this.waitingTimer);
 
-	    if (!this.options_.autoRetry) {
+	    if (this.options_.autoRetry) {
 	      this.retryTime = 0;
-	      window.clearTimeout(this.waitingTimer);
-	    } else {
-	      if (this.waitingTimer) {
-	        window.clearTimeout(this.waitingTimer);
-	      }
 
 	      this._handleWaiting.call(this);
 	    }
@@ -1313,13 +1318,12 @@
 
 	    if (this.waitingTimer) {
 	      window.clearTimeout(this.waitingTimer);
-	    } // this.options_.autoRetry错误一直重新请求，适合监控使用
+	    }
 
-
-	    if (this.retryTime < this.maxRetryTime || this.options_.autoRetry) {
+	    if (this.retryTime < this.maxRetryTime) {
 	      //silencePromise(this.player_.play())
 	      this.waitingTimer = setTimeout$1(function () {
-	        if (!_this.player_.paused()) {
+	        if (!_this.player_.paused() && _this.isPlaying) {
 	          return;
 	        }
 
@@ -1549,11 +1553,13 @@
 	        e.preventDefault();
 	      }
 
+	      _this3.retryTime = 0;
 	      this_.src(this_.options_.sources || player_.currentSources());
 	    };
 
 	    player_.on('waiting', function (e) {
-	      console.log('waiting', player_.id_, this_.waitingTimer, this_); // 离线
+	      console.log('waiting', player_.id_, this_.waitingTimer, this_);
+	      _this3.isPlaying = false; // 离线
 
 	      if (!navigator.onLine) {
 	        this_.errorHandler('offline');
@@ -1587,14 +1593,11 @@
 	      setTimeout$1(function () {
 	        player_.el_.classList.remove('vjs-loading-data');
 	      }, 20);
-	    });
-	    player_.on('seeking', function (e) {
-	      console.log('seeking', player_.id_, this_.waitingTimer);
-	      window.clearTimeout(this_.waitingTimer);
 	    }); //数据加载成功，清除定时器
 
 	    player_.on('playing', function (e) {
 	      console.log('playing', player_.id_, this_.options_.sources);
+	      _this3.isPlaying = true;
 	      this_.retryTime = 0;
 	      window.clearTimeout(this_.waitingTimer);
 
@@ -2335,6 +2338,24 @@
 	});
 
 	var forEach = entryVirtual('Array').forEach;
+
+	var forEach$1 = forEach;
+
+	var ArrayPrototype$4 = Array.prototype;
+
+	var DOMIterables = {
+	  DOMTokenList: true,
+	  NodeList: true
+	};
+
+	var forEach_1 = function (it) {
+	  var own = it.forEach;
+	  return it === ArrayPrototype$4 || (it instanceof Array && own === ArrayPrototype$4.forEach)
+	    // eslint-disable-next-line no-prototype-builtins
+	    || DOMIterables.hasOwnProperty(classof(it)) ? forEach$1 : own;
+	};
+
+	var forEach$2 = forEach_1;
 
 	var non = '\u200B\u0085\u180E';
 
@@ -3868,10 +3889,10 @@
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
 
-	    var sources = this.sources || this.options_.sources || this.player_.sources;
+	    this._keepAliveTimer = setTimeout$1(function () {
+	      var sources = _this.options_.sources || _this.player_.sources;
 
-	    if (sources && sources.length > 0 && sources[0].sessionID) {
-	      this._keepAliveTimer = setTimeout$1(function () {
+	      if (sources && sources.length > 0 && sources[0].sessionID) {
 	        var _context;
 
 	        var sessionID = sources[0].sessionID;
@@ -3898,8 +3919,8 @@
 
 	          this_._keepAlive();
 	        });
-	      }, this._keepAliveInterval);
-	    }
+	      }
+	    }, this._keepAliveInterval);
 	  };
 
 	  YunliVjsPlayer.prototype._retryPlay = function (channelID) {
@@ -4256,7 +4277,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.10";
+	var version$1 = "0.0.12";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4295,6 +4316,38 @@
 		dependencies: dependencies,
 		devDependencies: devDependencies
 	};
+
+	function contains(str, containStr) {
+	  var reg = new RegExp("".concat(containStr));
+	  return reg.test(str);
+	}
+	function getSourceType(url) {
+	  var types = {
+	    m3u8: 'application/x-mpegURL',
+	    mp4: 'video/mp4',
+	    flv: 'video/x-flv',
+	    rtmp: 'rtmp/flv'
+	  };
+	  var type = '';
+
+	  if (contains(url, '.m3u8')) {
+	    type = types['m3u8'];
+	  }
+
+	  if (contains(url, '.mp4')) {
+	    type = types['mp4'];
+	  }
+
+	  if (contains(url, '.flv')) {
+	    type = types['flv'];
+	  }
+
+	  if (contains(url, 'rtmp')) {
+	    type = types['rtmp'];
+	  }
+
+	  return type;
+	}
 
 	function lifecircleMixin(YunliVjsPlayer) {
 	  /**
@@ -4353,12 +4406,47 @@
 
 
 	  YunliVjsPlayer.prototype.src = function (sources) {
-	    console.log('src in sdk', sources[0].src);
+	    sources = this._parseSource(sources);
 	    this.options_.sources = sources;
 
 	    if (this.player_) {
 	      this.player_.src(sources);
 	    }
+	  };
+	  /**
+	   * 处理源的类型，
+	   * 统一转为[{ src: '', type: '' }]格式
+	   */
+
+
+	  YunliVjsPlayer.prototype._parseSource = function (sources) {
+	    //字符时默认为src，转成对象数组
+	    if (typeof sources === 'string') {
+	      sources = [{
+	        src: sources,
+	        type: getSourceType(sources)
+	      }];
+	    } //不是数组转为数组
+
+
+	    if (!isArray$3(sources)) {
+	      sources = [sources];
+	    } //数组中的项为字符串时，转为对象
+	    //缺少type，补充type
+
+
+	    forEach$2(sources).call(sources, function (source, i) {
+	      if (typeof source === 'string') {
+	        sources[i] = {
+	          src: source,
+	          type: getSourceType(source)
+	        };
+	      } else if (source.src && !source.type) {
+	        source.type = getSourceType(source.src);
+	      }
+	    });
+
+	    return sources;
 	  };
 	  /**
 	   * 改变播放倍率
@@ -4415,11 +4503,11 @@
 	var source = {
 	  //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
 	  //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
-	  //src: 'http://localhost/index.m3u8',
+	  src: 'http://localhost/index.m3u8',
 	  //type: 'application/x-mpegURL',
-	  type: 'video/x-flv',
-	  sessionID: "21030348001320000060",
-	  src: 'http://21.50.31.134:8080/video/21030348001320000060.flv'
+	  //type: 'video/x-flv',
+	  sessionID: "21030348001320000060" //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
+
 	};
 	/*
 	let source = {
@@ -4437,15 +4525,16 @@
 	var playerContainer = document.getElementById('videojs-player');
 	var options = {
 	  fluid: true,
-	  sources: [source],
+	  sources: source,
 	  autoplay: true,
 	  techOrder: ['html5', 'flvjs', 'flash'],
 	  yunliMode: 'history',
-	  autoRetry: false,
 	  duration: 100,
 	  muted: true,
 	  loop: false,
-	  waitingInterval: 2000,
+	  autoRetry: false,
+	  waitingInterval: 5000,
+	  maxRetryTime: 4,
 	  //beginTime: '2019-07-08T09:20:11',
 	  //endTime: '2019-07-08T09:30:11',
 	  //yunliApiRoot: 'http://192.168.1.102:8060',

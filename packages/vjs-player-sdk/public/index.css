@@ -231,7 +231,8 @@
     .vjs-yunli.video-js.vjs-error .vjs-error-display:before {
       display: none; }
   .vjs-yunli.video-js .vjs-yunli-snap {
-    text-align: center; }
+    text-align: center;
+    cursor: pointer; }
     .vjs-yunli.video-js .vjs-yunli-snap .vjs-icon-placeholder {
       display: inline-block;
       width: 25px;

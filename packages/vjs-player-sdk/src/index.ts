@@ -24,14 +24,14 @@ function setNode(id) {
 
 //setNode('test')
 
-let source = {
+let source: any = {
   //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
   //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
-  //src: 'http://localhost/index.m3u8',
+  src: 'http://localhost/index.m3u8',
   //type: 'application/x-mpegURL',
-  type: 'video/x-flv',
+  //type: 'video/x-flv',
   sessionID: "21030348001320000060",
-  src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
+  //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
 
 }
 
@@ -54,15 +54,16 @@ let width = '800px'
 
 let options = {
   fluid: true,
-  sources: [source],
+  sources: source,
   autoplay: true,
   techOrder: ['html5', 'flvjs', 'flash'],
   yunliMode: 'history',
-  autoRetry: false,
   duration: 100,
   muted: true,
   loop: false,
-  waitingInterval: 2000,
+  autoRetry: false,
+  waitingInterval: 5000,
+  maxRetryTime: 4,
   //beginTime: '2019-07-08T09:20:11',
   //endTime: '2019-07-08T09:30:11',
   //yunliApiRoot: 'http://192.168.1.102:8060',
