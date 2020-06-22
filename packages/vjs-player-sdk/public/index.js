@@ -985,6 +985,10 @@
 	      }, 100);
 
 	      if (error && indexOf$2(_context = ['timeout', 'offline', 'notfound', 'shutdown', 'neterror']).call(_context, error.message) > -1) {
+	        if (this_.onError && typeof this_.onError === 'function') {
+	          this_.onError.call(this_, error);
+	        }
+
 	        return;
 	      }
 
@@ -1512,6 +1516,10 @@
 	          this_.ylJumpTime = 0;
 	          this_.ylReset = true;
 
+	          if (this_.onEnd && typeof this_.onEnd === 'function') {
+	            this_.onEnd.call(this_);
+	          }
+
 	          if (player_.options_.loop) {
 	            var sources = player_.currentSources();
 
@@ -1531,8 +1539,7 @@
 	      });
 
 	      player_.bigPlayButton.el_.onclick = function () {
-	        console.log('play onclick', this_.ylReset);
-
+	        //console.log('play onclick', this_.ylReset)
 	        if (this_.ylReset) {
 	          this_.ylReset = false;
 	          var func = this_.options_.beforeRetry || this_.beforeRetry;
@@ -1604,6 +1611,11 @@
 	      setTimeout$1(function () {
 	        player_.el_.classList.remove('vjs-loading-data');
 	      }, 20);
+	    });
+	    player_.on('ended', function () {
+	      if (this_.onEnd && typeof this_.onEnd === 'function') {
+	        this_.onEnd.call(this_);
+	      }
 	    });
 	  };
 	}
@@ -3883,8 +3895,6 @@
 	  YunliVjsPlayer.prototype._keepAlive = function () {
 	    var _this = this;
 
-	    console.log('keepAlive');
-
 	    if (this._keepAliveTimer) {
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
@@ -4015,9 +4025,8 @@
 	  YunliVjsPlayer.prototype._jumpVideoTime = function (time) {
 	    var _context5;
 
-	    console.log('jum in sdk', time); //this.player_.pause()
+	    //this.player_.pause()
 	    // 如果options传入了jumpVideoTime函数，替换现有函数
-
 	    if (this.options_.jumpVideoTime) {
 	      this.options_.jumpVideoTime.call(this, time, this.player_);
 	      return;
@@ -4044,8 +4053,7 @@
 
 	      if (data.code === 0) {
 	        this_.src(this_.options_.sources);
-	        this_.player_.one('play', function () {
-	          console.log('play in once'); //this_.player_.currentTime(time)
+	        this_.player_.one('play', function () {//this_.player_.currentTime(time)
 	          //this_.updateBarAfterJump() 
 	        });
 	      }
@@ -4122,10 +4130,8 @@
 	        }
 
 	        this_.ylJumpTime = Math.floor(newTime);
-	        console.log('aaaaaa');
 	        var duration = this.player_.duration();
 	        var percent = (newTime / duration * 100).toFixed(2);
-	        console.log('newTime', newTime, percent);
 	        playProgressBar_.el_.style.width = "".concat(percent, "%");
 	      } else {
 	        if (distance >= 0.99) {
@@ -4162,7 +4168,6 @@
 
 	        var _percent = (newTime / _duration * 100).toFixed(2);
 
-	        console.log('newTime', newTime, _percent);
 	        playProgressBar_.el_.style.width = "".concat(_percent, "%");
 	      }
 	    }; //鼠标点击事件
@@ -4277,7 +4282,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.12";
+	var version$1 = "0.0.14";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4469,6 +4474,10 @@
 	      this._jumpVideoTime(time);
 	    }
 	  };
+
+	  YunliVjsPlayer.prototype.onError = function (error) {};
+
+	  YunliVjsPlayer.prototype.onEnd = function () {};
 	  /**
 	   * 获取videojs的实例对象
 	   */
@@ -4503,11 +4512,12 @@
 	var source = {
 	  //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
 	  //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
-	  src: 'http://localhost/index.m3u8',
-	  //type: 'application/x-mpegURL',
+	  //src: 'http://localhost/index.m3u8',
 	  //type: 'video/x-flv',
-	  sessionID: "21030348001320000060" //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
-
+	  //sessionID: "21030348001320000060",
+	  //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
+	  sessionId: "http-2982781-1592561545-284",
+	  src: "http://39.98.165.66:9599/yunli/ai/video/video_his/http-2984076-1592562840-288.m3u8"
 	};
 	/*
 	let source = {
@@ -4525,14 +4535,14 @@
 	var playerContainer = document.getElementById('videojs-player');
 	var options = {
 	  fluid: true,
-	  sources: source,
+	  sources: [source],
 	  autoplay: true,
 	  techOrder: ['html5', 'flvjs', 'flash'],
 	  yunliMode: 'history',
-	  duration: 100,
+	  duration: 10,
 	  muted: true,
 	  loop: false,
-	  autoRetry: false,
+	  autoRetry: true,
 	  waitingInterval: 5000,
 	  maxRetryTime: 4,
 	  //beginTime: '2019-07-08T09:20:11',
@@ -4590,6 +4600,14 @@
 
 	};
 	var player = new YunliVjsPlayer(playerContainer, options);
+
+	player.onError = function (error) {
+	  console.log('ooooo error', error);
+	};
+
+	player.onEnd = function () {
+	  console.log('eeeeeee end');
+	};
 	/*
 	player.beforeRetry = function(player){
 	  player.src({
@@ -4598,6 +4616,7 @@
 	  })
 	}
 	*/
+
 
 	console.log('player', player); //player.changePlayRate(2)
 	//rtmp://58.200.131.2:1935/livetv/hunantv

@@ -202,6 +202,9 @@ export function initMixin(YunliVjsPlayer) {
         ['timeout', 'offline', 'notfound', 'shutdown', 'neterror'].indexOf(error.message) >
           -1
       ) {
+        if(this_.onError && typeof this_.onError === 'function'){
+          this_.onError.call(this_, error)
+        }
         return
       }
       if (!navigator.onLine) {

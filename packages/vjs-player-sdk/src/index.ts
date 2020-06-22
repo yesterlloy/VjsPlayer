@@ -27,12 +27,12 @@ function setNode(id) {
 let source: any = {
   //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
   //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
-  src: 'http://localhost/index.m3u8',
-  //type: 'application/x-mpegURL',
+  //src: 'http://localhost/index.m3u8',
   //type: 'video/x-flv',
-  sessionID: "21030348001320000060",
+  //sessionID: "21030348001320000060",
   //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
-
+  sessionId: "http-2982781-1592561545-284",
+  src: "http://39.98.165.66:9599/yunli/ai/video/video_his/http-2984076-1592562840-288.m3u8"
 }
 
 /*
@@ -54,14 +54,14 @@ let width = '800px'
 
 let options = {
   fluid: true,
-  sources: source,
+  sources: [source],
   autoplay: true,
   techOrder: ['html5', 'flvjs', 'flash'],
   yunliMode: 'history',
-  duration: 100,
+  duration: 10,
   muted: true,
   loop: false,
-  autoRetry: false,
+  autoRetry: true,
   waitingInterval: 5000,
   maxRetryTime: 4,
   //beginTime: '2019-07-08T09:20:11',
@@ -118,6 +118,12 @@ let options = {
   */
 }
 let player: any = new YunliVjs(playerContainer, options)
+player.onError = function(error){
+  console.log('ooooo error', error)
+}
+player.onEnd = function(){
+  console.log('eeeeeee end')
+}
 /*
 player.beforeRetry = function(player){
   player.src({

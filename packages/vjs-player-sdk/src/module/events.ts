@@ -234,7 +234,9 @@ export function eventsMixin(YunliVjsPlayer) {
           player_.reset()
           this_.ylJumpTime = 0
           this_.ylReset = true
-
+          if (this_.onEnd && typeof this_.onEnd === 'function') {
+            this_.onEnd.call(this_)
+          }
 
           if(player_.options_.loop) {
             let sources = player_.currentSources()
@@ -253,7 +255,7 @@ export function eventsMixin(YunliVjsPlayer) {
       })
 
       player_.bigPlayButton.el_.onclick = function(){
-        console.log('play onclick', this_.ylReset)
+        //console.log('play onclick', this_.ylReset)
         if(this_.ylReset){
           this_.ylReset = false
           const func = this_.options_.beforeRetry || this_.beforeRetry
@@ -326,6 +328,12 @@ export function eventsMixin(YunliVjsPlayer) {
 
     })
 
+
+    player_.on('ended', function() {
+      if(this_.onEnd && typeof this_.onEnd === 'function') {
+        this_.onEnd.call(this_)
+      }
+    })
 
   }
 }

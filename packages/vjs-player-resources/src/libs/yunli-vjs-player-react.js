@@ -3777,6 +3777,10 @@
 	      }, 100);
 
 	      if (error && indexOf$2$1(_context = ['timeout', 'offline', 'notfound', 'shutdown', 'neterror']).call(_context, error.message) > -1) {
+	        if (this_.onError && typeof this_.onError === 'function') {
+	          this_.onError.call(this_, error);
+	        }
+
 	        return;
 	      }
 
@@ -4326,6 +4330,10 @@
 	          this_.ylJumpTime = 0;
 	          this_.ylReset = true;
 
+	          if (this_.onEnd && typeof this_.onEnd === 'function') {
+	            this_.onEnd.call(this_);
+	          }
+
 	          if (player_.options_.loop) {
 	            var sources = player_.currentSources();
 
@@ -4345,8 +4353,7 @@
 	      });
 
 	      player_.bigPlayButton.el_.onclick = function () {
-	        console.log('play onclick', this_.ylReset);
-
+	        //console.log('play onclick', this_.ylReset)
 	        if (this_.ylReset) {
 	          this_.ylReset = false;
 	          var func = this_.options_.beforeRetry || this_.beforeRetry;
@@ -4416,6 +4423,11 @@
 	      setTimeout$1(function () {
 	        player_.el_.classList.remove('vjs-loading-data');
 	      }, 20);
+	    });
+	    player_.on('ended', function () {
+	      if (this_.onEnd && typeof this_.onEnd === 'function') {
+	        this_.onEnd.call(this_);
+	      }
 	    });
 	  };
 	}
@@ -6829,8 +6841,6 @@
 	  YunliVjsPlayer.prototype._keepAlive = function () {
 	    var _this = this;
 
-	    console.log('keepAlive');
-
 	    if (this._keepAliveTimer) {
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
@@ -6959,10 +6969,9 @@
 
 
 	  YunliVjsPlayer.prototype._jumpVideoTime = function (time) {
-	    var _context5;
-
-	    console.log('jum in sdk', time); //this.player_.pause()
+	    var _context5; //this.player_.pause()
 	    // 如果options传入了jumpVideoTime函数，替换现有函数
+
 
 	    if (this.options_.jumpVideoTime) {
 	      this.options_.jumpVideoTime.call(this, time, this.player_);
@@ -6990,8 +6999,7 @@
 
 	      if (data.code === 0) {
 	        this_.src(this_.options_.sources);
-	        this_.player_.one('play', function () {
-	          console.log('play in once'); //this_.player_.currentTime(time)
+	        this_.player_.one('play', function () {//this_.player_.currentTime(time)
 	          //this_.updateBarAfterJump() 
 	        });
 	      }
@@ -7068,10 +7076,8 @@
 	        }
 
 	        this_.ylJumpTime = Math.floor(newTime);
-	        console.log('aaaaaa');
 	        var duration = this.player_.duration();
 	        var percent = (newTime / duration * 100).toFixed(2);
-	        console.log('newTime', newTime, percent);
 	        playProgressBar_.el_.style.width = "".concat(percent, "%");
 	      } else {
 	        if (distance >= 0.99) {
@@ -7108,7 +7114,6 @@
 
 	        var _percent = (newTime / _duration * 100).toFixed(2);
 
-	        console.log('newTime', newTime, _percent);
 	        playProgressBar_.el_.style.width = "".concat(_percent, "%");
 	      }
 	    }; //鼠标点击事件
@@ -7224,7 +7229,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.12";
+	var version$1$1 = "0.0.14";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -7416,6 +7421,10 @@
 	      this._jumpVideoTime(time);
 	    }
 	  };
+
+	  YunliVjsPlayer.prototype.onError = function (error) {};
+
+	  YunliVjsPlayer.prototype.onEnd = function () {};
 	  /**
 	   * 获取videojs的实例对象
 	   */

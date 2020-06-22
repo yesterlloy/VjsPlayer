@@ -14,7 +14,6 @@ export function yunliMixin(YunliVjsPlayer: any) {
    * 实时视频保活
    */
   YunliVjsPlayer.prototype._keepAlive = function () {
-    console.log('keepAlive')
     if (this._keepAliveTimer) {
       window.clearTimeout(this._keepAliveTimer)
     }
@@ -135,7 +134,6 @@ export function yunliMixin(YunliVjsPlayer: any) {
    * 只有yunliMode='history’且duration>0的时候有效
    */
   YunliVjsPlayer.prototype._jumpVideoTime = function(time: number) {
-    console.log('jum in sdk', time)
     //this.player_.pause()
     // 如果options传入了jumpVideoTime函数，替换现有函数
     if (this.options_.jumpVideoTime) {
@@ -164,7 +162,6 @@ export function yunliMixin(YunliVjsPlayer: any) {
       if(data.code === 0){
         this_.src(this_.options_.sources)
         this_.player_.one('play', function(){
-          console.log('play in once')
           //this_.player_.currentTime(time)
           //this_.updateBarAfterJump() 
         })
@@ -244,10 +241,8 @@ export function yunliMixin(YunliVjsPlayer: any) {
           newTime = newTime - 0.1
         }
         this_.ylJumpTime = Math.floor(newTime)
-        console.log('aaaaaa')
         const duration = this.player_.duration() 
         let percent = ((newTime / duration) * 100).toFixed(2)
-        console.log('newTime', newTime, percent)
         playProgressBar_.el_.style.width = `${percent}%`
       } else {
         if (distance >= 0.99) {
@@ -282,7 +277,6 @@ export function yunliMixin(YunliVjsPlayer: any) {
       this_.ylJumpTime = Math.floor(newTime)
       const duration = this.player_.duration() 
       let percent = ((newTime / duration) * 100).toFixed(2)
-      console.log('newTime', newTime, percent)
       playProgressBar_.el_.style.width = `${percent}%`
     }
   }

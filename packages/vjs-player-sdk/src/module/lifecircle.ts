@@ -114,6 +114,14 @@ export function lifecircleMixin(YunliVjsPlayer) {
     }
   }
 
+  YunliVjsPlayer.prototype.onError = function(error) {
+
+  }
+
+  YunliVjsPlayer.prototype.onEnd = function() {
+
+  }
+
 
   /**
    * 获取videojs的实例对象
