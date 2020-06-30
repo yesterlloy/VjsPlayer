@@ -115,8 +115,8 @@ export function yunliMixin(YunliVjsPlayer: any) {
     }
     let opt = {
       method: 'PUT',
-      url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.player_.options_
-        .sources[0].sessionId || ''}`,
+      url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
+        .sources[0].sessionID || ''}`,
       withCredentials: true,
       json: true,
       headers: {
@@ -146,8 +146,9 @@ export function yunliMixin(YunliVjsPlayer: any) {
     }
     let opt = {
       method: 'PUT',
-      url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.player_.options_
+      url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
         .sources[0].sessionID || ''}`,
+      withCredentials: true,
       headers: {
         Accept: 'application/json',
       },
