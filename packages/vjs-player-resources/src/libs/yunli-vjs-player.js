@@ -4002,7 +4002,7 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.player_.options_.sources[0].sessionId || ''),
+	      url: concat$2(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
 	      withCredentials: true,
 	      json: true,
 	      headers: {
@@ -4036,7 +4036,8 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.player_.options_.sources[0].sessionID || ''),
+	      url: concat$2(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
+	      withCredentials: true,
 	      headers: {
 	        Accept: 'application/json'
 	      },
@@ -4280,7 +4281,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.14";
+	var version$1 = "0.0.15";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";

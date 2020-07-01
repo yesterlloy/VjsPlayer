@@ -1861,6 +1861,62 @@
 
 	var concat$2 = concat$1;
 
+	// a string of all valid unicode whitespaces
+	// eslint-disable-next-line max-len
+	var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
+
+	var whitespace = '[' + whitespaces + ']';
+	var ltrim = RegExp('^' + whitespace + whitespace + '*');
+	var rtrim = RegExp(whitespace + whitespace + '*$');
+
+	// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
+	var createMethod$2 = function (TYPE) {
+	  return function ($this) {
+	    var string = String(requireObjectCoercible($this));
+	    if (TYPE & 1) string = string.replace(ltrim, '');
+	    if (TYPE & 2) string = string.replace(rtrim, '');
+	    return string;
+	  };
+	};
+
+	var stringTrim = {
+	  // `String.prototype.{ trimLeft, trimStart }` methods
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimstart
+	  start: createMethod$2(1),
+	  // `String.prototype.{ trimRight, trimEnd }` methods
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimend
+	  end: createMethod$2(2),
+	  // `String.prototype.trim` method
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trim
+	  trim: createMethod$2(3)
+	};
+
+	var trim = stringTrim.trim;
+
+
+	var $parseInt = global_1.parseInt;
+	var hex = /^[+-]?0[Xx]/;
+	var FORCED$3 = $parseInt(whitespaces + '08') !== 8 || $parseInt(whitespaces + '0x16') !== 22;
+
+	// `parseInt` method
+	// https://tc39.github.io/ecma262/#sec-parseint-string-radix
+	var numberParseInt = FORCED$3 ? function parseInt(string, radix) {
+	  var S = trim(String(string));
+	  return $parseInt(S, (radix >>> 0) || (hex.test(S) ? 16 : 10));
+	} : $parseInt;
+
+	// `parseInt` method
+	// https://tc39.github.io/ecma262/#sec-parseint-string-radix
+	_export({ global: true, forced: parseInt != numberParseInt }, {
+	  parseInt: numberParseInt
+	});
+
+	var _parseInt = path.parseInt;
+
+	var _parseInt$1 = _parseInt;
+
+	var _parseInt$2 = _parseInt$1;
+
 	var assign$3 = assign;
 
 	var assign$4 = assign$3;
@@ -2599,7 +2655,7 @@
 	var regenerator = runtime_1;
 
 	// `String.prototype.{ codePointAt, at }` methods implementation
-	var createMethod$2 = function (CONVERT_TO_STRING) {
+	var createMethod$3 = function (CONVERT_TO_STRING) {
 	  return function ($this, pos) {
 	    var S = String(requireObjectCoercible($this));
 	    var position = toInteger(pos);
@@ -2617,10 +2673,10 @@
 	var stringMultibyte = {
 	  // `String.prototype.codePointAt` method
 	  // https://tc39.github.io/ecma262/#sec-string.prototype.codepointat
-	  codeAt: createMethod$2(false),
+	  codeAt: createMethod$3(false),
 	  // `String.prototype.at` method
 	  // https://github.com/mathiasbynens/String.prototype.at
-	  charAt: createMethod$2(true)
+	  charAt: createMethod$3(true)
 	};
 
 	var charAt = stringMultibyte.charAt;
@@ -3053,7 +3109,7 @@
 	var UNHANDLED = 2;
 	var Internal, OwnPromiseCapability, PromiseWrapper;
 
-	var FORCED$3 = isForced_1(PROMISE, function () {
+	var FORCED$4 = isForced_1(PROMISE, function () {
 	  var GLOBAL_CORE_JS_PROMISE = inspectSource(PromiseConstructor) !== String(PromiseConstructor);
 	  if (!GLOBAL_CORE_JS_PROMISE) {
 	    // V8 6.6 (Node 10 and Chrome 66) have a bug with resolving custom thenables
@@ -3079,7 +3135,7 @@
 	  return !(promise.then(function () { /* empty */ }) instanceof FakePromise);
 	});
 
-	var INCORRECT_ITERATION = FORCED$3 || !checkCorrectnessOfIteration(function (iterable) {
+	var INCORRECT_ITERATION = FORCED$4 || !checkCorrectnessOfIteration(function (iterable) {
 	  PromiseConstructor.all(iterable)['catch'](function () { /* empty */ });
 	});
 
@@ -3225,7 +3281,7 @@
 	};
 
 	// constructor polyfill
-	if (FORCED$3) {
+	if (FORCED$4) {
 	  // 25.4.3.1 Promise(executor)
 	  PromiseConstructor = function Promise(executor) {
 	    anInstance(this, PromiseConstructor, PROMISE);
@@ -3285,7 +3341,7 @@
 	  };
 	}
 
-	_export({ global: true, wrap: true, forced: FORCED$3 }, {
+	_export({ global: true, wrap: true, forced: FORCED$4 }, {
 	  Promise: PromiseConstructor
 	});
 
@@ -3295,7 +3351,7 @@
 	PromiseWrapper = getBuiltIn(PROMISE);
 
 	// statics
-	_export({ target: PROMISE, stat: true, forced: FORCED$3 }, {
+	_export({ target: PROMISE, stat: true, forced: FORCED$4 }, {
 	  // `Promise.reject` method
 	  // https://tc39.github.io/ecma262/#sec-promise.reject
 	  reject: function reject(r) {
@@ -3569,14 +3625,14 @@
 	  } return match;
 	};
 
-	var FORCED$4 = fails(function () {
+	var FORCED$5 = fails(function () {
 	  return $stringify$1('\uDF06\uD834') !== '"\\udf06\\ud834"'
 	    || $stringify$1('\uDEAD') !== '"\\udead"';
 	});
 
 	if ($stringify$1) {
 	  // https://github.com/tc39/proposal-well-formed-stringify
-	  _export({ target: 'JSON', stat: true, forced: FORCED$4 }, {
+	  _export({ target: 'JSON', stat: true, forced: FORCED$5 }, {
 	    // eslint-disable-next-line no-unused-vars
 	    stringify: function stringify(it, replacer, space) {
 	      var result = $stringify$1.apply(null, arguments);
@@ -3913,7 +3969,7 @@
 	var defineProperty$8 = _defineProperty;
 
 	// `Array.prototype.{ reduce, reduceRight }` methods implementation
-	var createMethod$3 = function (IS_RIGHT) {
+	var createMethod$4 = function (IS_RIGHT) {
 	  return function (that, callbackfn, argumentsLength, memo) {
 	    aFunction(callbackfn);
 	    var O = toObject(that);
@@ -3942,10 +3998,10 @@
 	var arrayReduce = {
 	  // `Array.prototype.reduce` method
 	  // https://tc39.github.io/ecma262/#sec-array.prototype.reduce
-	  left: createMethod$3(false),
+	  left: createMethod$4(false),
 	  // `Array.prototype.reduceRight` method
 	  // https://tc39.github.io/ecma262/#sec-array.prototype.reduceright
-	  right: createMethod$3(true)
+	  right: createMethod$4(true)
 	};
 
 	var $reduce = arrayReduce.left;
@@ -4164,46 +4220,16 @@
 
 	var getOwnPropertyNames$2 = getOwnPropertyNames$1;
 
-	// a string of all valid unicode whitespaces
-	// eslint-disable-next-line max-len
-	var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
-
-	var whitespace = '[' + whitespaces + ']';
-	var ltrim = RegExp('^' + whitespace + whitespace + '*');
-	var rtrim = RegExp(whitespace + whitespace + '*$');
-
-	// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
-	var createMethod$4 = function (TYPE) {
-	  return function ($this) {
-	    var string = String(requireObjectCoercible($this));
-	    if (TYPE & 1) string = string.replace(ltrim, '');
-	    if (TYPE & 2) string = string.replace(rtrim, '');
-	    return string;
-	  };
-	};
-
-	var stringTrim = {
-	  // `String.prototype.{ trimLeft, trimStart }` methods
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimstart
-	  start: createMethod$4(1),
-	  // `String.prototype.{ trimRight, trimEnd }` methods
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimend
-	  end: createMethod$4(2),
-	  // `String.prototype.trim` method
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trim
-	  trim: createMethod$4(3)
-	};
-
-	var trim = stringTrim.trim;
+	var trim$1 = stringTrim.trim;
 
 
 	var $parseFloat = global_1.parseFloat;
-	var FORCED$5 = 1 / $parseFloat(whitespaces + '-0') !== -Infinity;
+	var FORCED$6 = 1 / $parseFloat(whitespaces + '-0') !== -Infinity;
 
 	// `parseFloat` method
 	// https://tc39.github.io/ecma262/#sec-parsefloat-string
-	var numberParseFloat = FORCED$5 ? function parseFloat(string) {
-	  var trimmedString = trim(String(string));
+	var numberParseFloat = FORCED$6 ? function parseFloat(string) {
+	  var trimmedString = trim$1(String(string));
 	  var result = $parseFloat(trimmedString);
 	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
 	} : $parseFloat;
@@ -4241,19 +4267,19 @@
 	  }
 	});
 
-	var trim$1 = entryVirtual('String').trim;
+	var trim$2 = entryVirtual('String').trim;
 
 	var StringPrototype = String.prototype;
 
 	var trim_1 = function (it) {
 	  var own = it.trim;
 	  return typeof it === 'string' || it === StringPrototype
-	    || (it instanceof String && own === StringPrototype.trim) ? trim$1 : own;
+	    || (it instanceof String && own === StringPrototype.trim) ? trim$2 : own;
 	};
 
-	var trim$2 = trim_1;
+	var trim$3 = trim_1;
 
-	var trim$3 = trim$2;
+	var trim$4 = trim$3;
 
 	var $map = arrayIteration.map;
 
@@ -5510,14 +5536,14 @@
 	  return spreadable !== undefined ? !!spreadable : isArray$4(O);
 	};
 
-	var FORCED$6 = !IS_CONCAT_SPREADABLE_SUPPORT$1 || !SPECIES_SUPPORT$1; // `Array.prototype.concat` method
+	var FORCED$7 = !IS_CONCAT_SPREADABLE_SUPPORT$1 || !SPECIES_SUPPORT$1; // `Array.prototype.concat` method
 	// https://tc39.github.io/ecma262/#sec-array.prototype.concat
 	// with adding support of @@isConcatSpreadable and @@species
 
 	_export$1({
 	  target: 'Array',
 	  proto: true,
-	  forced: FORCED$6
+	  forced: FORCED$7
 	}, {
 	  concat: function concat(arg) {
 	    // eslint-disable-line no-unused-vars
@@ -6306,14 +6332,14 @@
 	  trim: createMethod$2$1(3)
 	};
 
-	var trim$4 = trim$3(stringTrim$1);
+	var trim$5 = trim$4(stringTrim$1);
 
 	var $parseFloat$1 = global_1$1.parseFloat;
 	var FORCED$2$1 = 1 / $parseFloat$1(whitespaces$1 + '-0') !== -Infinity; // `parseFloat` method
 	// https://tc39.github.io/ecma262/#sec-parsefloat-string
 
 	var numberParseFloat$1 = FORCED$2$1 ? function parseFloat(string) {
-	  var trimmedString = trim$4(String(string));
+	  var trimmedString = trim$5(String(string));
 	  var result = $parseFloat$1(trimmedString);
 	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
 	} : $parseFloat$1; // `parseFloat` method
@@ -6958,7 +6984,7 @@
 	  });
 	};
 
-	var $trim$1 = trim$3(stringTrim$1); // `String.prototype.trim` method
+	var $trim$1 = trim$4(stringTrim$1); // `String.prototype.trim` method
 	// https://tc39.github.io/ecma262/#sec-string.prototype.trim
 
 
@@ -6972,7 +6998,7 @@
 	  }
 	});
 
-	var trim$1$1 = trim$3(entryVirtual$1('String'));
+	var trim$1$1 = trim$4(entryVirtual$1('String'));
 
 	var slice$1$1 = slice$4(Array.prototype);
 
@@ -8642,7 +8668,7 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2$1(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.player_.options_.sources[0].sessionId || ''),
+	      url: concat$2$1(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
 	      withCredentials: true,
 	      json: true,
 	      headers: {
@@ -8676,7 +8702,8 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2$1(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.player_.options_.sources[0].sessionID || ''),
+	      url: concat$2$1(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
+	      withCredentials: true,
 	      headers: {
 	        Accept: 'application/json'
 	      },
@@ -8921,7 +8948,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.14";
+	var version$1$1 = "0.0.15";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -9484,7 +9511,7 @@
 	                }
 
 	                sources = this.props.sources;
-	                _context3.next = 21;
+	                _context3.next = 20;
 	                break;
 
 	              case 7:
@@ -9511,26 +9538,20 @@
 	                a = _context3.sent;
 
 	              case 15:
-	                _context3.next = 20;
+	                _context3.next = 19;
 	                break;
 
 	              case 17:
 	                _context3.prev = 17;
 	                _context3.t0 = _context3["catch"](7);
 
-	                /*
-	                this.setState({
-	                  error: err.toString().indexOf('timeout') > -1 ? '请求超时' : '网络错误',
-	                })
-	                return
-	                */
-	                this.player && this.player.errorHandler('neterror');
+	              case 19:
+	                if (data) {
+	                  sources = [this.getSouceByData(data)];
+	                }
 
 	              case 20:
-	                sources = [this.getSouceByData(data)];
-
-	              case 21:
-	                if (sources) {
+	                if (sources.length > 0) {
 	                  opts = _objectSpread({}, this.props);
 	                  opts.sources = sources;
 	                  this_ = this;
@@ -9579,7 +9600,7 @@
 	                  });
 	                }
 
-	              case 22:
+	              case 21:
 	              case "end":
 	                return _context3.stop();
 	            }
@@ -9725,7 +9746,9 @@
 	                this.player && this.player.errorHandler('neterror');
 
 	              case 25:
-	                source = this.getSouceByData(data);
+	                if (data) {
+	                  source = this.getSouceByData(data);
+	                }
 
 	              case 26:
 	                if (!this.player) {
@@ -9821,9 +9844,15 @@
 	          channelID = _this$props.channelID,
 	          yunliMode = _this$props.yunliMode,
 	          _this$props$outputTyp = _this$props.outputType,
-	          outputType = _this$props$outputTyp === void 0 ? 'rtmp' : _this$props$outputTyp; //const { channelID, streamType } = this.state
+	          outputType = _this$props$outputTyp === void 0 ? 'rtmp' : _this$props$outputTyp,
+	          playRate = _this$props.playRate; //const { channelID, streamType } = this.state
 
-	      console.log('vjs fetch', channelID);
+	      if (!channelID) {
+	        console.warn('channelID不能为空'); //this.setState({ error: 'channelID不能为空' })
+
+	        return;
+	      }
+
 	      var streamType = yunliMode || 'live';
 	      var params = {
 	        channelID: channelID,
@@ -9837,6 +9866,10 @@
 	          beginTime: beginTime,
 	          endTime: endTime
 	        });
+
+	        if (playRate) {
+	          params.speed = isNaN(_parseInt$2(playRate)) ? 0 : _parseInt$2(playRate);
+	        }
 	      }
 
 	      var opt = {
@@ -9926,6 +9959,10 @@
 	        width: width,
 	        backgroundColor: '#000'
 	      };
+	      var errStyle = {
+	        color: '#fff',
+	        textAlign: 'center'
+	      };
 	      var maskProps = {
 	        onDoubleClick: function onDoubleClick() {
 	          return _this8.props.doubleClickHandler && _this8.props.doubleClickHandler();
@@ -9952,7 +9989,9 @@
 	        "data-id": this.state.channelID
 	      }), /*#__PURE__*/React.createElement("div", _extends_1({
 	        className: "video-mask"
-	      }, maskProps)));
+	      }, maskProps)), error ? /*#__PURE__*/React.createElement("div", {
+	        style: errStyle
+	      }, error) : null);
 	    }
 	  }]);
 

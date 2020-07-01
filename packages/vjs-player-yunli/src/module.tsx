@@ -142,7 +142,7 @@ export default class YunliVjsPlayerApi extends React.Component<
     }, 30000);
   }
 
-  keepRetry(source, intervalSecond: number = 8000, useReset: boolean = false) {
+  keepRetry(source?:any, intervalSecond: number = 8000, useReset: boolean = false) {
     source = source || this.state.source
     //console.log('playing start')
     if(this.retryTimer){
@@ -279,11 +279,13 @@ export default class YunliVjsPlayerApi extends React.Component<
         })
         return
         */
-        this.player && this.player.errorHandler('neterror')
+        //this.player && this.player.errorHandler('neterror')
       }
-      sources = [this.getSouceByData(data)]
+      if(data){
+        sources = [this.getSouceByData(data)]
+      }
     }
-    if (sources) {
+    if (sources.length > 0) {
       let opts = { ...this.props }
       opts.sources = sources
       const this_ = this
@@ -415,7 +417,9 @@ export default class YunliVjsPlayerApi extends React.Component<
 
         this.player && this.player.errorHandler('neterror')
       }
-      source = this.getSouceByData(data)
+      if(data){
+        source = this.getSouceByData(data)
+      }
     }
     //console.log('handleUpdate yunl ', this.player.player_.id_, source)
     if (this.player) {
@@ -473,12 +477,17 @@ export default class YunliVjsPlayerApi extends React.Component<
       channelID,
       yunliMode,
       outputType = 'rtmp', // 'hls' | 'rtmp'  
+      playRate,
     } = this.props
     //const { channelID, streamType } = this.state
-    console.log('vjs fetch', channelID)
+    if(!channelID){
+      console.warn('channelID不能为空')
+      //this.setState({ error: 'channelID不能为空' })
+      return
+    }
     const streamType = yunliMode || 'live'
 
-    let params = {
+    let params: any = {
       channelID,
       outputType,
     }
@@ -490,6 +499,9 @@ export default class YunliVjsPlayerApi extends React.Component<
         beginTime,
         endTime,
       })
+      if(playRate){
+        params.speed = isNaN(parseInt(playRate)) ? 0 : parseInt(playRate)
+      }
     }
 
     let opt = {
@@ -575,7 +587,7 @@ export default class YunliVjsPlayerApi extends React.Component<
       textAlign: 'center',
     }
 
-    let maskProps = {
+    let maskProps: any = {
       onDoubleClick: () => this.props.doubleClickHandler && this.props.doubleClickHandler(),
     }
     if(this.player.player_ && this.player.player_.error()){
@@ -594,7 +606,7 @@ export default class YunliVjsPlayerApi extends React.Component<
         ></video>
 
         <div className="video-mask" {...maskProps} ></div>
-        {/*error ? <div style={errStyle}>{error}</div> : null*/}
+        {error ? <div style={errStyle}>{error}</div> : null}
       </div>
     )
   }

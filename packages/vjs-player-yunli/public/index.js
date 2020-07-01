@@ -1725,894 +1725,6 @@
 
 	var construct$3 = construct$2;
 
-	// `String.prototype.{ codePointAt, at }` methods implementation
-	var createMethod$2 = function (CONVERT_TO_STRING) {
-	  return function ($this, pos) {
-	    var S = String(requireObjectCoercible($this));
-	    var position = toInteger(pos);
-	    var size = S.length;
-	    var first, second;
-	    if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
-	    first = S.charCodeAt(position);
-	    return first < 0xD800 || first > 0xDBFF || position + 1 === size
-	      || (second = S.charCodeAt(position + 1)) < 0xDC00 || second > 0xDFFF
-	        ? CONVERT_TO_STRING ? S.charAt(position) : first
-	        : CONVERT_TO_STRING ? S.slice(position, position + 2) : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
-	  };
-	};
-
-	var stringMultibyte = {
-	  // `String.prototype.codePointAt` method
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.codepointat
-	  codeAt: createMethod$2(false),
-	  // `String.prototype.at` method
-	  // https://github.com/mathiasbynens/String.prototype.at
-	  charAt: createMethod$2(true)
-	};
-
-	var charAt = stringMultibyte.charAt;
-
-
-
-	var STRING_ITERATOR = 'String Iterator';
-	var setInternalState$2 = internalState.set;
-	var getInternalState$2 = internalState.getterFor(STRING_ITERATOR);
-
-	// `String.prototype[@@iterator]` method
-	// https://tc39.github.io/ecma262/#sec-string.prototype-@@iterator
-	defineIterator(String, 'String', function (iterated) {
-	  setInternalState$2(this, {
-	    type: STRING_ITERATOR,
-	    string: String(iterated),
-	    index: 0
-	  });
-	// `%StringIteratorPrototype%.next` method
-	// https://tc39.github.io/ecma262/#sec-%stringiteratorprototype%.next
-	}, function next() {
-	  var state = getInternalState$2(this);
-	  var string = state.string;
-	  var index = state.index;
-	  var point;
-	  if (index >= string.length) return { value: undefined, done: true };
-	  point = charAt(string, index);
-	  state.index += point.length;
-	  return { value: point, done: false };
-	});
-
-	var nativePromiseConstructor = global_1.Promise;
-
-	var redefineAll = function (target, src, options) {
-	  for (var key in src) {
-	    if (options && options.unsafe && target[key]) target[key] = src[key];
-	    else redefine(target, key, src[key], options);
-	  } return target;
-	};
-
-	var SPECIES$2 = wellKnownSymbol('species');
-
-	var setSpecies = function (CONSTRUCTOR_NAME) {
-	  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
-	  var defineProperty = objectDefineProperty.f;
-
-	  if (descriptors && Constructor && !Constructor[SPECIES$2]) {
-	    defineProperty(Constructor, SPECIES$2, {
-	      configurable: true,
-	      get: function () { return this; }
-	    });
-	  }
-	};
-
-	var anInstance = function (it, Constructor, name) {
-	  if (!(it instanceof Constructor)) {
-	    throw TypeError('Incorrect ' + (name ? name + ' ' : '') + 'invocation');
-	  } return it;
-	};
-
-	var ITERATOR$2 = wellKnownSymbol('iterator');
-	var ArrayPrototype$2 = Array.prototype;
-
-	// check on default Array iterator
-	var isArrayIteratorMethod = function (it) {
-	  return it !== undefined && (iterators.Array === it || ArrayPrototype$2[ITERATOR$2] === it);
-	};
-
-	var ITERATOR$3 = wellKnownSymbol('iterator');
-
-	var getIteratorMethod = function (it) {
-	  if (it != undefined) return it[ITERATOR$3]
-	    || it['@@iterator']
-	    || iterators[classof(it)];
-	};
-
-	// call something on iterator step with safe closing on error
-	var callWithSafeIterationClosing = function (iterator, fn, value, ENTRIES) {
-	  try {
-	    return ENTRIES ? fn(anObject(value)[0], value[1]) : fn(value);
-	  // 7.4.6 IteratorClose(iterator, completion)
-	  } catch (error) {
-	    var returnMethod = iterator['return'];
-	    if (returnMethod !== undefined) anObject(returnMethod.call(iterator));
-	    throw error;
-	  }
-	};
-
-	var iterate_1 = createCommonjsModule(function (module) {
-	var Result = function (stopped, result) {
-	  this.stopped = stopped;
-	  this.result = result;
-	};
-
-	var iterate = module.exports = function (iterable, fn, that, AS_ENTRIES, IS_ITERATOR) {
-	  var boundFunction = functionBindContext(fn, that, AS_ENTRIES ? 2 : 1);
-	  var iterator, iterFn, index, length, result, next, step;
-
-	  if (IS_ITERATOR) {
-	    iterator = iterable;
-	  } else {
-	    iterFn = getIteratorMethod(iterable);
-	    if (typeof iterFn != 'function') throw TypeError('Target is not iterable');
-	    // optimisation for array iterators
-	    if (isArrayIteratorMethod(iterFn)) {
-	      for (index = 0, length = toLength(iterable.length); length > index; index++) {
-	        result = AS_ENTRIES
-	          ? boundFunction(anObject(step = iterable[index])[0], step[1])
-	          : boundFunction(iterable[index]);
-	        if (result && result instanceof Result) return result;
-	      } return new Result(false);
-	    }
-	    iterator = iterFn.call(iterable);
-	  }
-
-	  next = iterator.next;
-	  while (!(step = next.call(iterator)).done) {
-	    result = callWithSafeIterationClosing(iterator, boundFunction, step.value, AS_ENTRIES);
-	    if (typeof result == 'object' && result && result instanceof Result) return result;
-	  } return new Result(false);
-	};
-
-	iterate.stop = function (result) {
-	  return new Result(true, result);
-	};
-	});
-
-	var ITERATOR$4 = wellKnownSymbol('iterator');
-	var SAFE_CLOSING = false;
-
-	try {
-	  var called = 0;
-	  var iteratorWithReturn = {
-	    next: function () {
-	      return { done: !!called++ };
-	    },
-	    'return': function () {
-	      SAFE_CLOSING = true;
-	    }
-	  };
-	  iteratorWithReturn[ITERATOR$4] = function () {
-	    return this;
-	  };
-	  // eslint-disable-next-line no-throw-literal
-	  Array.from(iteratorWithReturn, function () { throw 2; });
-	} catch (error) { /* empty */ }
-
-	var checkCorrectnessOfIteration = function (exec, SKIP_CLOSING) {
-	  if (!SKIP_CLOSING && !SAFE_CLOSING) return false;
-	  var ITERATION_SUPPORT = false;
-	  try {
-	    var object = {};
-	    object[ITERATOR$4] = function () {
-	      return {
-	        next: function () {
-	          return { done: ITERATION_SUPPORT = true };
-	        }
-	      };
-	    };
-	    exec(object);
-	  } catch (error) { /* empty */ }
-	  return ITERATION_SUPPORT;
-	};
-
-	var SPECIES$3 = wellKnownSymbol('species');
-
-	// `SpeciesConstructor` abstract operation
-	// https://tc39.github.io/ecma262/#sec-speciesconstructor
-	var speciesConstructor = function (O, defaultConstructor) {
-	  var C = anObject(O).constructor;
-	  var S;
-	  return C === undefined || (S = anObject(C)[SPECIES$3]) == undefined ? defaultConstructor : aFunction(S);
-	};
-
-	var engineIsIos = /(iphone|ipod|ipad).*applewebkit/i.test(engineUserAgent);
-
-	var location = global_1.location;
-	var set$1 = global_1.setImmediate;
-	var clear = global_1.clearImmediate;
-	var process$1 = global_1.process;
-	var MessageChannel = global_1.MessageChannel;
-	var Dispatch = global_1.Dispatch;
-	var counter = 0;
-	var queue = {};
-	var ONREADYSTATECHANGE = 'onreadystatechange';
-	var defer, channel, port;
-
-	var run = function (id) {
-	  // eslint-disable-next-line no-prototype-builtins
-	  if (queue.hasOwnProperty(id)) {
-	    var fn = queue[id];
-	    delete queue[id];
-	    fn();
-	  }
-	};
-
-	var runner = function (id) {
-	  return function () {
-	    run(id);
-	  };
-	};
-
-	var listener = function (event) {
-	  run(event.data);
-	};
-
-	var post = function (id) {
-	  // old engines have not location.origin
-	  global_1.postMessage(id + '', location.protocol + '//' + location.host);
-	};
-
-	// Node.js 0.9+ & IE10+ has setImmediate, otherwise:
-	if (!set$1 || !clear) {
-	  set$1 = function setImmediate(fn) {
-	    var args = [];
-	    var i = 1;
-	    while (arguments.length > i) args.push(arguments[i++]);
-	    queue[++counter] = function () {
-	      // eslint-disable-next-line no-new-func
-	      (typeof fn == 'function' ? fn : Function(fn)).apply(undefined, args);
-	    };
-	    defer(counter);
-	    return counter;
-	  };
-	  clear = function clearImmediate(id) {
-	    delete queue[id];
-	  };
-	  // Node.js 0.8-
-	  if (classofRaw(process$1) == 'process') {
-	    defer = function (id) {
-	      process$1.nextTick(runner(id));
-	    };
-	  // Sphere (JS game engine) Dispatch API
-	  } else if (Dispatch && Dispatch.now) {
-	    defer = function (id) {
-	      Dispatch.now(runner(id));
-	    };
-	  // Browsers with MessageChannel, includes WebWorkers
-	  // except iOS - https://github.com/zloirock/core-js/issues/624
-	  } else if (MessageChannel && !engineIsIos) {
-	    channel = new MessageChannel();
-	    port = channel.port2;
-	    channel.port1.onmessage = listener;
-	    defer = functionBindContext(port.postMessage, port, 1);
-	  // Browsers with postMessage, skip WebWorkers
-	  // IE8 has postMessage, but it's sync & typeof its postMessage is 'object'
-	  } else if (
-	    global_1.addEventListener &&
-	    typeof postMessage == 'function' &&
-	    !global_1.importScripts &&
-	    !fails(post) &&
-	    location.protocol !== 'file:'
-	  ) {
-	    defer = post;
-	    global_1.addEventListener('message', listener, false);
-	  // IE8-
-	  } else if (ONREADYSTATECHANGE in documentCreateElement('script')) {
-	    defer = function (id) {
-	      html.appendChild(documentCreateElement('script'))[ONREADYSTATECHANGE] = function () {
-	        html.removeChild(this);
-	        run(id);
-	      };
-	    };
-	  // Rest old browsers
-	  } else {
-	    defer = function (id) {
-	      setTimeout(runner(id), 0);
-	    };
-	  }
-	}
-
-	var task = {
-	  set: set$1,
-	  clear: clear
-	};
-
-	var getOwnPropertyDescriptor$4 = objectGetOwnPropertyDescriptor.f;
-
-	var macrotask = task.set;
-
-
-	var MutationObserver = global_1.MutationObserver || global_1.WebKitMutationObserver;
-	var process$2 = global_1.process;
-	var Promise$1 = global_1.Promise;
-	var IS_NODE = classofRaw(process$2) == 'process';
-	// Node.js 11 shows ExperimentalWarning on getting `queueMicrotask`
-	var queueMicrotaskDescriptor = getOwnPropertyDescriptor$4(global_1, 'queueMicrotask');
-	var queueMicrotask = queueMicrotaskDescriptor && queueMicrotaskDescriptor.value;
-
-	var flush, head, last, notify, toggle, node, promise, then;
-
-	// modern engines have queueMicrotask method
-	if (!queueMicrotask) {
-	  flush = function () {
-	    var parent, fn;
-	    if (IS_NODE && (parent = process$2.domain)) parent.exit();
-	    while (head) {
-	      fn = head.fn;
-	      head = head.next;
-	      try {
-	        fn();
-	      } catch (error) {
-	        if (head) notify();
-	        else last = undefined;
-	        throw error;
-	      }
-	    } last = undefined;
-	    if (parent) parent.enter();
-	  };
-
-	  // Node.js
-	  if (IS_NODE) {
-	    notify = function () {
-	      process$2.nextTick(flush);
-	    };
-	  // browsers with MutationObserver, except iOS - https://github.com/zloirock/core-js/issues/339
-	  } else if (MutationObserver && !engineIsIos) {
-	    toggle = true;
-	    node = document.createTextNode('');
-	    new MutationObserver(flush).observe(node, { characterData: true });
-	    notify = function () {
-	      node.data = toggle = !toggle;
-	    };
-	  // environments with maybe non-completely correct, but existent Promise
-	  } else if (Promise$1 && Promise$1.resolve) {
-	    // Promise.resolve without an argument throws an error in LG WebOS 2
-	    promise = Promise$1.resolve(undefined);
-	    then = promise.then;
-	    notify = function () {
-	      then.call(promise, flush);
-	    };
-	  // for other environments - macrotask based on:
-	  // - setImmediate
-	  // - MessageChannel
-	  // - window.postMessag
-	  // - onreadystatechange
-	  // - setTimeout
-	  } else {
-	    notify = function () {
-	      // strange IE + webpack dev server bug - use .call(global)
-	      macrotask.call(global_1, flush);
-	    };
-	  }
-	}
-
-	var microtask = queueMicrotask || function (fn) {
-	  var task = { fn: fn, next: undefined };
-	  if (last) last.next = task;
-	  if (!head) {
-	    head = task;
-	    notify();
-	  } last = task;
-	};
-
-	var PromiseCapability = function (C) {
-	  var resolve, reject;
-	  this.promise = new C(function ($$resolve, $$reject) {
-	    if (resolve !== undefined || reject !== undefined) throw TypeError('Bad Promise constructor');
-	    resolve = $$resolve;
-	    reject = $$reject;
-	  });
-	  this.resolve = aFunction(resolve);
-	  this.reject = aFunction(reject);
-	};
-
-	// 25.4.1.5 NewPromiseCapability(C)
-	var f$7 = function (C) {
-	  return new PromiseCapability(C);
-	};
-
-	var newPromiseCapability = {
-		f: f$7
-	};
-
-	var promiseResolve = function (C, x) {
-	  anObject(C);
-	  if (isObject(x) && x.constructor === C) return x;
-	  var promiseCapability = newPromiseCapability.f(C);
-	  var resolve = promiseCapability.resolve;
-	  resolve(x);
-	  return promiseCapability.promise;
-	};
-
-	var hostReportErrors = function (a, b) {
-	  var console = global_1.console;
-	  if (console && console.error) {
-	    arguments.length === 1 ? console.error(a) : console.error(a, b);
-	  }
-	};
-
-	var perform = function (exec) {
-	  try {
-	    return { error: false, value: exec() };
-	  } catch (error) {
-	    return { error: true, value: error };
-	  }
-	};
-
-	var task$1 = task.set;
-
-
-
-
-
-
-
-
-
-
-	var SPECIES$4 = wellKnownSymbol('species');
-	var PROMISE = 'Promise';
-	var getInternalState$3 = internalState.get;
-	var setInternalState$3 = internalState.set;
-	var getInternalPromiseState = internalState.getterFor(PROMISE);
-	var PromiseConstructor = nativePromiseConstructor;
-	var TypeError$1 = global_1.TypeError;
-	var document$2 = global_1.document;
-	var process$3 = global_1.process;
-	var $fetch = getBuiltIn('fetch');
-	var newPromiseCapability$1 = newPromiseCapability.f;
-	var newGenericPromiseCapability = newPromiseCapability$1;
-	var IS_NODE$1 = classofRaw(process$3) == 'process';
-	var DISPATCH_EVENT = !!(document$2 && document$2.createEvent && global_1.dispatchEvent);
-	var UNHANDLED_REJECTION = 'unhandledrejection';
-	var REJECTION_HANDLED = 'rejectionhandled';
-	var PENDING = 0;
-	var FULFILLED = 1;
-	var REJECTED = 2;
-	var HANDLED = 1;
-	var UNHANDLED = 2;
-	var Internal, OwnPromiseCapability, PromiseWrapper;
-
-	var FORCED$2 = isForced_1(PROMISE, function () {
-	  var GLOBAL_CORE_JS_PROMISE = inspectSource(PromiseConstructor) !== String(PromiseConstructor);
-	  if (!GLOBAL_CORE_JS_PROMISE) {
-	    // V8 6.6 (Node 10 and Chrome 66) have a bug with resolving custom thenables
-	    // https://bugs.chromium.org/p/chromium/issues/detail?id=830565
-	    // We can't detect it synchronously, so just check versions
-	    if (engineV8Version === 66) return true;
-	    // Unhandled rejections tracking support, NodeJS Promise without it fails @@species test
-	    if (!IS_NODE$1 && typeof PromiseRejectionEvent != 'function') return true;
-	  }
-	  // We need Promise#finally in the pure version for preventing prototype pollution
-	  if ( !PromiseConstructor.prototype['finally']) return true;
-	  // We can't use @@species feature detection in V8 since it causes
-	  // deoptimization and performance degradation
-	  // https://github.com/zloirock/core-js/issues/679
-	  if (engineV8Version >= 51 && /native code/.test(PromiseConstructor)) return false;
-	  // Detect correctness of subclassing with @@species support
-	  var promise = PromiseConstructor.resolve(1);
-	  var FakePromise = function (exec) {
-	    exec(function () { /* empty */ }, function () { /* empty */ });
-	  };
-	  var constructor = promise.constructor = {};
-	  constructor[SPECIES$4] = FakePromise;
-	  return !(promise.then(function () { /* empty */ }) instanceof FakePromise);
-	});
-
-	var INCORRECT_ITERATION = FORCED$2 || !checkCorrectnessOfIteration(function (iterable) {
-	  PromiseConstructor.all(iterable)['catch'](function () { /* empty */ });
-	});
-
-	// helpers
-	var isThenable = function (it) {
-	  var then;
-	  return isObject(it) && typeof (then = it.then) == 'function' ? then : false;
-	};
-
-	var notify$1 = function (promise, state, isReject) {
-	  if (state.notified) return;
-	  state.notified = true;
-	  var chain = state.reactions;
-	  microtask(function () {
-	    var value = state.value;
-	    var ok = state.state == FULFILLED;
-	    var index = 0;
-	    // variable length - can't use forEach
-	    while (chain.length > index) {
-	      var reaction = chain[index++];
-	      var handler = ok ? reaction.ok : reaction.fail;
-	      var resolve = reaction.resolve;
-	      var reject = reaction.reject;
-	      var domain = reaction.domain;
-	      var result, then, exited;
-	      try {
-	        if (handler) {
-	          if (!ok) {
-	            if (state.rejection === UNHANDLED) onHandleUnhandled(promise, state);
-	            state.rejection = HANDLED;
-	          }
-	          if (handler === true) result = value;
-	          else {
-	            if (domain) domain.enter();
-	            result = handler(value); // can throw
-	            if (domain) {
-	              domain.exit();
-	              exited = true;
-	            }
-	          }
-	          if (result === reaction.promise) {
-	            reject(TypeError$1('Promise-chain cycle'));
-	          } else if (then = isThenable(result)) {
-	            then.call(result, resolve, reject);
-	          } else resolve(result);
-	        } else reject(value);
-	      } catch (error) {
-	        if (domain && !exited) domain.exit();
-	        reject(error);
-	      }
-	    }
-	    state.reactions = [];
-	    state.notified = false;
-	    if (isReject && !state.rejection) onUnhandled(promise, state);
-	  });
-	};
-
-	var dispatchEvent = function (name, promise, reason) {
-	  var event, handler;
-	  if (DISPATCH_EVENT) {
-	    event = document$2.createEvent('Event');
-	    event.promise = promise;
-	    event.reason = reason;
-	    event.initEvent(name, false, true);
-	    global_1.dispatchEvent(event);
-	  } else event = { promise: promise, reason: reason };
-	  if (handler = global_1['on' + name]) handler(event);
-	  else if (name === UNHANDLED_REJECTION) hostReportErrors('Unhandled promise rejection', reason);
-	};
-
-	var onUnhandled = function (promise, state) {
-	  task$1.call(global_1, function () {
-	    var value = state.value;
-	    var IS_UNHANDLED = isUnhandled(state);
-	    var result;
-	    if (IS_UNHANDLED) {
-	      result = perform(function () {
-	        if (IS_NODE$1) {
-	          process$3.emit('unhandledRejection', value, promise);
-	        } else dispatchEvent(UNHANDLED_REJECTION, promise, value);
-	      });
-	      // Browsers should not trigger `rejectionHandled` event if it was handled here, NodeJS - should
-	      state.rejection = IS_NODE$1 || isUnhandled(state) ? UNHANDLED : HANDLED;
-	      if (result.error) throw result.value;
-	    }
-	  });
-	};
-
-	var isUnhandled = function (state) {
-	  return state.rejection !== HANDLED && !state.parent;
-	};
-
-	var onHandleUnhandled = function (promise, state) {
-	  task$1.call(global_1, function () {
-	    if (IS_NODE$1) {
-	      process$3.emit('rejectionHandled', promise);
-	    } else dispatchEvent(REJECTION_HANDLED, promise, state.value);
-	  });
-	};
-
-	var bind = function (fn, promise, state, unwrap) {
-	  return function (value) {
-	    fn(promise, state, value, unwrap);
-	  };
-	};
-
-	var internalReject = function (promise, state, value, unwrap) {
-	  if (state.done) return;
-	  state.done = true;
-	  if (unwrap) state = unwrap;
-	  state.value = value;
-	  state.state = REJECTED;
-	  notify$1(promise, state, true);
-	};
-
-	var internalResolve = function (promise, state, value, unwrap) {
-	  if (state.done) return;
-	  state.done = true;
-	  if (unwrap) state = unwrap;
-	  try {
-	    if (promise === value) throw TypeError$1("Promise can't be resolved itself");
-	    var then = isThenable(value);
-	    if (then) {
-	      microtask(function () {
-	        var wrapper = { done: false };
-	        try {
-	          then.call(value,
-	            bind(internalResolve, promise, wrapper, state),
-	            bind(internalReject, promise, wrapper, state)
-	          );
-	        } catch (error) {
-	          internalReject(promise, wrapper, error, state);
-	        }
-	      });
-	    } else {
-	      state.value = value;
-	      state.state = FULFILLED;
-	      notify$1(promise, state, false);
-	    }
-	  } catch (error) {
-	    internalReject(promise, { done: false }, error, state);
-	  }
-	};
-
-	// constructor polyfill
-	if (FORCED$2) {
-	  // 25.4.3.1 Promise(executor)
-	  PromiseConstructor = function Promise(executor) {
-	    anInstance(this, PromiseConstructor, PROMISE);
-	    aFunction(executor);
-	    Internal.call(this);
-	    var state = getInternalState$3(this);
-	    try {
-	      executor(bind(internalResolve, this, state), bind(internalReject, this, state));
-	    } catch (error) {
-	      internalReject(this, state, error);
-	    }
-	  };
-	  // eslint-disable-next-line no-unused-vars
-	  Internal = function Promise(executor) {
-	    setInternalState$3(this, {
-	      type: PROMISE,
-	      done: false,
-	      notified: false,
-	      parent: false,
-	      reactions: [],
-	      rejection: false,
-	      state: PENDING,
-	      value: undefined
-	    });
-	  };
-	  Internal.prototype = redefineAll(PromiseConstructor.prototype, {
-	    // `Promise.prototype.then` method
-	    // https://tc39.github.io/ecma262/#sec-promise.prototype.then
-	    then: function then(onFulfilled, onRejected) {
-	      var state = getInternalPromiseState(this);
-	      var reaction = newPromiseCapability$1(speciesConstructor(this, PromiseConstructor));
-	      reaction.ok = typeof onFulfilled == 'function' ? onFulfilled : true;
-	      reaction.fail = typeof onRejected == 'function' && onRejected;
-	      reaction.domain = IS_NODE$1 ? process$3.domain : undefined;
-	      state.parent = true;
-	      state.reactions.push(reaction);
-	      if (state.state != PENDING) notify$1(this, state, false);
-	      return reaction.promise;
-	    },
-	    // `Promise.prototype.catch` method
-	    // https://tc39.github.io/ecma262/#sec-promise.prototype.catch
-	    'catch': function (onRejected) {
-	      return this.then(undefined, onRejected);
-	    }
-	  });
-	  OwnPromiseCapability = function () {
-	    var promise = new Internal();
-	    var state = getInternalState$3(promise);
-	    this.promise = promise;
-	    this.resolve = bind(internalResolve, promise, state);
-	    this.reject = bind(internalReject, promise, state);
-	  };
-	  newPromiseCapability.f = newPromiseCapability$1 = function (C) {
-	    return C === PromiseConstructor || C === PromiseWrapper
-	      ? new OwnPromiseCapability(C)
-	      : newGenericPromiseCapability(C);
-	  };
-	}
-
-	_export({ global: true, wrap: true, forced: FORCED$2 }, {
-	  Promise: PromiseConstructor
-	});
-
-	setToStringTag(PromiseConstructor, PROMISE, false, true);
-	setSpecies(PROMISE);
-
-	PromiseWrapper = getBuiltIn(PROMISE);
-
-	// statics
-	_export({ target: PROMISE, stat: true, forced: FORCED$2 }, {
-	  // `Promise.reject` method
-	  // https://tc39.github.io/ecma262/#sec-promise.reject
-	  reject: function reject(r) {
-	    var capability = newPromiseCapability$1(this);
-	    capability.reject.call(undefined, r);
-	    return capability.promise;
-	  }
-	});
-
-	_export({ target: PROMISE, stat: true, forced: isPure  }, {
-	  // `Promise.resolve` method
-	  // https://tc39.github.io/ecma262/#sec-promise.resolve
-	  resolve: function resolve(x) {
-	    return promiseResolve( this === PromiseWrapper ? PromiseConstructor : this, x);
-	  }
-	});
-
-	_export({ target: PROMISE, stat: true, forced: INCORRECT_ITERATION }, {
-	  // `Promise.all` method
-	  // https://tc39.github.io/ecma262/#sec-promise.all
-	  all: function all(iterable) {
-	    var C = this;
-	    var capability = newPromiseCapability$1(C);
-	    var resolve = capability.resolve;
-	    var reject = capability.reject;
-	    var result = perform(function () {
-	      var $promiseResolve = aFunction(C.resolve);
-	      var values = [];
-	      var counter = 0;
-	      var remaining = 1;
-	      iterate_1(iterable, function (promise) {
-	        var index = counter++;
-	        var alreadyCalled = false;
-	        values.push(undefined);
-	        remaining++;
-	        $promiseResolve.call(C, promise).then(function (value) {
-	          if (alreadyCalled) return;
-	          alreadyCalled = true;
-	          values[index] = value;
-	          --remaining || resolve(values);
-	        }, reject);
-	      });
-	      --remaining || resolve(values);
-	    });
-	    if (result.error) reject(result.value);
-	    return capability.promise;
-	  },
-	  // `Promise.race` method
-	  // https://tc39.github.io/ecma262/#sec-promise.race
-	  race: function race(iterable) {
-	    var C = this;
-	    var capability = newPromiseCapability$1(C);
-	    var reject = capability.reject;
-	    var result = perform(function () {
-	      var $promiseResolve = aFunction(C.resolve);
-	      iterate_1(iterable, function (promise) {
-	        $promiseResolve.call(C, promise).then(capability.resolve, reject);
-	      });
-	    });
-	    if (result.error) reject(result.value);
-	    return capability.promise;
-	  }
-	});
-
-	// `Promise.allSettled` method
-	// https://github.com/tc39/proposal-promise-allSettled
-	_export({ target: 'Promise', stat: true }, {
-	  allSettled: function allSettled(iterable) {
-	    var C = this;
-	    var capability = newPromiseCapability.f(C);
-	    var resolve = capability.resolve;
-	    var reject = capability.reject;
-	    var result = perform(function () {
-	      var promiseResolve = aFunction(C.resolve);
-	      var values = [];
-	      var counter = 0;
-	      var remaining = 1;
-	      iterate_1(iterable, function (promise) {
-	        var index = counter++;
-	        var alreadyCalled = false;
-	        values.push(undefined);
-	        remaining++;
-	        promiseResolve.call(C, promise).then(function (value) {
-	          if (alreadyCalled) return;
-	          alreadyCalled = true;
-	          values[index] = { status: 'fulfilled', value: value };
-	          --remaining || resolve(values);
-	        }, function (e) {
-	          if (alreadyCalled) return;
-	          alreadyCalled = true;
-	          values[index] = { status: 'rejected', reason: e };
-	          --remaining || resolve(values);
-	        });
-	      });
-	      --remaining || resolve(values);
-	    });
-	    if (result.error) reject(result.value);
-	    return capability.promise;
-	  }
-	});
-
-	// Safari bug https://bugs.webkit.org/show_bug.cgi?id=200829
-	var NON_GENERIC = !!nativePromiseConstructor && fails(function () {
-	  nativePromiseConstructor.prototype['finally'].call({ then: function () { /* empty */ } }, function () { /* empty */ });
-	});
-
-	// `Promise.prototype.finally` method
-	// https://tc39.github.io/ecma262/#sec-promise.prototype.finally
-	_export({ target: 'Promise', proto: true, real: true, forced: NON_GENERIC }, {
-	  'finally': function (onFinally) {
-	    var C = speciesConstructor(this, getBuiltIn('Promise'));
-	    var isFunction = typeof onFinally == 'function';
-	    return this.then(
-	      isFunction ? function (x) {
-	        return promiseResolve(C, onFinally()).then(function () { return x; });
-	      } : onFinally,
-	      isFunction ? function (e) {
-	        return promiseResolve(C, onFinally()).then(function () { throw e; });
-	      } : onFinally
-	    );
-	  }
-	});
-
-	var promise$1 = path.Promise;
-
-	var promise$2 = promise$1;
-
-	var promise$3 = promise$2;
-
-	var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
-	var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF;
-	var MAXIMUM_ALLOWED_INDEX_EXCEEDED = 'Maximum allowed index exceeded';
-
-	// We can't use this feature detection in V8 since it causes
-	// deoptimization and serious performance degradation
-	// https://github.com/zloirock/core-js/issues/679
-	var IS_CONCAT_SPREADABLE_SUPPORT = engineV8Version >= 51 || !fails(function () {
-	  var array = [];
-	  array[IS_CONCAT_SPREADABLE] = false;
-	  return array.concat()[0] !== array;
-	});
-
-	var SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('concat');
-
-	var isConcatSpreadable = function (O) {
-	  if (!isObject(O)) return false;
-	  var spreadable = O[IS_CONCAT_SPREADABLE];
-	  return spreadable !== undefined ? !!spreadable : isArray(O);
-	};
-
-	var FORCED$3 = !IS_CONCAT_SPREADABLE_SUPPORT || !SPECIES_SUPPORT;
-
-	// `Array.prototype.concat` method
-	// https://tc39.github.io/ecma262/#sec-array.prototype.concat
-	// with adding support of @@isConcatSpreadable and @@species
-	_export({ target: 'Array', proto: true, forced: FORCED$3 }, {
-	  concat: function concat(arg) { // eslint-disable-line no-unused-vars
-	    var O = toObject(this);
-	    var A = arraySpeciesCreate(O, 0);
-	    var n = 0;
-	    var i, k, length, len, E;
-	    for (i = -1, length = arguments.length; i < length; i++) {
-	      E = i === -1 ? O : arguments[i];
-	      if (isConcatSpreadable(E)) {
-	        len = toLength(E.length);
-	        if (n + len > MAX_SAFE_INTEGER) throw TypeError(MAXIMUM_ALLOWED_INDEX_EXCEEDED);
-	        for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
-	      } else {
-	        if (n >= MAX_SAFE_INTEGER) throw TypeError(MAXIMUM_ALLOWED_INDEX_EXCEEDED);
-	        createProperty(A, n++, E);
-	      }
-	    }
-	    A.length = n;
-	    return A;
-	  }
-	});
-
-	var concat = entryVirtual('Array').concat;
-
-	var ArrayPrototype$3 = Array.prototype;
-
-	var concat_1 = function (it) {
-	  var own = it.concat;
-	  return it === ArrayPrototype$3 || (it instanceof Array && own === ArrayPrototype$3.concat) ? concat : own;
-	};
-
-	var concat$1 = concat_1;
-
-	var concat$2 = concat$1;
-
 	var nativeAssign = Object.assign;
 	var defineProperty$5 = Object.defineProperty;
 
@@ -2669,45 +1781,148 @@
 
 	var assign$2 = assign$1;
 
-	var $stringify$1 = getBuiltIn('JSON', 'stringify');
-	var re = /[\uD800-\uDFFF]/g;
-	var low = /^[\uD800-\uDBFF]$/;
-	var hi = /^[\uDC00-\uDFFF]$/;
+	var _extends_1 = createCommonjsModule(function (module) {
+	function _extends() {
+	  module.exports = _extends = assign$2 || function (target) {
+	    for (var i = 1; i < arguments.length; i++) {
+	      var source = arguments[i];
 
-	var fix = function (match, offset, string) {
-	  var prev = string.charAt(offset - 1);
-	  var next = string.charAt(offset + 1);
-	  if ((low.test(match) && !hi.test(next)) || (hi.test(match) && !low.test(prev))) {
-	    return '\\u' + match.charCodeAt(0).toString(16);
-	  } return match;
-	};
-
-	var FORCED$4 = fails(function () {
-	  return $stringify$1('\uDF06\uD834') !== '"\\udf06\\ud834"'
-	    || $stringify$1('\uDEAD') !== '"\\udead"';
-	});
-
-	if ($stringify$1) {
-	  // https://github.com/tc39/proposal-well-formed-stringify
-	  _export({ target: 'JSON', stat: true, forced: FORCED$4 }, {
-	    // eslint-disable-next-line no-unused-vars
-	    stringify: function stringify(it, replacer, space) {
-	      var result = $stringify$1.apply(null, arguments);
-	      return typeof result == 'string' ? result.replace(re, fix) : result;
+	      for (var key in source) {
+	        if (Object.prototype.hasOwnProperty.call(source, key)) {
+	          target[key] = source[key];
+	        }
+	      }
 	    }
-	  });
+
+	    return target;
+	  };
+
+	  return _extends.apply(this, arguments);
 	}
 
-	if (!path.JSON) path.JSON = { stringify: JSON.stringify };
+	module.exports = _extends;
+	});
 
-	// eslint-disable-next-line no-unused-vars
-	var stringify = function stringify(it, replacer, space) {
-	  return path.JSON.stringify.apply(null, arguments);
+	var IS_CONCAT_SPREADABLE = wellKnownSymbol('isConcatSpreadable');
+	var MAX_SAFE_INTEGER = 0x1FFFFFFFFFFFFF;
+	var MAXIMUM_ALLOWED_INDEX_EXCEEDED = 'Maximum allowed index exceeded';
+
+	// We can't use this feature detection in V8 since it causes
+	// deoptimization and serious performance degradation
+	// https://github.com/zloirock/core-js/issues/679
+	var IS_CONCAT_SPREADABLE_SUPPORT = engineV8Version >= 51 || !fails(function () {
+	  var array = [];
+	  array[IS_CONCAT_SPREADABLE] = false;
+	  return array.concat()[0] !== array;
+	});
+
+	var SPECIES_SUPPORT = arrayMethodHasSpeciesSupport('concat');
+
+	var isConcatSpreadable = function (O) {
+	  if (!isObject(O)) return false;
+	  var spreadable = O[IS_CONCAT_SPREADABLE];
+	  return spreadable !== undefined ? !!spreadable : isArray(O);
 	};
 
-	var stringify$1 = stringify;
+	var FORCED$2 = !IS_CONCAT_SPREADABLE_SUPPORT || !SPECIES_SUPPORT;
 
-	var stringify$2 = stringify$1;
+	// `Array.prototype.concat` method
+	// https://tc39.github.io/ecma262/#sec-array.prototype.concat
+	// with adding support of @@isConcatSpreadable and @@species
+	_export({ target: 'Array', proto: true, forced: FORCED$2 }, {
+	  concat: function concat(arg) { // eslint-disable-line no-unused-vars
+	    var O = toObject(this);
+	    var A = arraySpeciesCreate(O, 0);
+	    var n = 0;
+	    var i, k, length, len, E;
+	    for (i = -1, length = arguments.length; i < length; i++) {
+	      E = i === -1 ? O : arguments[i];
+	      if (isConcatSpreadable(E)) {
+	        len = toLength(E.length);
+	        if (n + len > MAX_SAFE_INTEGER) throw TypeError(MAXIMUM_ALLOWED_INDEX_EXCEEDED);
+	        for (k = 0; k < len; k++, n++) if (k in E) createProperty(A, n, E[k]);
+	      } else {
+	        if (n >= MAX_SAFE_INTEGER) throw TypeError(MAXIMUM_ALLOWED_INDEX_EXCEEDED);
+	        createProperty(A, n++, E);
+	      }
+	    }
+	    A.length = n;
+	    return A;
+	  }
+	});
+
+	var concat = entryVirtual('Array').concat;
+
+	var ArrayPrototype$2 = Array.prototype;
+
+	var concat_1 = function (it) {
+	  var own = it.concat;
+	  return it === ArrayPrototype$2 || (it instanceof Array && own === ArrayPrototype$2.concat) ? concat : own;
+	};
+
+	var concat$1 = concat_1;
+
+	var concat$2 = concat$1;
+
+	// a string of all valid unicode whitespaces
+	// eslint-disable-next-line max-len
+	var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
+
+	var whitespace = '[' + whitespaces + ']';
+	var ltrim = RegExp('^' + whitespace + whitespace + '*');
+	var rtrim = RegExp(whitespace + whitespace + '*$');
+
+	// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
+	var createMethod$2 = function (TYPE) {
+	  return function ($this) {
+	    var string = String(requireObjectCoercible($this));
+	    if (TYPE & 1) string = string.replace(ltrim, '');
+	    if (TYPE & 2) string = string.replace(rtrim, '');
+	    return string;
+	  };
+	};
+
+	var stringTrim = {
+	  // `String.prototype.{ trimLeft, trimStart }` methods
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimstart
+	  start: createMethod$2(1),
+	  // `String.prototype.{ trimRight, trimEnd }` methods
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimend
+	  end: createMethod$2(2),
+	  // `String.prototype.trim` method
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trim
+	  trim: createMethod$2(3)
+	};
+
+	var trim = stringTrim.trim;
+
+
+	var $parseInt = global_1.parseInt;
+	var hex = /^[+-]?0[Xx]/;
+	var FORCED$3 = $parseInt(whitespaces + '08') !== 8 || $parseInt(whitespaces + '0x16') !== 22;
+
+	// `parseInt` method
+	// https://tc39.github.io/ecma262/#sec-parseint-string-radix
+	var numberParseInt = FORCED$3 ? function parseInt(string, radix) {
+	  var S = trim(String(string));
+	  return $parseInt(S, (radix >>> 0) || (hex.test(S) ? 16 : 10));
+	} : $parseInt;
+
+	// `parseInt` method
+	// https://tc39.github.io/ecma262/#sec-parseint-string-radix
+	_export({ global: true, forced: parseInt != numberParseInt }, {
+	  parseInt: numberParseInt
+	});
+
+	var _parseInt = path.parseInt;
+
+	var _parseInt$1 = _parseInt;
+
+	var _parseInt$2 = _parseInt$1;
+
+	var assign$3 = assign;
+
+	var assign$4 = assign$3;
 
 	var runtime_1 = createCommonjsModule(function (module) {
 	/**
@@ -3442,39 +2657,832 @@
 
 	var regenerator = runtime_1;
 
-	var $indexOf = arrayIncludes.indexOf;
+	// `String.prototype.{ codePointAt, at }` methods implementation
+	var createMethod$3 = function (CONVERT_TO_STRING) {
+	  return function ($this, pos) {
+	    var S = String(requireObjectCoercible($this));
+	    var position = toInteger(pos);
+	    var size = S.length;
+	    var first, second;
+	    if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
+	    first = S.charCodeAt(position);
+	    return first < 0xD800 || first > 0xDBFF || position + 1 === size
+	      || (second = S.charCodeAt(position + 1)) < 0xDC00 || second > 0xDFFF
+	        ? CONVERT_TO_STRING ? S.charAt(position) : first
+	        : CONVERT_TO_STRING ? S.slice(position, position + 2) : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
+	  };
+	};
+
+	var stringMultibyte = {
+	  // `String.prototype.codePointAt` method
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.codepointat
+	  codeAt: createMethod$3(false),
+	  // `String.prototype.at` method
+	  // https://github.com/mathiasbynens/String.prototype.at
+	  charAt: createMethod$3(true)
+	};
+
+	var charAt = stringMultibyte.charAt;
 
 
 
-	var nativeIndexOf = [].indexOf;
+	var STRING_ITERATOR = 'String Iterator';
+	var setInternalState$2 = internalState.set;
+	var getInternalState$2 = internalState.getterFor(STRING_ITERATOR);
 
-	var NEGATIVE_ZERO = !!nativeIndexOf && 1 / [1].indexOf(1, -0) < 0;
-	var STRICT_METHOD$1 = arrayMethodIsStrict('indexOf');
-	var USES_TO_LENGTH$2 = arrayMethodUsesToLength('indexOf', { ACCESSORS: true, 1: 0 });
+	// `String.prototype[@@iterator]` method
+	// https://tc39.github.io/ecma262/#sec-string.prototype-@@iterator
+	defineIterator(String, 'String', function (iterated) {
+	  setInternalState$2(this, {
+	    type: STRING_ITERATOR,
+	    string: String(iterated),
+	    index: 0
+	  });
+	// `%StringIteratorPrototype%.next` method
+	// https://tc39.github.io/ecma262/#sec-%stringiteratorprototype%.next
+	}, function next() {
+	  var state = getInternalState$2(this);
+	  var string = state.string;
+	  var index = state.index;
+	  var point;
+	  if (index >= string.length) return { value: undefined, done: true };
+	  point = charAt(string, index);
+	  state.index += point.length;
+	  return { value: point, done: false };
+	});
 
-	// `Array.prototype.indexOf` method
-	// https://tc39.github.io/ecma262/#sec-array.prototype.indexof
-	_export({ target: 'Array', proto: true, forced: NEGATIVE_ZERO || !STRICT_METHOD$1 || !USES_TO_LENGTH$2 }, {
-	  indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
-	    return NEGATIVE_ZERO
-	      // convert -0 to +0
-	      ? nativeIndexOf.apply(this, arguments) || 0
-	      : $indexOf(this, searchElement, arguments.length > 1 ? arguments[1] : undefined);
+	var nativePromiseConstructor = global_1.Promise;
+
+	var redefineAll = function (target, src, options) {
+	  for (var key in src) {
+	    if (options && options.unsafe && target[key]) target[key] = src[key];
+	    else redefine(target, key, src[key], options);
+	  } return target;
+	};
+
+	var SPECIES$2 = wellKnownSymbol('species');
+
+	var setSpecies = function (CONSTRUCTOR_NAME) {
+	  var Constructor = getBuiltIn(CONSTRUCTOR_NAME);
+	  var defineProperty = objectDefineProperty.f;
+
+	  if (descriptors && Constructor && !Constructor[SPECIES$2]) {
+	    defineProperty(Constructor, SPECIES$2, {
+	      configurable: true,
+	      get: function () { return this; }
+	    });
+	  }
+	};
+
+	var anInstance = function (it, Constructor, name) {
+	  if (!(it instanceof Constructor)) {
+	    throw TypeError('Incorrect ' + (name ? name + ' ' : '') + 'invocation');
+	  } return it;
+	};
+
+	var ITERATOR$2 = wellKnownSymbol('iterator');
+	var ArrayPrototype$3 = Array.prototype;
+
+	// check on default Array iterator
+	var isArrayIteratorMethod = function (it) {
+	  return it !== undefined && (iterators.Array === it || ArrayPrototype$3[ITERATOR$2] === it);
+	};
+
+	var ITERATOR$3 = wellKnownSymbol('iterator');
+
+	var getIteratorMethod = function (it) {
+	  if (it != undefined) return it[ITERATOR$3]
+	    || it['@@iterator']
+	    || iterators[classof(it)];
+	};
+
+	// call something on iterator step with safe closing on error
+	var callWithSafeIterationClosing = function (iterator, fn, value, ENTRIES) {
+	  try {
+	    return ENTRIES ? fn(anObject(value)[0], value[1]) : fn(value);
+	  // 7.4.6 IteratorClose(iterator, completion)
+	  } catch (error) {
+	    var returnMethod = iterator['return'];
+	    if (returnMethod !== undefined) anObject(returnMethod.call(iterator));
+	    throw error;
+	  }
+	};
+
+	var iterate_1 = createCommonjsModule(function (module) {
+	var Result = function (stopped, result) {
+	  this.stopped = stopped;
+	  this.result = result;
+	};
+
+	var iterate = module.exports = function (iterable, fn, that, AS_ENTRIES, IS_ITERATOR) {
+	  var boundFunction = functionBindContext(fn, that, AS_ENTRIES ? 2 : 1);
+	  var iterator, iterFn, index, length, result, next, step;
+
+	  if (IS_ITERATOR) {
+	    iterator = iterable;
+	  } else {
+	    iterFn = getIteratorMethod(iterable);
+	    if (typeof iterFn != 'function') throw TypeError('Target is not iterable');
+	    // optimisation for array iterators
+	    if (isArrayIteratorMethod(iterFn)) {
+	      for (index = 0, length = toLength(iterable.length); length > index; index++) {
+	        result = AS_ENTRIES
+	          ? boundFunction(anObject(step = iterable[index])[0], step[1])
+	          : boundFunction(iterable[index]);
+	        if (result && result instanceof Result) return result;
+	      } return new Result(false);
+	    }
+	    iterator = iterFn.call(iterable);
+	  }
+
+	  next = iterator.next;
+	  while (!(step = next.call(iterator)).done) {
+	    result = callWithSafeIterationClosing(iterator, boundFunction, step.value, AS_ENTRIES);
+	    if (typeof result == 'object' && result && result instanceof Result) return result;
+	  } return new Result(false);
+	};
+
+	iterate.stop = function (result) {
+	  return new Result(true, result);
+	};
+	});
+
+	var ITERATOR$4 = wellKnownSymbol('iterator');
+	var SAFE_CLOSING = false;
+
+	try {
+	  var called = 0;
+	  var iteratorWithReturn = {
+	    next: function () {
+	      return { done: !!called++ };
+	    },
+	    'return': function () {
+	      SAFE_CLOSING = true;
+	    }
+	  };
+	  iteratorWithReturn[ITERATOR$4] = function () {
+	    return this;
+	  };
+	  // eslint-disable-next-line no-throw-literal
+	  Array.from(iteratorWithReturn, function () { throw 2; });
+	} catch (error) { /* empty */ }
+
+	var checkCorrectnessOfIteration = function (exec, SKIP_CLOSING) {
+	  if (!SKIP_CLOSING && !SAFE_CLOSING) return false;
+	  var ITERATION_SUPPORT = false;
+	  try {
+	    var object = {};
+	    object[ITERATOR$4] = function () {
+	      return {
+	        next: function () {
+	          return { done: ITERATION_SUPPORT = true };
+	        }
+	      };
+	    };
+	    exec(object);
+	  } catch (error) { /* empty */ }
+	  return ITERATION_SUPPORT;
+	};
+
+	var SPECIES$3 = wellKnownSymbol('species');
+
+	// `SpeciesConstructor` abstract operation
+	// https://tc39.github.io/ecma262/#sec-speciesconstructor
+	var speciesConstructor = function (O, defaultConstructor) {
+	  var C = anObject(O).constructor;
+	  var S;
+	  return C === undefined || (S = anObject(C)[SPECIES$3]) == undefined ? defaultConstructor : aFunction(S);
+	};
+
+	var engineIsIos = /(iphone|ipod|ipad).*applewebkit/i.test(engineUserAgent);
+
+	var location = global_1.location;
+	var set$1 = global_1.setImmediate;
+	var clear = global_1.clearImmediate;
+	var process$1 = global_1.process;
+	var MessageChannel = global_1.MessageChannel;
+	var Dispatch = global_1.Dispatch;
+	var counter = 0;
+	var queue = {};
+	var ONREADYSTATECHANGE = 'onreadystatechange';
+	var defer, channel, port;
+
+	var run = function (id) {
+	  // eslint-disable-next-line no-prototype-builtins
+	  if (queue.hasOwnProperty(id)) {
+	    var fn = queue[id];
+	    delete queue[id];
+	    fn();
+	  }
+	};
+
+	var runner = function (id) {
+	  return function () {
+	    run(id);
+	  };
+	};
+
+	var listener = function (event) {
+	  run(event.data);
+	};
+
+	var post = function (id) {
+	  // old engines have not location.origin
+	  global_1.postMessage(id + '', location.protocol + '//' + location.host);
+	};
+
+	// Node.js 0.9+ & IE10+ has setImmediate, otherwise:
+	if (!set$1 || !clear) {
+	  set$1 = function setImmediate(fn) {
+	    var args = [];
+	    var i = 1;
+	    while (arguments.length > i) args.push(arguments[i++]);
+	    queue[++counter] = function () {
+	      // eslint-disable-next-line no-new-func
+	      (typeof fn == 'function' ? fn : Function(fn)).apply(undefined, args);
+	    };
+	    defer(counter);
+	    return counter;
+	  };
+	  clear = function clearImmediate(id) {
+	    delete queue[id];
+	  };
+	  // Node.js 0.8-
+	  if (classofRaw(process$1) == 'process') {
+	    defer = function (id) {
+	      process$1.nextTick(runner(id));
+	    };
+	  // Sphere (JS game engine) Dispatch API
+	  } else if (Dispatch && Dispatch.now) {
+	    defer = function (id) {
+	      Dispatch.now(runner(id));
+	    };
+	  // Browsers with MessageChannel, includes WebWorkers
+	  // except iOS - https://github.com/zloirock/core-js/issues/624
+	  } else if (MessageChannel && !engineIsIos) {
+	    channel = new MessageChannel();
+	    port = channel.port2;
+	    channel.port1.onmessage = listener;
+	    defer = functionBindContext(port.postMessage, port, 1);
+	  // Browsers with postMessage, skip WebWorkers
+	  // IE8 has postMessage, but it's sync & typeof its postMessage is 'object'
+	  } else if (
+	    global_1.addEventListener &&
+	    typeof postMessage == 'function' &&
+	    !global_1.importScripts &&
+	    !fails(post) &&
+	    location.protocol !== 'file:'
+	  ) {
+	    defer = post;
+	    global_1.addEventListener('message', listener, false);
+	  // IE8-
+	  } else if (ONREADYSTATECHANGE in documentCreateElement('script')) {
+	    defer = function (id) {
+	      html.appendChild(documentCreateElement('script'))[ONREADYSTATECHANGE] = function () {
+	        html.removeChild(this);
+	        run(id);
+	      };
+	    };
+	  // Rest old browsers
+	  } else {
+	    defer = function (id) {
+	      setTimeout(runner(id), 0);
+	    };
+	  }
+	}
+
+	var task = {
+	  set: set$1,
+	  clear: clear
+	};
+
+	var getOwnPropertyDescriptor$4 = objectGetOwnPropertyDescriptor.f;
+
+	var macrotask = task.set;
+
+
+	var MutationObserver = global_1.MutationObserver || global_1.WebKitMutationObserver;
+	var process$2 = global_1.process;
+	var Promise$1 = global_1.Promise;
+	var IS_NODE = classofRaw(process$2) == 'process';
+	// Node.js 11 shows ExperimentalWarning on getting `queueMicrotask`
+	var queueMicrotaskDescriptor = getOwnPropertyDescriptor$4(global_1, 'queueMicrotask');
+	var queueMicrotask = queueMicrotaskDescriptor && queueMicrotaskDescriptor.value;
+
+	var flush, head, last, notify, toggle, node, promise, then;
+
+	// modern engines have queueMicrotask method
+	if (!queueMicrotask) {
+	  flush = function () {
+	    var parent, fn;
+	    if (IS_NODE && (parent = process$2.domain)) parent.exit();
+	    while (head) {
+	      fn = head.fn;
+	      head = head.next;
+	      try {
+	        fn();
+	      } catch (error) {
+	        if (head) notify();
+	        else last = undefined;
+	        throw error;
+	      }
+	    } last = undefined;
+	    if (parent) parent.enter();
+	  };
+
+	  // Node.js
+	  if (IS_NODE) {
+	    notify = function () {
+	      process$2.nextTick(flush);
+	    };
+	  // browsers with MutationObserver, except iOS - https://github.com/zloirock/core-js/issues/339
+	  } else if (MutationObserver && !engineIsIos) {
+	    toggle = true;
+	    node = document.createTextNode('');
+	    new MutationObserver(flush).observe(node, { characterData: true });
+	    notify = function () {
+	      node.data = toggle = !toggle;
+	    };
+	  // environments with maybe non-completely correct, but existent Promise
+	  } else if (Promise$1 && Promise$1.resolve) {
+	    // Promise.resolve without an argument throws an error in LG WebOS 2
+	    promise = Promise$1.resolve(undefined);
+	    then = promise.then;
+	    notify = function () {
+	      then.call(promise, flush);
+	    };
+	  // for other environments - macrotask based on:
+	  // - setImmediate
+	  // - MessageChannel
+	  // - window.postMessag
+	  // - onreadystatechange
+	  // - setTimeout
+	  } else {
+	    notify = function () {
+	      // strange IE + webpack dev server bug - use .call(global)
+	      macrotask.call(global_1, flush);
+	    };
+	  }
+	}
+
+	var microtask = queueMicrotask || function (fn) {
+	  var task = { fn: fn, next: undefined };
+	  if (last) last.next = task;
+	  if (!head) {
+	    head = task;
+	    notify();
+	  } last = task;
+	};
+
+	var PromiseCapability = function (C) {
+	  var resolve, reject;
+	  this.promise = new C(function ($$resolve, $$reject) {
+	    if (resolve !== undefined || reject !== undefined) throw TypeError('Bad Promise constructor');
+	    resolve = $$resolve;
+	    reject = $$reject;
+	  });
+	  this.resolve = aFunction(resolve);
+	  this.reject = aFunction(reject);
+	};
+
+	// 25.4.1.5 NewPromiseCapability(C)
+	var f$7 = function (C) {
+	  return new PromiseCapability(C);
+	};
+
+	var newPromiseCapability = {
+		f: f$7
+	};
+
+	var promiseResolve = function (C, x) {
+	  anObject(C);
+	  if (isObject(x) && x.constructor === C) return x;
+	  var promiseCapability = newPromiseCapability.f(C);
+	  var resolve = promiseCapability.resolve;
+	  resolve(x);
+	  return promiseCapability.promise;
+	};
+
+	var hostReportErrors = function (a, b) {
+	  var console = global_1.console;
+	  if (console && console.error) {
+	    arguments.length === 1 ? console.error(a) : console.error(a, b);
+	  }
+	};
+
+	var perform = function (exec) {
+	  try {
+	    return { error: false, value: exec() };
+	  } catch (error) {
+	    return { error: true, value: error };
+	  }
+	};
+
+	var task$1 = task.set;
+
+
+
+
+
+
+
+
+
+
+	var SPECIES$4 = wellKnownSymbol('species');
+	var PROMISE = 'Promise';
+	var getInternalState$3 = internalState.get;
+	var setInternalState$3 = internalState.set;
+	var getInternalPromiseState = internalState.getterFor(PROMISE);
+	var PromiseConstructor = nativePromiseConstructor;
+	var TypeError$1 = global_1.TypeError;
+	var document$2 = global_1.document;
+	var process$3 = global_1.process;
+	var $fetch = getBuiltIn('fetch');
+	var newPromiseCapability$1 = newPromiseCapability.f;
+	var newGenericPromiseCapability = newPromiseCapability$1;
+	var IS_NODE$1 = classofRaw(process$3) == 'process';
+	var DISPATCH_EVENT = !!(document$2 && document$2.createEvent && global_1.dispatchEvent);
+	var UNHANDLED_REJECTION = 'unhandledrejection';
+	var REJECTION_HANDLED = 'rejectionhandled';
+	var PENDING = 0;
+	var FULFILLED = 1;
+	var REJECTED = 2;
+	var HANDLED = 1;
+	var UNHANDLED = 2;
+	var Internal, OwnPromiseCapability, PromiseWrapper;
+
+	var FORCED$4 = isForced_1(PROMISE, function () {
+	  var GLOBAL_CORE_JS_PROMISE = inspectSource(PromiseConstructor) !== String(PromiseConstructor);
+	  if (!GLOBAL_CORE_JS_PROMISE) {
+	    // V8 6.6 (Node 10 and Chrome 66) have a bug with resolving custom thenables
+	    // https://bugs.chromium.org/p/chromium/issues/detail?id=830565
+	    // We can't detect it synchronously, so just check versions
+	    if (engineV8Version === 66) return true;
+	    // Unhandled rejections tracking support, NodeJS Promise without it fails @@species test
+	    if (!IS_NODE$1 && typeof PromiseRejectionEvent != 'function') return true;
+	  }
+	  // We need Promise#finally in the pure version for preventing prototype pollution
+	  if ( !PromiseConstructor.prototype['finally']) return true;
+	  // We can't use @@species feature detection in V8 since it causes
+	  // deoptimization and performance degradation
+	  // https://github.com/zloirock/core-js/issues/679
+	  if (engineV8Version >= 51 && /native code/.test(PromiseConstructor)) return false;
+	  // Detect correctness of subclassing with @@species support
+	  var promise = PromiseConstructor.resolve(1);
+	  var FakePromise = function (exec) {
+	    exec(function () { /* empty */ }, function () { /* empty */ });
+	  };
+	  var constructor = promise.constructor = {};
+	  constructor[SPECIES$4] = FakePromise;
+	  return !(promise.then(function () { /* empty */ }) instanceof FakePromise);
+	});
+
+	var INCORRECT_ITERATION = FORCED$4 || !checkCorrectnessOfIteration(function (iterable) {
+	  PromiseConstructor.all(iterable)['catch'](function () { /* empty */ });
+	});
+
+	// helpers
+	var isThenable = function (it) {
+	  var then;
+	  return isObject(it) && typeof (then = it.then) == 'function' ? then : false;
+	};
+
+	var notify$1 = function (promise, state, isReject) {
+	  if (state.notified) return;
+	  state.notified = true;
+	  var chain = state.reactions;
+	  microtask(function () {
+	    var value = state.value;
+	    var ok = state.state == FULFILLED;
+	    var index = 0;
+	    // variable length - can't use forEach
+	    while (chain.length > index) {
+	      var reaction = chain[index++];
+	      var handler = ok ? reaction.ok : reaction.fail;
+	      var resolve = reaction.resolve;
+	      var reject = reaction.reject;
+	      var domain = reaction.domain;
+	      var result, then, exited;
+	      try {
+	        if (handler) {
+	          if (!ok) {
+	            if (state.rejection === UNHANDLED) onHandleUnhandled(promise, state);
+	            state.rejection = HANDLED;
+	          }
+	          if (handler === true) result = value;
+	          else {
+	            if (domain) domain.enter();
+	            result = handler(value); // can throw
+	            if (domain) {
+	              domain.exit();
+	              exited = true;
+	            }
+	          }
+	          if (result === reaction.promise) {
+	            reject(TypeError$1('Promise-chain cycle'));
+	          } else if (then = isThenable(result)) {
+	            then.call(result, resolve, reject);
+	          } else resolve(result);
+	        } else reject(value);
+	      } catch (error) {
+	        if (domain && !exited) domain.exit();
+	        reject(error);
+	      }
+	    }
+	    state.reactions = [];
+	    state.notified = false;
+	    if (isReject && !state.rejection) onUnhandled(promise, state);
+	  });
+	};
+
+	var dispatchEvent = function (name, promise, reason) {
+	  var event, handler;
+	  if (DISPATCH_EVENT) {
+	    event = document$2.createEvent('Event');
+	    event.promise = promise;
+	    event.reason = reason;
+	    event.initEvent(name, false, true);
+	    global_1.dispatchEvent(event);
+	  } else event = { promise: promise, reason: reason };
+	  if (handler = global_1['on' + name]) handler(event);
+	  else if (name === UNHANDLED_REJECTION) hostReportErrors('Unhandled promise rejection', reason);
+	};
+
+	var onUnhandled = function (promise, state) {
+	  task$1.call(global_1, function () {
+	    var value = state.value;
+	    var IS_UNHANDLED = isUnhandled(state);
+	    var result;
+	    if (IS_UNHANDLED) {
+	      result = perform(function () {
+	        if (IS_NODE$1) {
+	          process$3.emit('unhandledRejection', value, promise);
+	        } else dispatchEvent(UNHANDLED_REJECTION, promise, value);
+	      });
+	      // Browsers should not trigger `rejectionHandled` event if it was handled here, NodeJS - should
+	      state.rejection = IS_NODE$1 || isUnhandled(state) ? UNHANDLED : HANDLED;
+	      if (result.error) throw result.value;
+	    }
+	  });
+	};
+
+	var isUnhandled = function (state) {
+	  return state.rejection !== HANDLED && !state.parent;
+	};
+
+	var onHandleUnhandled = function (promise, state) {
+	  task$1.call(global_1, function () {
+	    if (IS_NODE$1) {
+	      process$3.emit('rejectionHandled', promise);
+	    } else dispatchEvent(REJECTION_HANDLED, promise, state.value);
+	  });
+	};
+
+	var bind = function (fn, promise, state, unwrap) {
+	  return function (value) {
+	    fn(promise, state, value, unwrap);
+	  };
+	};
+
+	var internalReject = function (promise, state, value, unwrap) {
+	  if (state.done) return;
+	  state.done = true;
+	  if (unwrap) state = unwrap;
+	  state.value = value;
+	  state.state = REJECTED;
+	  notify$1(promise, state, true);
+	};
+
+	var internalResolve = function (promise, state, value, unwrap) {
+	  if (state.done) return;
+	  state.done = true;
+	  if (unwrap) state = unwrap;
+	  try {
+	    if (promise === value) throw TypeError$1("Promise can't be resolved itself");
+	    var then = isThenable(value);
+	    if (then) {
+	      microtask(function () {
+	        var wrapper = { done: false };
+	        try {
+	          then.call(value,
+	            bind(internalResolve, promise, wrapper, state),
+	            bind(internalReject, promise, wrapper, state)
+	          );
+	        } catch (error) {
+	          internalReject(promise, wrapper, error, state);
+	        }
+	      });
+	    } else {
+	      state.value = value;
+	      state.state = FULFILLED;
+	      notify$1(promise, state, false);
+	    }
+	  } catch (error) {
+	    internalReject(promise, { done: false }, error, state);
+	  }
+	};
+
+	// constructor polyfill
+	if (FORCED$4) {
+	  // 25.4.3.1 Promise(executor)
+	  PromiseConstructor = function Promise(executor) {
+	    anInstance(this, PromiseConstructor, PROMISE);
+	    aFunction(executor);
+	    Internal.call(this);
+	    var state = getInternalState$3(this);
+	    try {
+	      executor(bind(internalResolve, this, state), bind(internalReject, this, state));
+	    } catch (error) {
+	      internalReject(this, state, error);
+	    }
+	  };
+	  // eslint-disable-next-line no-unused-vars
+	  Internal = function Promise(executor) {
+	    setInternalState$3(this, {
+	      type: PROMISE,
+	      done: false,
+	      notified: false,
+	      parent: false,
+	      reactions: [],
+	      rejection: false,
+	      state: PENDING,
+	      value: undefined
+	    });
+	  };
+	  Internal.prototype = redefineAll(PromiseConstructor.prototype, {
+	    // `Promise.prototype.then` method
+	    // https://tc39.github.io/ecma262/#sec-promise.prototype.then
+	    then: function then(onFulfilled, onRejected) {
+	      var state = getInternalPromiseState(this);
+	      var reaction = newPromiseCapability$1(speciesConstructor(this, PromiseConstructor));
+	      reaction.ok = typeof onFulfilled == 'function' ? onFulfilled : true;
+	      reaction.fail = typeof onRejected == 'function' && onRejected;
+	      reaction.domain = IS_NODE$1 ? process$3.domain : undefined;
+	      state.parent = true;
+	      state.reactions.push(reaction);
+	      if (state.state != PENDING) notify$1(this, state, false);
+	      return reaction.promise;
+	    },
+	    // `Promise.prototype.catch` method
+	    // https://tc39.github.io/ecma262/#sec-promise.prototype.catch
+	    'catch': function (onRejected) {
+	      return this.then(undefined, onRejected);
+	    }
+	  });
+	  OwnPromiseCapability = function () {
+	    var promise = new Internal();
+	    var state = getInternalState$3(promise);
+	    this.promise = promise;
+	    this.resolve = bind(internalResolve, promise, state);
+	    this.reject = bind(internalReject, promise, state);
+	  };
+	  newPromiseCapability.f = newPromiseCapability$1 = function (C) {
+	    return C === PromiseConstructor || C === PromiseWrapper
+	      ? new OwnPromiseCapability(C)
+	      : newGenericPromiseCapability(C);
+	  };
+	}
+
+	_export({ global: true, wrap: true, forced: FORCED$4 }, {
+	  Promise: PromiseConstructor
+	});
+
+	setToStringTag(PromiseConstructor, PROMISE, false, true);
+	setSpecies(PROMISE);
+
+	PromiseWrapper = getBuiltIn(PROMISE);
+
+	// statics
+	_export({ target: PROMISE, stat: true, forced: FORCED$4 }, {
+	  // `Promise.reject` method
+	  // https://tc39.github.io/ecma262/#sec-promise.reject
+	  reject: function reject(r) {
+	    var capability = newPromiseCapability$1(this);
+	    capability.reject.call(undefined, r);
+	    return capability.promise;
 	  }
 	});
 
-	var indexOf$1 = entryVirtual('Array').indexOf;
+	_export({ target: PROMISE, stat: true, forced: isPure  }, {
+	  // `Promise.resolve` method
+	  // https://tc39.github.io/ecma262/#sec-promise.resolve
+	  resolve: function resolve(x) {
+	    return promiseResolve( this === PromiseWrapper ? PromiseConstructor : this, x);
+	  }
+	});
 
-	var ArrayPrototype$4 = Array.prototype;
+	_export({ target: PROMISE, stat: true, forced: INCORRECT_ITERATION }, {
+	  // `Promise.all` method
+	  // https://tc39.github.io/ecma262/#sec-promise.all
+	  all: function all(iterable) {
+	    var C = this;
+	    var capability = newPromiseCapability$1(C);
+	    var resolve = capability.resolve;
+	    var reject = capability.reject;
+	    var result = perform(function () {
+	      var $promiseResolve = aFunction(C.resolve);
+	      var values = [];
+	      var counter = 0;
+	      var remaining = 1;
+	      iterate_1(iterable, function (promise) {
+	        var index = counter++;
+	        var alreadyCalled = false;
+	        values.push(undefined);
+	        remaining++;
+	        $promiseResolve.call(C, promise).then(function (value) {
+	          if (alreadyCalled) return;
+	          alreadyCalled = true;
+	          values[index] = value;
+	          --remaining || resolve(values);
+	        }, reject);
+	      });
+	      --remaining || resolve(values);
+	    });
+	    if (result.error) reject(result.value);
+	    return capability.promise;
+	  },
+	  // `Promise.race` method
+	  // https://tc39.github.io/ecma262/#sec-promise.race
+	  race: function race(iterable) {
+	    var C = this;
+	    var capability = newPromiseCapability$1(C);
+	    var reject = capability.reject;
+	    var result = perform(function () {
+	      var $promiseResolve = aFunction(C.resolve);
+	      iterate_1(iterable, function (promise) {
+	        $promiseResolve.call(C, promise).then(capability.resolve, reject);
+	      });
+	    });
+	    if (result.error) reject(result.value);
+	    return capability.promise;
+	  }
+	});
 
-	var indexOf_1 = function (it) {
-	  var own = it.indexOf;
-	  return it === ArrayPrototype$4 || (it instanceof Array && own === ArrayPrototype$4.indexOf) ? indexOf$1 : own;
-	};
+	// `Promise.allSettled` method
+	// https://github.com/tc39/proposal-promise-allSettled
+	_export({ target: 'Promise', stat: true }, {
+	  allSettled: function allSettled(iterable) {
+	    var C = this;
+	    var capability = newPromiseCapability.f(C);
+	    var resolve = capability.resolve;
+	    var reject = capability.reject;
+	    var result = perform(function () {
+	      var promiseResolve = aFunction(C.resolve);
+	      var values = [];
+	      var counter = 0;
+	      var remaining = 1;
+	      iterate_1(iterable, function (promise) {
+	        var index = counter++;
+	        var alreadyCalled = false;
+	        values.push(undefined);
+	        remaining++;
+	        promiseResolve.call(C, promise).then(function (value) {
+	          if (alreadyCalled) return;
+	          alreadyCalled = true;
+	          values[index] = { status: 'fulfilled', value: value };
+	          --remaining || resolve(values);
+	        }, function (e) {
+	          if (alreadyCalled) return;
+	          alreadyCalled = true;
+	          values[index] = { status: 'rejected', reason: e };
+	          --remaining || resolve(values);
+	        });
+	      });
+	      --remaining || resolve(values);
+	    });
+	    if (result.error) reject(result.value);
+	    return capability.promise;
+	  }
+	});
 
-	var indexOf$2 = indexOf_1;
+	// Safari bug https://bugs.webkit.org/show_bug.cgi?id=200829
+	var NON_GENERIC = !!nativePromiseConstructor && fails(function () {
+	  nativePromiseConstructor.prototype['finally'].call({ then: function () { /* empty */ } }, function () { /* empty */ });
+	});
 
-	var indexOf$3 = indexOf$2;
+	// `Promise.prototype.finally` method
+	// https://tc39.github.io/ecma262/#sec-promise.prototype.finally
+	_export({ target: 'Promise', proto: true, real: true, forced: NON_GENERIC }, {
+	  'finally': function (onFinally) {
+	    var C = speciesConstructor(this, getBuiltIn('Promise'));
+	    var isFunction = typeof onFinally == 'function';
+	    return this.then(
+	      isFunction ? function (x) {
+	        return promiseResolve(C, onFinally()).then(function () { return x; });
+	      } : onFinally,
+	      isFunction ? function (e) {
+	        return promiseResolve(C, onFinally()).then(function () { throw e; });
+	      } : onFinally
+	    );
+	  }
+	});
+
+	var promise$1 = path.Promise;
+
+	var promise$2 = promise$1;
+
+	var promise$3 = promise$2;
 
 	var setInternalState$4 = internalState.set;
 	var getInternalAggregateErrorState = internalState.getterFor('AggregateError');
@@ -3606,6 +3614,94 @@
 	}
 
 	var asyncToGenerator = _asyncToGenerator;
+
+	var $stringify$1 = getBuiltIn('JSON', 'stringify');
+	var re = /[\uD800-\uDFFF]/g;
+	var low = /^[\uD800-\uDBFF]$/;
+	var hi = /^[\uDC00-\uDFFF]$/;
+
+	var fix = function (match, offset, string) {
+	  var prev = string.charAt(offset - 1);
+	  var next = string.charAt(offset + 1);
+	  if ((low.test(match) && !hi.test(next)) || (hi.test(match) && !low.test(prev))) {
+	    return '\\u' + match.charCodeAt(0).toString(16);
+	  } return match;
+	};
+
+	var FORCED$5 = fails(function () {
+	  return $stringify$1('\uDF06\uD834') !== '"\\udf06\\ud834"'
+	    || $stringify$1('\uDEAD') !== '"\\udead"';
+	});
+
+	if ($stringify$1) {
+	  // https://github.com/tc39/proposal-well-formed-stringify
+	  _export({ target: 'JSON', stat: true, forced: FORCED$5 }, {
+	    // eslint-disable-next-line no-unused-vars
+	    stringify: function stringify(it, replacer, space) {
+	      var result = $stringify$1.apply(null, arguments);
+	      return typeof result == 'string' ? result.replace(re, fix) : result;
+	    }
+	  });
+	}
+
+	if (!path.JSON) path.JSON = { stringify: JSON.stringify };
+
+	// eslint-disable-next-line no-unused-vars
+	var stringify = function stringify(it, replacer, space) {
+	  return path.JSON.stringify.apply(null, arguments);
+	};
+
+	var stringify$1 = stringify;
+
+	var stringify$2 = stringify$1;
+
+	var slice$1 = [].slice;
+	var MSIE = /MSIE .\./.test(engineUserAgent); // <- dirty ie9- check
+
+	var wrap$1 = function (scheduler) {
+	  return function (handler, timeout /* , ...arguments */) {
+	    var boundArgs = arguments.length > 2;
+	    var args = boundArgs ? slice$1.call(arguments, 2) : undefined;
+	    return scheduler(boundArgs ? function () {
+	      // eslint-disable-next-line no-new-func
+	      (typeof handler == 'function' ? handler : Function(handler)).apply(this, args);
+	    } : handler, timeout);
+	  };
+	};
+
+	// ie9- setTimeout & setInterval additional parameters fix
+	// https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers
+	_export({ global: true, bind: true, forced: MSIE }, {
+	  // `setTimeout` method
+	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-settimeout
+	  setTimeout: wrap$1(global_1.setTimeout),
+	  // `setInterval` method
+	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-setinterval
+	  setInterval: wrap$1(global_1.setInterval)
+	});
+
+	var setTimeout$1 = path.setTimeout;
+
+	var setTimeout$2 = setTimeout$1;
+
+	// `Function.prototype.bind` method
+	// https://tc39.github.io/ecma262/#sec-function.prototype.bind
+	_export({ target: 'Function', proto: true }, {
+	  bind: functionBind
+	});
+
+	var bind$1 = entryVirtual('Function').bind;
+
+	var FunctionPrototype = Function.prototype;
+
+	var bind_1 = function (it) {
+	  var own = it.bind;
+	  return it === FunctionPrototype || (it instanceof Function && own === FunctionPrototype.bind) ? bind$1 : own;
+	};
+
+	var bind$2 = bind_1;
+
+	var bind$3 = bind$2;
 
 	function _classCallCheck(instance, Constructor) {
 	  if (!(instance instanceof Constructor)) {
@@ -3876,7 +3972,7 @@
 	var defineProperty$8 = _defineProperty;
 
 	// `Array.prototype.{ reduce, reduceRight }` methods implementation
-	var createMethod$3 = function (IS_RIGHT) {
+	var createMethod$4 = function (IS_RIGHT) {
 	  return function (that, callbackfn, argumentsLength, memo) {
 	    aFunction(callbackfn);
 	    var O = toObject(that);
@@ -3905,22 +4001,22 @@
 	var arrayReduce = {
 	  // `Array.prototype.reduce` method
 	  // https://tc39.github.io/ecma262/#sec-array.prototype.reduce
-	  left: createMethod$3(false),
+	  left: createMethod$4(false),
 	  // `Array.prototype.reduceRight` method
 	  // https://tc39.github.io/ecma262/#sec-array.prototype.reduceright
-	  right: createMethod$3(true)
+	  right: createMethod$4(true)
 	};
 
 	var $reduce = arrayReduce.left;
 
 
 
-	var STRICT_METHOD$2 = arrayMethodIsStrict('reduce');
-	var USES_TO_LENGTH$3 = arrayMethodUsesToLength('reduce', { 1: 0 });
+	var STRICT_METHOD$1 = arrayMethodIsStrict('reduce');
+	var USES_TO_LENGTH$2 = arrayMethodUsesToLength('reduce', { 1: 0 });
 
 	// `Array.prototype.reduce` method
 	// https://tc39.github.io/ecma262/#sec-array.prototype.reduce
-	_export({ target: 'Array', proto: true, forced: !STRICT_METHOD$2 || !USES_TO_LENGTH$3 }, {
+	_export({ target: 'Array', proto: true, forced: !STRICT_METHOD$1 || !USES_TO_LENGTH$2 }, {
 	  reduce: function reduce(callbackfn /* , initialValue */) {
 	    return $reduce(this, callbackfn, arguments.length, arguments.length > 1 ? arguments[1] : undefined);
 	  }
@@ -3928,11 +4024,11 @@
 
 	var reduce = entryVirtual('Array').reduce;
 
-	var ArrayPrototype$5 = Array.prototype;
+	var ArrayPrototype$4 = Array.prototype;
 
 	var reduce_1 = function (it) {
 	  var own = it.reduce;
-	  return it === ArrayPrototype$5 || (it instanceof Array && own === ArrayPrototype$5.reduce) ? reduce : own;
+	  return it === ArrayPrototype$4 || (it instanceof Array && own === ArrayPrototype$4.reduce) ? reduce : own;
 	};
 
 	var reduce$1 = reduce_1;
@@ -4031,12 +4127,12 @@
 
 
 
-	var STRICT_METHOD$3 = arrayMethodIsStrict('every');
-	var USES_TO_LENGTH$4 = arrayMethodUsesToLength('every');
+	var STRICT_METHOD$2 = arrayMethodIsStrict('every');
+	var USES_TO_LENGTH$3 = arrayMethodUsesToLength('every');
 
 	// `Array.prototype.every` method
 	// https://tc39.github.io/ecma262/#sec-array.prototype.every
-	_export({ target: 'Array', proto: true, forced: !STRICT_METHOD$3 || !USES_TO_LENGTH$4 }, {
+	_export({ target: 'Array', proto: true, forced: !STRICT_METHOD$2 || !USES_TO_LENGTH$3 }, {
 	  every: function every(callbackfn /* , thisArg */) {
 	    return $every(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
 	  }
@@ -4044,11 +4140,11 @@
 
 	var every = entryVirtual('Array').every;
 
-	var ArrayPrototype$6 = Array.prototype;
+	var ArrayPrototype$5 = Array.prototype;
 
 	var every_1 = function (it) {
 	  var own = it.every;
-	  return it === ArrayPrototype$6 || (it instanceof Array && own === ArrayPrototype$6.every) ? every : own;
+	  return it === ArrayPrototype$5 || (it instanceof Array && own === ArrayPrototype$5.every) ? every : own;
 	};
 
 	var every$1 = every_1;
@@ -4059,7 +4155,7 @@
 
 	var entries$1 = entries;
 
-	var ArrayPrototype$7 = Array.prototype;
+	var ArrayPrototype$6 = Array.prototype;
 
 	var DOMIterables$1 = {
 	  DOMTokenList: true,
@@ -4068,7 +4164,7 @@
 
 	var entries_1 = function (it) {
 	  var own = it.entries;
-	  return it === ArrayPrototype$7 || (it instanceof Array && own === ArrayPrototype$7.entries)
+	  return it === ArrayPrototype$6 || (it instanceof Array && own === ArrayPrototype$6.entries)
 	    // eslint-disable-next-line no-prototype-builtins
 	    || DOMIterables$1.hasOwnProperty(classof(it)) ? entries$1 : own;
 	};
@@ -4087,7 +4183,7 @@
 
 	var keys$5 = keys$4;
 
-	var ArrayPrototype$8 = Array.prototype;
+	var ArrayPrototype$7 = Array.prototype;
 
 	var DOMIterables$2 = {
 	  DOMTokenList: true,
@@ -4096,7 +4192,7 @@
 
 	var keys_1 = function (it) {
 	  var own = it.keys;
-	  return it === ArrayPrototype$8 || (it instanceof Array && own === ArrayPrototype$8.keys)
+	  return it === ArrayPrototype$7 || (it instanceof Array && own === ArrayPrototype$7.keys)
 	    // eslint-disable-next-line no-prototype-builtins
 	    || DOMIterables$2.hasOwnProperty(classof(it)) ? keys$5 : own;
 	};
@@ -4127,46 +4223,16 @@
 
 	var getOwnPropertyNames$2 = getOwnPropertyNames$1;
 
-	// a string of all valid unicode whitespaces
-	// eslint-disable-next-line max-len
-	var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
-
-	var whitespace = '[' + whitespaces + ']';
-	var ltrim = RegExp('^' + whitespace + whitespace + '*');
-	var rtrim = RegExp(whitespace + whitespace + '*$');
-
-	// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
-	var createMethod$4 = function (TYPE) {
-	  return function ($this) {
-	    var string = String(requireObjectCoercible($this));
-	    if (TYPE & 1) string = string.replace(ltrim, '');
-	    if (TYPE & 2) string = string.replace(rtrim, '');
-	    return string;
-	  };
-	};
-
-	var stringTrim = {
-	  // `String.prototype.{ trimLeft, trimStart }` methods
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimstart
-	  start: createMethod$4(1),
-	  // `String.prototype.{ trimRight, trimEnd }` methods
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimend
-	  end: createMethod$4(2),
-	  // `String.prototype.trim` method
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trim
-	  trim: createMethod$4(3)
-	};
-
-	var trim = stringTrim.trim;
+	var trim$1 = stringTrim.trim;
 
 
 	var $parseFloat = global_1.parseFloat;
-	var FORCED$5 = 1 / $parseFloat(whitespaces + '-0') !== -Infinity;
+	var FORCED$6 = 1 / $parseFloat(whitespaces + '-0') !== -Infinity;
 
 	// `parseFloat` method
 	// https://tc39.github.io/ecma262/#sec-parsefloat-string
-	var numberParseFloat = FORCED$5 ? function parseFloat(string) {
-	  var trimmedString = trim(String(string));
+	var numberParseFloat = FORCED$6 ? function parseFloat(string) {
+	  var trimmedString = trim$1(String(string));
 	  var result = $parseFloat(trimmedString);
 	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
 	} : $parseFloat;
@@ -4204,19 +4270,19 @@
 	  }
 	});
 
-	var trim$1 = entryVirtual('String').trim;
+	var trim$2 = entryVirtual('String').trim;
 
 	var StringPrototype = String.prototype;
 
 	var trim_1 = function (it) {
 	  var own = it.trim;
 	  return typeof it === 'string' || it === StringPrototype
-	    || (it instanceof String && own === StringPrototype.trim) ? trim$1 : own;
+	    || (it instanceof String && own === StringPrototype.trim) ? trim$2 : own;
 	};
 
-	var trim$2 = trim_1;
+	var trim$3 = trim_1;
 
-	var trim$3 = trim$2;
+	var trim$4 = trim$3;
 
 	var $map = arrayIteration.map;
 
@@ -4224,12 +4290,12 @@
 
 	var HAS_SPECIES_SUPPORT$1 = arrayMethodHasSpeciesSupport('map');
 	// FF49- issue
-	var USES_TO_LENGTH$5 = arrayMethodUsesToLength('map');
+	var USES_TO_LENGTH$4 = arrayMethodUsesToLength('map');
 
 	// `Array.prototype.map` method
 	// https://tc39.github.io/ecma262/#sec-array.prototype.map
 	// with adding support of @@species
-	_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$1 || !USES_TO_LENGTH$5 }, {
+	_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$1 || !USES_TO_LENGTH$4 }, {
 	  map: function map(callbackfn /* , thisArg */) {
 	    return $map(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
 	  }
@@ -4237,11 +4303,11 @@
 
 	var map = entryVirtual('Array').map;
 
-	var ArrayPrototype$9 = Array.prototype;
+	var ArrayPrototype$8 = Array.prototype;
 
 	var map_1 = function (it) {
 	  var own = it.map;
-	  return it === ArrayPrototype$9 || (it instanceof Array && own === ArrayPrototype$9.map) ? map : own;
+	  return it === ArrayPrototype$8 || (it instanceof Array && own === ArrayPrototype$8.map) ? map : own;
 	};
 
 	var map$1 = map_1;
@@ -4249,7 +4315,7 @@
 	var map$2 = map$1;
 
 	var HAS_SPECIES_SUPPORT$2 = arrayMethodHasSpeciesSupport('splice');
-	var USES_TO_LENGTH$6 = arrayMethodUsesToLength('splice', { ACCESSORS: true, 0: 0, 1: 2 });
+	var USES_TO_LENGTH$5 = arrayMethodUsesToLength('splice', { ACCESSORS: true, 0: 0, 1: 2 });
 
 	var max$1 = Math.max;
 	var min$2 = Math.min;
@@ -4259,7 +4325,7 @@
 	// `Array.prototype.splice` method
 	// https://tc39.github.io/ecma262/#sec-array.prototype.splice
 	// with adding support of @@species
-	_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$2 || !USES_TO_LENGTH$6 }, {
+	_export({ target: 'Array', proto: true, forced: !HAS_SPECIES_SUPPORT$2 || !USES_TO_LENGTH$5 }, {
 	  splice: function splice(start, deleteCount /* , ...items */) {
 	    var O = toObject(this);
 	    var len = toLength(O.length);
@@ -4310,11 +4376,11 @@
 
 	var splice = entryVirtual('Array').splice;
 
-	var ArrayPrototype$a = Array.prototype;
+	var ArrayPrototype$9 = Array.prototype;
 
 	var splice_1 = function (it) {
 	  var own = it.splice;
-	  return it === ArrayPrototype$a || (it instanceof Array && own === ArrayPrototype$a.splice) ? splice : own;
+	  return it === ArrayPrototype$9 || (it instanceof Array && own === ArrayPrototype$9.splice) ? splice : own;
 	};
 
 	var splice$1 = splice_1;
@@ -4341,24 +4407,39 @@
 
 	var isArray$3 = isArray$2;
 
-	// `Function.prototype.bind` method
-	// https://tc39.github.io/ecma262/#sec-function.prototype.bind
-	_export({ target: 'Function', proto: true }, {
-	  bind: functionBind
+	var $indexOf = arrayIncludes.indexOf;
+
+
+
+	var nativeIndexOf = [].indexOf;
+
+	var NEGATIVE_ZERO = !!nativeIndexOf && 1 / [1].indexOf(1, -0) < 0;
+	var STRICT_METHOD$3 = arrayMethodIsStrict('indexOf');
+	var USES_TO_LENGTH$6 = arrayMethodUsesToLength('indexOf', { ACCESSORS: true, 1: 0 });
+
+	// `Array.prototype.indexOf` method
+	// https://tc39.github.io/ecma262/#sec-array.prototype.indexof
+	_export({ target: 'Array', proto: true, forced: NEGATIVE_ZERO || !STRICT_METHOD$3 || !USES_TO_LENGTH$6 }, {
+	  indexOf: function indexOf(searchElement /* , fromIndex = 0 */) {
+	    return NEGATIVE_ZERO
+	      // convert -0 to +0
+	      ? nativeIndexOf.apply(this, arguments) || 0
+	      : $indexOf(this, searchElement, arguments.length > 1 ? arguments[1] : undefined);
+	  }
 	});
 
-	var bind$1 = entryVirtual('Function').bind;
+	var indexOf$1 = entryVirtual('Array').indexOf;
 
-	var FunctionPrototype = Function.prototype;
+	var ArrayPrototype$a = Array.prototype;
 
-	var bind_1 = function (it) {
-	  var own = it.bind;
-	  return it === FunctionPrototype || (it instanceof Function && own === FunctionPrototype.bind) ? bind$1 : own;
+	var indexOf_1 = function (it) {
+	  var own = it.indexOf;
+	  return it === ArrayPrototype$a || (it instanceof Array && own === ArrayPrototype$a.indexOf) ? indexOf$1 : own;
 	};
 
-	var bind$2 = bind_1;
+	var indexOf$2 = indexOf_1;
 
-	var bind$3 = bind$2;
+	var indexOf$3 = indexOf$2;
 
 	var HAS_SPECIES_SUPPORT$3 = arrayMethodHasSpeciesSupport('slice');
 	var USES_TO_LENGTH$7 = arrayMethodUsesToLength('slice', { ACCESSORS: true, 0: 0, 1: 2 });
@@ -4398,21 +4479,20 @@
 	  }
 	});
 
-	var slice$1 = entryVirtual('Array').slice;
+	var slice$2 = entryVirtual('Array').slice;
 
 	var ArrayPrototype$b = Array.prototype;
 
 	var slice_1 = function (it) {
 	  var own = it.slice;
-	  return it === ArrayPrototype$b || (it instanceof Array && own === ArrayPrototype$b.slice) ? slice$1 : own;
+	  return it === ArrayPrototype$b || (it instanceof Array && own === ArrayPrototype$b.slice) ? slice$2 : own;
 	};
 
-	var slice$2 = slice_1;
+	var slice$3 = slice_1;
 
-	var slice$3 = slice$2;
+	var slice$4 = slice$3;
 
-	var _context5;
-
+	var _context7;
 	var commonjsGlobal$1 = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
 	function createCommonjsModule$1(fn, module) {
@@ -4478,9 +4558,9 @@
 	var toString$2 = {}.toString;
 
 	var classofRaw$1 = function classofRaw(it) {
-	  var _context4;
+	  var _context6;
 
-	  return slice$3(_context4 = toString$2.call(it)).call(_context4, 8, -1);
+	  return slice$4(_context6 = toString$2.call(it)).call(_context6, 8, -1);
 	};
 
 	var split$1 = ''.split; // fallback for non-array-like ES3 and non-enumerable old V8 strings
@@ -4839,7 +4919,7 @@
 
 	var nativeIndexOf$1 = indexOf$3([]);
 
-	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context5 = [1]).call(_context5, 1, -0) < 0;
+	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context7 = [1]).call(_context7, 1, -0) < 0;
 	var STRICT_METHOD$4 = arrayMethodIsStrict$1('indexOf');
 	var USES_TO_LENGTH$8 = arrayMethodUsesToLength$1('indexOf', {
 	  ACCESSORS: true,
@@ -4875,7 +4955,52 @@
 	};
 
 	var indexOf$1$1 = indexOf_1$1;
-	var indexOf$2$1 = indexOf$1$1; // `ToObject` abstract operation
+	var indexOf$2$1 = indexOf$1$1;
+
+	var aFunction$1$1 = function aFunction$1(variable) {
+	  return typeof variable == 'function' ? variable : undefined;
+	};
+
+	var getBuiltIn$1 = function getBuiltIn(namespace, method) {
+	  return arguments.length < 2 ? aFunction$1$1(path$1[namespace]) || aFunction$1$1(global_1$1[namespace]) : path$1[namespace] && path$1[namespace][method] || global_1$1[namespace] && global_1$1[namespace][method];
+	};
+
+	var engineUserAgent$1 = getBuiltIn$1('navigator', 'userAgent') || '';
+
+	var slice$5 = slice$4([]);
+
+	var MSIE$1 = /MSIE .\./.test(engineUserAgent$1); // <- dirty ie9- check
+
+	var wrap$2 = function wrap(scheduler) {
+	  return function (handler, timeout
+	  /* , ...arguments */
+	  ) {
+	    var boundArgs = arguments.length > 2;
+	    var args = boundArgs ? slice$5.call(arguments, 2) : undefined;
+	    return scheduler(boundArgs ? function () {
+	      // eslint-disable-next-line no-new-func
+	      (typeof handler == 'function' ? handler : Function(handler)).apply(this, args);
+	    } : handler, timeout);
+	  };
+	}; // ie9- setTimeout & setInterval additional parameters fix
+	// https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers
+
+
+	_export$1({
+	  global: true,
+	  bind: true,
+	  forced: MSIE$1
+	}, {
+	  // `setTimeout` method
+	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-settimeout
+	  setTimeout: wrap$2(global_1$1.setTimeout),
+	  // `setInterval` method
+	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-setinterval
+	  setInterval: wrap$2(global_1$1.setInterval)
+	});
+
+	var setTimeout$3 = path$1.setTimeout;
+	var setTimeout$1$1 = setTimeout$3; // `ToObject` abstract operation
 	// https://tc39.github.io/ecma262/#sec-toobject
 
 	var toObject$1 = function toObject(argument) {
@@ -4960,15 +5085,6 @@
 	  if (propertyKey in object) objectDefineProperty$1.f(object, propertyKey, createPropertyDescriptor$1(0, value));else object[propertyKey] = value;
 	};
 
-	var aFunction$1$1 = function aFunction$1(variable) {
-	  return typeof variable == 'function' ? variable : undefined;
-	};
-
-	var getBuiltIn$1 = function getBuiltIn(namespace, method) {
-	  return arguments.length < 2 ? aFunction$1$1(path$1[namespace]) || aFunction$1$1(global_1$1[namespace]) : path$1[namespace] && path$1[namespace][method] || global_1$1[namespace] && global_1$1[namespace][method];
-	};
-
-	var engineUserAgent$1 = getBuiltIn$1('navigator', 'userAgent') || '';
 	var process$4 = global_1$1.process;
 	var versions$1 = process$4 && process$4.versions;
 	var v8$1 = versions$1 && versions$1.v8;
@@ -5224,25 +5340,47 @@
 	function initMixin(YunliVjsPlayer) {
 	  YunliVjsPlayer.prototype._init = function (el, options, readyCallback) {
 	    //videojs对象
-	    this.videojs = window['videojs'];
-
-	    if (!this.videojs) {
+	    if (!videojs) {
 	      throw new Error('本组件依赖videojs库，请先引入。');
 	    }
 
-	    this.options_ = options;
+	    if (options.yunliMode === 'history' && !options.duration && options.beginTime && options.endTime) {
+	      var beginTime = new Date(options.beginTime).getTime();
+	      var endTime = new Date(options.endTime).getTime();
+	      console.log('beginTime', beginTime, endTime);
+
+	      if (isNaN(beginTime) || isNaN(endTime)) {
+	        throw new Error('beginTime或者endTime格式错误');
+	      } else {
+	        options.duration = Math.floor((endTime - beginTime) / 1000);
+
+	        if (isNaN(options.duration) || options.duration < 0) {
+	          throw new Error('beginTime或者endTime格式错误');
+	        }
+	      }
+	    }
+
+	    this.options_ = options || {};
 	    this.el_ = el;
 	    this.readyCallback_ = readyCallback; //重试次数
 
 	    this.retryTime = 0; //最多重试次数
 
-	    this.maxRetryTime = 3; //加载中重试前等待时间
+	    this.maxRetryTime = options.maxRetryTime || 3; //加载中重试前等待时间
 
-	    this.waitingInterval = 5000;
-	    this.waitingTimer = null; //错误重试前等待时间
+	    this.waitingInterval = options.waitingInterval || 5000;
+	    this.waitingTimer = null;
+	    this._keepAliveTimer = null;
+	    this._keepAliveInterval = options.keepAliveInterval || 15000; //心跳保活默认开启
 
-	    this.errorInterval = 5000;
-	    this.errorTimer = null;
+	    this.keepAlive = options.keepAlive || true; //是否播放状态
+
+	    this.isPlaying = false; //处理源的格式
+
+	    if (this.options_.sources) {
+	      this.options_.sources = this._parseSource(this.options_.sources);
+	    }
+
 	    this.setEnv();
 	    this.setOptions(options); //实例化videojs播放器
 
@@ -5263,7 +5401,7 @@
 	      if (_this.player_) {
 	        _this.player_.error(null);
 
-	        _this.player_.src(_this.player_.options_.sources);
+	        _this.src(_this.options_.sources);
 
 	        _this.player_.play();
 	      }
@@ -5287,7 +5425,7 @@
 
 	  YunliVjsPlayer.prototype.addLang = function () {
 	    // 添加语言
-	    this.videojs.addLanguage('zh-CN', lang);
+	    videojs.addLanguage('zh-CN', lang);
 	  };
 
 	  YunliVjsPlayer.prototype.setOptions = function () {
@@ -5326,39 +5464,44 @@
 	      options.playbackRates = ['0.25', '0.5', '1', '2', '4', '8', '16'];
 	    }
 
-	    options = this.videojs.mergeOptions(options, opt);
+	    options = videojs.mergeOptions(options, opt);
 	    this.options_ = options;
 	    return options;
 	  };
 
 	  YunliVjsPlayer.prototype.initPlayer = function () {
-	    var _this2 = this;
-
 	    var this_ = this;
-	    this.player_ = this.videojs(this.el_, this.options_, function () {
+	    this.player_ = videojs(this.el_, this.options_, function () {
 	      this_.replaceEvents();
 	      this_.replaceSpinner();
 
-	      if (_this2.options_.yunliMode === 'history' && _this2.options_.duration) {
+	      if (this_.options_.yunliMode === 'history' && this_.options_.duration) {
 	        this_.replaceControlBarEvent();
 	      } // player reader callback
 
 
-	      if (_this2.readyCallback_ && typeof _this2.readyCallback_ === 'function') {
-	        _this2.readyCallback_();
+	      if (this_.readyCallback_ && typeof this_.readyCallback_ === 'function') {
+	        this_.readyCallback_();
+	      }
+
+	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.options_.keepAlive) {
+	        this_._keepAlive();
 	      }
 	    });
 	    this.player_.on('error', function (err) {
 	      var _context;
 
-	      if (this_.errorTimer) {
-	        clearInterval(this_.errorTimer);
-	      }
-
 	      var error = this_.player_.error();
 	      console.log('on error', error);
+	      setTimeout$1$1(function () {
+	        this_.player_.el_.classList.remove('vjs-loading-data');
+	      }, 100);
 
-	      if (error && indexOf$2$1(_context = ['timeout', 'offline', 'notfound', 'shutdown']).call(_context, error.message) > -1) {
+	      if (error && indexOf$2$1(_context = ['timeout', 'offline', 'notfound', 'shutdown', 'neterror']).call(_context, error.message) > -1) {
+	        if (this_.onError && typeof this_.onError === 'function') {
+	          this_.onError.call(this_, error);
+	        }
+
 	        return;
 	      }
 
@@ -5377,40 +5520,6 @@
 	  };
 	}
 
-	var slice$4 = slice$3([]);
-
-	var MSIE = /MSIE .\./.test(engineUserAgent$1); // <- dirty ie9- check
-
-	var wrap$1 = function wrap(scheduler) {
-	  return function (handler, timeout
-	  /* , ...arguments */
-	  ) {
-	    var boundArgs = arguments.length > 2;
-	    var args = boundArgs ? slice$4.call(arguments, 2) : undefined;
-	    return scheduler(boundArgs ? function () {
-	      // eslint-disable-next-line no-new-func
-	      (typeof handler == 'function' ? handler : Function(handler)).apply(this, args);
-	    } : handler, timeout);
-	  };
-	}; // ie9- setTimeout & setInterval additional parameters fix
-	// https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers
-
-
-	_export$1({
-	  global: true,
-	  bind: true,
-	  forced: MSIE
-	}, {
-	  // `setTimeout` method
-	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-settimeout
-	  setTimeout: wrap$1(global_1$1.setTimeout),
-	  // `setInterval` method
-	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-setinterval
-	  setInterval: wrap$1(global_1$1.setInterval)
-	});
-
-	var setTimeout$1 = path$1.setTimeout;
-	var setTimeout$1$1 = setTimeout$1;
 	var IS_CONCAT_SPREADABLE$1 = wellKnownSymbol$1('isConcatSpreadable');
 	var MAX_SAFE_INTEGER$1$1 = 0x1FFFFFFFFFFFFF;
 	var MAXIMUM_ALLOWED_INDEX_EXCEEDED$1 = 'Maximum allowed index exceeded'; // We can't use this feature detection in V8 since it causes
@@ -5430,14 +5539,14 @@
 	  return spreadable !== undefined ? !!spreadable : isArray$4(O);
 	};
 
-	var FORCED$6 = !IS_CONCAT_SPREADABLE_SUPPORT$1 || !SPECIES_SUPPORT$1; // `Array.prototype.concat` method
+	var FORCED$7 = !IS_CONCAT_SPREADABLE_SUPPORT$1 || !SPECIES_SUPPORT$1; // `Array.prototype.concat` method
 	// https://tc39.github.io/ecma262/#sec-array.prototype.concat
 	// with adding support of @@isConcatSpreadable and @@species
 
 	_export$1({
 	  target: 'Array',
 	  proto: true,
-	  forced: FORCED$6
+	  forced: FORCED$7
 	}, {
 	  concat: function concat(arg) {
 	    // eslint-disable-line no-unused-vars
@@ -5515,12 +5624,12 @@
 	var objectGetOwnPropertySymbols$1 = {
 	  f: f$3$1
 	};
-	var nativeAssign$1 = assign$2;
+	var nativeAssign$1 = assign$4;
 	var defineProperty$1$1 = defineProperty$1; // `Object.assign` method
 	// https://tc39.github.io/ecma262/#sec-object.assign
 
 	var objectAssign$1 = !nativeAssign$1 || fails$1(function () {
-	  var _context6;
+	  var _context8;
 
 	  // should have correct order of operations (Edge bug)
 	  if (descriptors$1 && nativeAssign$1({
@@ -5545,7 +5654,7 @@
 	  var alphabet = 'abcdefghijklmnopqrst';
 	  A[symbol] = 7;
 
-	  forEach$2(_context6 = alphabet.split('')).call(_context6, function (chr) {
+	  forEach$2(_context8 = alphabet.split('')).call(_context8, function (chr) {
 	    B[chr] = chr;
 	  });
 
@@ -5559,10 +5668,10 @@
 	  var propertyIsEnumerable = objectPropertyIsEnumerable$1.f;
 
 	  while (argumentsLength > index) {
-	    var _context7;
+	    var _context9;
 
 	    var S = indexedObject$1(arguments[index++]);
-	    var keys = getOwnPropertySymbols ? concat$2(_context7 = objectKeys$1(S)).call(_context7, getOwnPropertySymbols(S)) : objectKeys$1(S);
+	    var keys = getOwnPropertySymbols ? concat$2(_context9 = objectKeys$1(S)).call(_context9, getOwnPropertySymbols(S)) : objectKeys$1(S);
 	    var length = keys.length;
 	    var j = 0;
 	    var key;
@@ -5580,13 +5689,13 @@
 	_export$1({
 	  target: 'Object',
 	  stat: true,
-	  forced: assign$2 !== objectAssign$1
+	  forced: assign$4 !== objectAssign$1
 	}, {
 	  assign: objectAssign$1
 	});
 
-	var assign$3 = path$1.Object.assign;
-	var assign$1$1 = assign$3;
+	var assign$5 = path$1.Object.assign;
+	var assign$1$1 = assign$5;
 	var assign$2$1 = assign$1$1;
 	/**
 	 * Returns whether an object is `Promise`-like (i.e. has a `then` method).
@@ -5617,28 +5726,105 @@
 	    value.then(null, function (e) {});
 	  }
 	}
+	/**
+	 * @file format-time.js
+	 * @module format-time
+	 */
+
+	/**
+	 * Format seconds as a time string, H:MM:SS or M:SS. Supplying a guide (in
+	 * seconds) will force a number of leading zeros to cover the length of the
+	 * guide.
+	 *
+	 * @private
+	 * @param  {number} seconds
+	 *         Number of seconds to be turned into a string
+	 *
+	 * @param  {number} guide
+	 *         Number (in seconds) to model the string after
+	 *
+	 * @return {string}
+	 *         Time formatted as H:MM:SS or M:SS
+	 */
+
+
+	var defaultImplementation = function defaultImplementation(seconds, guide) {
+	  seconds = seconds < 0 ? 0 : seconds;
+	  var s = Math.floor(seconds % 60);
+	  var m = Math.floor(seconds / 60 % 60);
+	  var h = Math.floor(seconds / 3600);
+	  var gm = Math.floor(guide / 60 % 60);
+	  var gh = Math.floor(guide / 3600); // handle invalid times
+
+	  if (isNaN(seconds) || seconds === Infinity) {
+	    // '-' is false for all relational operators (e.g. <, >=) so this setting
+	    // will add the minimum number of fields specified by the guide
+	    h = m = s = '-';
+	  } // Check if we need to show hours
+
+
+	  h = h > 0 || gh > 0 ? h + ':' : ''; // If hours are showing, we may need to add a leading zero.
+	  // Always show at least one digit of minutes.
+
+	  m = ((h || gm >= 10) && m < 10 ? '0' + m : m) + ':'; // Check if leading zero is need for seconds
+
+	  s = s < 10 ? '0' + s : s;
+	  return h + m + s;
+	}; // Internal pointer to the current implementation.
+
+
+	var implementation = defaultImplementation;
+	/**
+	 * Delegates to either the default time formatting function or a custom
+	 * function supplied via `setFormatTime`.
+	 *
+	 * Formats seconds as a time string (H:MM:SS or M:SS). Supplying a
+	 * guide (in seconds) will force a number of leading zeros to cover the
+	 * length of the guide.
+	 *
+	 * @static
+	 * @example  formatTime(125, 600) === "02:05"
+	 * @param    {number} seconds
+	 *           Number of seconds to be turned into a string
+	 *
+	 * @param    {number} guide
+	 *           Number (in seconds) to model the string after
+	 *
+	 * @return   {string}
+	 *           Time formatted as H:MM:SS or M:SS
+	 */
+
+	function formatTime(seconds) {
+	  var guide = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : seconds;
+	  return implementation(seconds, guide);
+	}
 
 	function eventsMixin(YunliVjsPlayer) {
 	  YunliVjsPlayer.prototype.errorHandler = function (type) {
-	    this.retryTime = 0;
+	    console.log('errorhandler', this.player_.id_, this.waitingTimer, this);
 	    var player = this.player_;
-	    clearInterval(this.waitingTimer);
-	    clearInterval(this.errorTimer);
+	    window.clearTimeout(this.waitingTimer);
+
+	    if (this.options_.autoRetry) {
+	      this.retryTime = 0;
+
+	      this._handleWaiting.call(this);
+	    }
+
+	    silencePromise(player.pause());
 	    var typeTips = {
 	      timeout: '连接超时',
 	      offline: '无网络',
 	      shutdown: '视频中断',
-	      notfound: '视频未找到'
+	      notfound: '视频未找到',
+	      neterror: '网络错误'
 	    };
 
 	    if (this.options_.errorTexts) {
 	      typeTips = assign$2$1({}, typeTips, this.options_.errorTexts);
 	    }
 
-	    console.log('err', type);
 	    var vjsModalContent = this.player_.el_.querySelector('.vjs-modal-dialog-content');
-	    console.log('err', vjsModalContent);
-	    silencePromise(player.pause());
 	    player.error(type);
 
 	    if (vjsModalContent) {
@@ -5650,7 +5836,7 @@
 
 
 	  YunliVjsPlayer.prototype.replaceSpinner = function () {
-	    var el = document.querySelector('.vjs-loading-spinner');
+	    var el = (this.player_.el_ || document).querySelector('.vjs-loading-spinner');
 	    el.innerHTML = '';
 
 	    for (var i = 0; i < 4; i++) {
@@ -5660,21 +5846,182 @@
 	    }
 	  };
 
-	  YunliVjsPlayer.prototype.replaceEvents = function () {
+	  YunliVjsPlayer.prototype._handleWaiting = function () {
 	    var _this = this;
+
+	    if (this.options_.eventMode === 'monitor') {
+	      return;
+	    }
+
+	    console.log('retry', this.retryTime, this.player_.id_, this.waitingTimer, this);
+
+	    if (this.waitingTimer) {
+	      window.clearTimeout(this.waitingTimer);
+	    }
+
+	    if (this.retryTime < this.maxRetryTime) {
+	      //silencePromise(this.player_.play())
+	      this.waitingTimer = setTimeout$1$1(function () {
+	        if (!_this.player_.paused() && _this.isPlaying) {
+	          return;
+	        }
+
+	        console.log('retry in timeout', _this.player_.id_, _this.waitingTimer); //let sources = this.player_.currentSources() 
+	        //sources = sources.length === 0 ? this.player_.options_.sources : sources
+
+	        if (_this.player_.techName_ === 'Flash') {
+	          _this.player_.reset();
+	        }
+
+	        if (_this.player_.techName_ !== 'Flash') {
+	          _this.src(_this.options_.sources);
+	        }
+
+	        if (_this.player_.techName_ === 'Flash') {
+	          _this.player_.play();
+	        }
+	        /*
+	        try{
+	          if (this.options_.sources[0].src !== this.player_.currentSources()[0].src) {
+	             console.log('retry in timeout',this.options_.sources, this.player_.currentSources())
+	             this.src(this.options_.sources)
+	          } else {
+	           this.player_.play()
+	          }
+	        } catch(err){
+	         console.log('err', err)
+	        }
+	        */
+	        //this.player_.play()
+
+
+	        _this._handleWaiting.call(_this);
+
+	        _this.retryTime += 1;
+	      }, this.waitingInterval);
+	    } else {
+	      //超时
+	      this.errorHandler('timeout');
+	    }
+	  };
+
+	  YunliVjsPlayer.prototype.replaceEvents = function () {
+	    var _this3 = this;
 
 	    console.log('bindEvent');
 	    var _this$options_ = this.options_,
 	        duration = _this$options_.duration,
+	        eventMode = _this$options_.eventMode,
 	        yunliMode = _this$options_.yunliMode;
-	    var player_ = this.player_; //回放模式
+	    var player_ = this.player_;
+	    var this_ = this;
+
+	    if (eventMode === 'monitor') {
+	      return;
+	    } //回放模式
+
 
 	    if (yunliMode === 'history' && duration) {
-	      //设置进度条
+	      //当前播放时间
+	      var _currentTime = function _currentTime(seconds) {
+	        //console.log('currentTIme', seconds, this)
+	        if (typeof seconds !== 'undefined') {
+	          console.log('currentTIme ii', seconds, this);
+
+	          if (seconds < 0) {
+	            seconds = 0;
+	          }
+
+	          if (!this.isReady_ || this.changingSrc_ || !this.tech_ || !this.tech_.isReady_) {
+	            this.cache_.initTime = seconds;
+	            this.off('canplay', this.applyInitTime_);
+	            this.one('canplay', this.applyInitTime_);
+	            return;
+	          }
+
+	          this.techCall_('setCurrentTime', seconds);
+	          this.cache_.initTime = seconds;
+	          this.cache_.currentTime = seconds;
+	          this_.ylJumpTime = seconds;
+	          return;
+	        } // cache last currentTime and return. default to 0 seconds
+	        //
+	        // Caching the currentTime is meant to prevent a massive amount of reads on the tech's
+	        // currentTime when scrubbing, but may not provide much performance benefit afterall.
+	        // Should be tested. Also something has to read the actual current time or the cache will
+	        // never get updated.
+
+
+	        this.cache_.currentTime = this.techGet_('currentTime') || 0;
+	        return this.cache_.currentTime;
+	      }; //设置进度条
+
+
 	      player_.duration = function () {
 	        return duration;
-	      }; //播放倍率
+	      };
 
+	      player_.currentTime = _currentTime;
+
+	      player_.tech_.setCurrentTime = function (time) {
+	        console.log('tech set currentTime', time, this); //this.lastSeekTarget_ = time
+
+	        if (this.el_.vjs_setProperty) {
+	          this.el_.vjs_setProperty('currentTime', time);
+	        }
+	      };
+
+	      player_.controlBar.currentTimeDisplay.updateTextNode_ = function () {
+	        var _this2 = this;
+
+	        var time = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 0;
+
+	        if (this_.isJumping) {
+	          time = this_.ylJumpTime || 0;
+	        } else {
+	          time = time + (this_.ylJumpTime || 0);
+	        }
+
+	        time = formatTime(time);
+
+	        if (this.formattedTime_ === time) {
+	          return;
+	        }
+
+	        this.formattedTime_ = time;
+	        this.requestAnimationFrame(function () {
+	          if (!_this2.contentEl_) {
+	            return;
+	          }
+
+	          var oldNode = _this2.textNode_;
+	          _this2.textNode_ = document.createTextNode(_this2.formattedTime_);
+
+	          if (!_this2.textNode_) {
+	            return;
+	          }
+
+	          if (oldNode) {
+	            _this2.contentEl_.replaceChild(_this2.textNode_, oldNode);
+	          } else {
+	            _this2.contentEl_.appendChild(_this2.textNode_);
+	          }
+	        });
+	      };
+
+	      player_.on('play', function () {
+	        this_.isJumping = false; //clearTimeout(this_.waitingTimer)
+
+	        console.log('play', player_.id_, this_.options_.sources);
+
+	        if (this_.waitingTimer) {
+	          window.clearTimeout(this_.waitingTimer);
+	        }
+
+	        setTimeout$1$1(function () {
+	          player_.el_.classList.remove('vjs-loading-data');
+	        }, 200);
+	      }); //播放倍率
 
 	      player_.on('ratechange', function (e) {
 	        if (e) {
@@ -5682,11 +6029,65 @@
 	          e.stopPropagation();
 	        }
 
-	        console.log('ratechange', e, _this.player_.playbackRate()); //
+	        console.log('ratechange', e, _this3.player_.playbackRate()); //
 
-	        _this._changePlayRate();
+	        _this3._changePlayRate();
 	      });
-	    } // 点击错误界面，重新尝试播放
+	      player_.on('timeupdate', function (e) {
+	        var currentTime = player_.currentTime();
+	        var duration = player_.duration() || 0;
+
+	        if (player_.options_.yunliMode === 'history') {
+	          if (this_.isJumping) {
+	            currentTime = this_.ylJumpTime || 0;
+	          } else {
+	            currentTime += this_.ylJumpTime || 0;
+	          }
+	        }
+
+	        if (currentTime > duration) {
+	          //时间超过时长，强制关闭
+	          player_.reset();
+	          this_.ylJumpTime = 0;
+	          this_.ylReset = true;
+
+	          if (this_.onEnd && typeof this_.onEnd === 'function') {
+	            this_.onEnd.call(this_);
+	          }
+
+	          if (player_.options_.loop) {
+	            var sources = player_.currentSources();
+
+	            if (sources.length === 0) {
+	              sources = this_.options_.sources;
+	            }
+
+	            this_.src(sources);
+	          } else {
+	            setTimeout$1$1(function () {
+	              player_.el_.classList.add('vjs-paused');
+	              player_.pause();
+	            }, 500);
+	          }
+	        } //console.log('timeupdate', player_.currentTime())
+
+	      });
+
+	      player_.bigPlayButton.el_.onclick = function () {
+	        //console.log('play onclick', this_.ylReset)
+	        if (this_.ylReset) {
+	          this_.ylReset = false;
+	          var func = this_.options_.beforeRetry || this_.beforeRetry;
+
+	          if (func) {
+	            func.call(this_, this_);
+	          } else {
+	            this_.src(this_.options_.sources);
+	          }
+	        }
+	      };
+	    } //player_.scrubbing(true)
+	    // 点击错误界面，重新尝试播放
 
 
 	    player_.errorDisplay.el_.onclick = function (e) {
@@ -5694,50 +6095,60 @@
 	        e.preventDefault();
 	      }
 
-	      player_.src(player_.options_.sources || player_.options_.src);
-	    }; //暂停事件
+	      _this3.retryTime = 0;
+	      this_.src(this_.options_.sources || player_.currentSources());
+	    };
 
-
-	    player_.on('pause', function (e) {//this.retryTime = 0
-	      //clearInterval(this.waitingTimer)
-	      //clearInterval(this.errorTimer)
-	    });
 	    player_.on('waiting', function (e) {
-	      // 离线
-	      if (!navigator.onLine) {
-	        _this.errorHandler('offline');
+	      console.log('waiting', player_.id_, this_.waitingTimer, this_);
+	      _this3.isPlaying = false; // 离线
 
+	      if (!navigator.onLine) {
+	        this_.errorHandler('offline');
 	        return;
 	      }
 
-	      var handlerWaiting = function handlerWaiting() {
-	        console.log('retry', _this.retryTime);
-	        _this.retryTime += 1;
+	      window.clearTimeout(this_.waitingTimer);
 
-	        if (_this.waitingTimer) {
-	          clearInterval(_this.waitingTimer);
-	        }
+	      this_._handleWaiting.call(this_);
 
-	        if (_this.retryTime < 3) {
-	          //this.player_.src(this.player_.options_.sources)
-	          silencePromise(player_.pause());
-	          silencePromise(player_.play());
-	          _this.waitingTimer = setTimeout$1$1(handlerWaiting, _this.waitingInterval);
-	        } else {
-	          //超时
-	          _this.errorHandler('timeout');
-	        }
-	      };
+	      if (!player_.el_.classList.contains('vjs-loading-data')) {
+	        player_.el_.classList.add('vjs-loading-data');
+	      }
+	    });
+	    player_.on('loadstart', function (e) {
+	      console.log('load start', player_.id_, this_.waitingTimer);
+	      window.clearTimeout(this_.waitingTimer);
 
-	      clearInterval(_this.waitingTimer);
-	      _this.waitingTimer = setTimeout$1$1(handlerWaiting, _this.waitingInterval);
-	      console.log('waiting', _this.waitingInterval);
+	      if (this_.player_.techName_ === 'Flash') {
+	        this_._handleWaiting.call(this_);
+	      }
+
+	      if (!player_.el_.classList.contains('vjs-loading-data')) {
+	        player_.el_.classList.add('vjs-loading-data');
+	      }
+	    });
+	    player_.on('loadeddata', function (e) {
+	      console.log('loaded data', player_.id_, this_.waitingTimer);
+	      window.clearTimeout(this_.waitingTimer);
+	      setTimeout$1$1(function () {
+	        player_.el_.classList.remove('vjs-loading-data');
+	      }, 20);
 	    }); //数据加载成功，清除定时器
 
-	    player_.on('loadeddata', function (e) {
-	      console.log('loaded data');
-	      _this.retryTime = 0;
-	      clearInterval(_this.waitingTimer);
+	    player_.on('playing', function (e) {
+	      console.log('playing', player_.id_, this_.options_.sources);
+	      _this3.isPlaying = true;
+	      this_.retryTime = 0;
+	      window.clearTimeout(this_.waitingTimer);
+	      setTimeout$1$1(function () {
+	        player_.el_.classList.remove('vjs-loading-data');
+	      }, 20);
+	    });
+	    player_.on('ended', function () {
+	      if (this_.onEnd && typeof this_.onEnd === 'function') {
+	        this_.onEnd.call(this_);
+	      }
 	    });
 	  };
 	}
@@ -5924,14 +6335,14 @@
 	  trim: createMethod$2$1(3)
 	};
 
-	var trim$4 = trim$3(stringTrim$1);
+	var trim$5 = trim$4(stringTrim$1);
 
 	var $parseFloat$1 = global_1$1.parseFloat;
 	var FORCED$2$1 = 1 / $parseFloat$1(whitespaces$1 + '-0') !== -Infinity; // `parseFloat` method
 	// https://tc39.github.io/ecma262/#sec-parsefloat-string
 
 	var numberParseFloat$1 = FORCED$2$1 ? function parseFloat(string) {
-	  var trimmedString = trim$4(String(string));
+	  var trimmedString = trim$5(String(string));
 	  var result = $parseFloat$1(trimmedString);
 	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
 	} : $parseFloat$1; // `parseFloat` method
@@ -5996,7 +6407,7 @@
 	  try {
 	    return nativeGetOwnPropertyNames$3(it);
 	  } catch (error) {
-	    return slice$3(windowNames$1).call(windowNames$1);
+	    return slice$4(windowNames$1).call(windowNames$1);
 	  }
 	}; // fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
 
@@ -6130,9 +6541,9 @@
 	var IteratorPrototype$3, PrototypeOfArrayIteratorPrototype$1, arrayIterator$1;
 
 	if (keys$6([])) {
-	  var _context8;
+	  var _context10;
 
-	  arrayIterator$1 = keys$6(_context8 = []).call(_context8); // Safari 8 has buggy iterators w/o `next`
+	  arrayIterator$1 = keys$6(_context10 = []).call(_context10); // Safari 8 has buggy iterators w/o `next`
 
 	  if (!('next' in arrayIterator$1)) BUGGY_SAFARI_ITERATORS$2 = true;else {
 	    PrototypeOfArrayIteratorPrototype$1 = objectGetPrototypeOf$1(objectGetPrototypeOf$1(arrayIterator$1));
@@ -6552,6 +6963,21 @@
 
 	var forEach$3 = forEach$2(entryVirtual$1('Array'));
 
+	var forEach$1$1 = forEach$3;
+	var ArrayPrototype$4$1 = Array.prototype;
+	var DOMIterables$3 = {
+	  DOMTokenList: true,
+	  NodeList: true
+	};
+
+	var forEach_1$1 = function forEach_1(it) {
+	  var own = forEach$2(it);
+
+	  return it === ArrayPrototype$4$1 || it instanceof Array && own === forEach$2(ArrayPrototype$4$1) // eslint-disable-next-line no-prototype-builtins
+	  || DOMIterables$3.hasOwnProperty(classof$1(it)) ? forEach$1$1 : own;
+	};
+
+	var forEach$2$1 = forEach_1$1;
 	var non$1 = "\u200B\x85\u180E"; // check that a method works with the correct list
 	// of whitespaces and has a correct name
 
@@ -6561,7 +6987,7 @@
 	  });
 	};
 
-	var $trim$1 = trim$3(stringTrim$1); // `String.prototype.trim` method
+	var $trim$1 = trim$4(stringTrim$1); // `String.prototype.trim` method
 	// https://tc39.github.io/ecma262/#sec-string.prototype.trim
 
 
@@ -6575,9 +7001,9 @@
 	  }
 	});
 
-	var trim$1$1 = trim$3(entryVirtual$1('String'));
+	var trim$1$1 = trim$4(entryVirtual$1('String'));
 
-	var slice$1$1 = slice$3(Array.prototype);
+	var slice$1$1 = slice$4(Array.prototype);
 
 	var domWalk = iterativelyWalk;
 
@@ -6597,9 +7023,9 @@
 	    }
 
 	    if (node.childNodes && node.childNodes.length) {
-	      var _context9;
+	      var _context11;
 
-	      nodes = concat$2(_context9 = slice$1$1.call(node.childNodes)).call(_context9, nodes);
+	      nodes = concat$2(_context11 = slice$1$1.call(node.childNodes)).call(_context11, nodes);
 	    }
 	  }
 	}
@@ -6688,7 +7114,7 @@
 	var addEventListener_1 = addEventListener;
 
 	function addEventListener(type, listener) {
-	  var _context10;
+	  var _context12;
 
 	  var elem = this;
 
@@ -6700,7 +7126,7 @@
 	    elem.listeners[type] = [];
 	  }
 
-	  if (indexOf$3(_context10 = elem.listeners[type]).call(_context10, listener) === -1) {
+	  if (indexOf$3(_context12 = elem.listeners[type]).call(_context12, listener) === -1) {
 	    elem.listeners[type].push(listener);
 	  }
 	}
@@ -6759,9 +7185,9 @@
 	    strings.push(">");
 
 	    if (elem.childNodes.length) {
-	      var _context11;
+	      var _context13;
 
-	      strings.push.apply(strings, map$2(_context11 = elem.childNodes).call(_context11, serializeNode));
+	      strings.push.apply(strings, map$2(_context13 = elem.childNodes).call(_context13, serializeNode));
 	    } else if (elem.textContent || elem.innerText) {
 	      strings.push(escapeText(elem.textContent || elem.innerText));
 	    } else if (elem.innerHTML) {
@@ -6785,12 +7211,12 @@
 	}
 
 	function stylify(styles) {
-	  var _context12;
+	  var _context14;
 
 	  if (typeof styles === 'string') return styles;
 	  var attr = "";
 
-	  forEach$2(_context12 = keys$3(styles)).call(_context12, function (key) {
+	  forEach$2(_context14 = keys$3(styles)).call(_context14, function (key) {
 	    var value = styles[key];
 	    key = key.replace(/[A-Z]/g, function (c) {
 	      return "-" + c.toLowerCase();
@@ -6920,14 +7346,14 @@
 	};
 
 	DOMElement.prototype.replaceChild = function _Element_replaceChild(elem, needle) {
-	  var _context13;
+	  var _context15;
 
 	  // TODO: Throw NotFoundError if needle.parentNode !== this
 	  if (elem.parentNode) {
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = indexOf$3(_context13 = this.childNodes).call(_context13, needle);
+	  var index = indexOf$3(_context15 = this.childNodes).call(_context15, needle);
 
 	  needle.parentNode = null;
 	  this.childNodes[index] = elem;
@@ -6936,19 +7362,19 @@
 	};
 
 	DOMElement.prototype.removeChild = function _Element_removeChild(elem) {
-	  var _context14, _context15;
+	  var _context16, _context17;
 
 	  // TODO: Throw NotFoundError if elem.parentNode !== this
-	  var index = indexOf$3(_context14 = this.childNodes).call(_context14, elem);
+	  var index = indexOf$3(_context16 = this.childNodes).call(_context16, elem);
 
-	  splice$2(_context15 = this.childNodes).call(_context15, index, 1);
+	  splice$2(_context17 = this.childNodes).call(_context17, index, 1);
 
 	  elem.parentNode = null;
 	  return elem;
 	};
 
 	DOMElement.prototype.insertBefore = function _Element_insertBefore(elem, needle) {
-	  var _context16;
+	  var _context18;
 
 	  // TODO: Throw NotFoundError if referenceElement is a dom node
 	  // and parentNode !== this
@@ -6956,12 +7382,12 @@
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context16 = this.childNodes).call(_context16, needle);
+	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context18 = this.childNodes).call(_context18, needle);
 
 	  if (index > -1) {
-	    var _context17;
+	    var _context19;
 
-	    splice$2(_context17 = this.childNodes).call(_context17, index, 0, elem);
+	    splice$2(_context19 = this.childNodes).call(_context19, index, 0, elem);
 	  } else {
 	    this.childNodes.push(elem);
 	  }
@@ -7103,9 +7529,9 @@
 	DocumentFragment.prototype.removeChild = domElement.prototype.removeChild;
 
 	DocumentFragment.prototype.toString = function _DocumentFragment_toString() {
-	  var _context18;
+	  var _context20;
 
-	  return map$2(_context18 = this.childNodes).call(_context18, function (node) {
+	  return map$2(_context20 = this.childNodes).call(_context20, function (node) {
 	    return String(node);
 	  }).join("");
 	};
@@ -7526,7 +7952,7 @@
 	    var first, second;
 	    if (position < 0 || position >= size) return CONVERT_TO_STRING ? '' : undefined;
 	    first = S.charCodeAt(position);
-	    return first < 0xD800 || first > 0xDBFF || position + 1 === size || (second = S.charCodeAt(position + 1)) < 0xDC00 || second > 0xDFFF ? CONVERT_TO_STRING ? S.charAt(position) : first : CONVERT_TO_STRING ? slice$3(S).call(S, position, position + 2) : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
+	    return first < 0xD800 || first > 0xDBFF || position + 1 === size || (second = S.charCodeAt(position + 1)) < 0xDC00 || second > 0xDFFF ? CONVERT_TO_STRING ? S.charAt(position) : first : CONVERT_TO_STRING ? slice$4(S).call(S, position, position + 2) : (first - 0xD800 << 10) + (second - 0xDC00) + 0x10000;
 	  };
 	};
 
@@ -7658,12 +8084,12 @@
 	};
 
 	var $defineProperties$1 = function defineProperties(O, Properties) {
-	  var _context19;
+	  var _context21;
 
 	  anObject$1(O);
 	  var properties = toIndexedObject$1(Properties);
 
-	  var keys = concat$2(_context19 = objectKeys$1(properties)).call(_context19, $getOwnPropertySymbols$1(properties));
+	  var keys = concat$2(_context21 = objectKeys$1(properties)).call(_context21, $getOwnPropertySymbols$1(properties));
 
 	  $forEach$1$1(keys, function (key) {
 	    if (!descriptors$1 || $propertyIsEnumerable$1.call(properties, key)) $defineProperty$1(O, key, properties[key]);
@@ -8131,11 +8557,106 @@
 
 	function yunliMixin(YunliVjsPlayer) {
 	  /**
+	   * 实时视频保活
+	   */
+	  YunliVjsPlayer.prototype._keepAlive = function () {
+	    var _this = this;
+
+	    if (this._keepAliveTimer) {
+	      window.clearTimeout(this._keepAliveTimer);
+	    }
+
+	    this._keepAliveTimer = setTimeout$1$1(function () {
+	      var sources = _this.options_.sources || _this.player_.sources;
+
+	      if (sources && sources.length > 0 && sources[0].sessionID) {
+	        var _context;
+
+	        var sessionID = sources[0].sessionID;
+	        var opt = {
+	          method: 'PUT',
+	          url: concat$2$1(_context = "".concat(_this.options_.yunliApiRoot, "/ylv/v1/realplay/")).call(_context, sessionID),
+	          withCredentials: true,
+	          json: true,
+	          headers: {
+	            Accept: 'application/json'
+	          },
+	          body: {
+	            sessionID: sessionID
+	          }
+	        };
+	        var this_ = _this;
+	        videojs.xhr(opt, function (error, resp) {
+	          console.log('keepalive', error, resp);
+	          /*
+	          if((error || resp.body.code !== 0) && sources[0].channelID){
+	            this_._retryPlay.call(this_, sources[0].channelID)
+	          }
+	          */
+
+	          this_._keepAlive();
+	        });
+	      }
+	    }, this._keepAliveInterval);
+	  };
+
+	  YunliVjsPlayer.prototype._retryPlay = function (channelID) {
+	    var _context2, _context3;
+
+	    if (this.isRetryingRequest) {
+	      return;
+	    }
+
+	    this.isRetryingRequest = true;
+	    var param = {
+	      channelID: channelID,
+	      outputType: this.options_.outputType
+	    };
+	    var playType = 'realplay';
+
+	    if (this.options_.yunliMode === 'history') {
+	      playType = 'history';
+	      param.beginTime = this.options_.beginTime;
+	      param.endTime = this.options_.endTime;
+	    }
+
+	    var opt = {
+	      method: 'POST',
+	      url: concat$2$1(_context2 = concat$2$1(_context3 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context3, playType, "/")).call(_context2, channelID),
+	      withCredentials: true,
+	      json: true,
+	      headers: {
+	        Accept: 'application/json'
+	      },
+	      body: param
+	    };
+	    var this_ = this;
+	    videojs.xhr(opt, function (error, resp) {
+	      console.log('keepalive retry', error, resp);
+	      this_.isRetryingRequest = false;
+	      var types = {
+	        hls: 'application/x-mpegURL',
+	        mp4: 'video/mp4',
+	        flv: 'video/x-flv',
+	        rtmp: 'rtmp/flv'
+	      };
+	      var source = {
+	        src: resp.body.result.outputUrl,
+	        type: types[this_.options_.outputType] || '',
+	        sessionID: resp.body.result.sessionID,
+	        channelID: channelID
+	      };
+	      this_.options_.sources = [source];
+	    });
+	  };
+	  /**
 	   * 切换播放倍率,走后台播放接口控制视频播放
 	   * 只有yunliMode='history’且duration>0的时候有效
 	   */
+
+
 	  YunliVjsPlayer.prototype._changePlayRate = function () {
-	    var _context;
+	    var _context4;
 
 	    var rate = this.player_.playbackRate() || 1; // 如果options传入了changePlayRate函数，替换现有函数
 
@@ -8150,7 +8671,7 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2$1(_context = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context, this.player_.options_.sources[0].sessionId || ''),
+	      url: concat$2$1(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
 	      withCredentials: true,
 	      json: true,
 	      headers: {
@@ -8158,7 +8679,7 @@
 	      },
 	      body: params
 	    };
-	    this.videojs.xhr(opt, function (resp) {
+	    videojs.xhr(opt, function (resp) {
 	      console.log('resp', resp);
 	    });
 	  };
@@ -8168,14 +8689,13 @@
 	   */
 
 
-	  YunliVjsPlayer.prototype.jumpVideoTime = function (time) {
-	    var _context2;
+	  YunliVjsPlayer.prototype._jumpVideoTime = function (time) {
+	    var _context5; //this.player_.pause()
+	    // 如果options传入了jumpVideoTime函数，替换现有函数
 
-	    console.log('jum in sdk', time); // 如果options传入了jumpVideoTime函数，替换现有函数
 
 	    if (this.options_.jumpVideoTime) {
 	      this.options_.jumpVideoTime.call(this, time, this.player_);
-	      this.player_.currentTime(time);
 	      return;
 	    }
 
@@ -8185,19 +8705,34 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2$1(_context2 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context2, this.player_.options_.sources[0].sessionId || ''),
+	      url: concat$2$1(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
+	      withCredentials: true,
 	      headers: {
 	        Accept: 'application/json'
 	      },
 	      body: stringify$2$1(params)
 	    };
 	    console.log('jum in sdk', params);
-	    var this_ = this;
-	    this.videojs.xhr(opt, function (resp) {
-	      console.log('resp', resp);
-	      this_.player_.currentTime(time);
+	    var this_ = this; //this_.player_.currentTime(time)
+
+	    videojs.xhr(opt, function (err, resp) {
+	      console.log('resp', err, resp, this_);
+	      var data = JSON.parse(resp.body);
+
+	      if (data.code === 0) {
+	        this_.src(this_.options_.sources);
+	        this_.player_.one('play', function () {//this_.player_.currentTime(time)
+	          //this_.updateBarAfterJump() 
+	        });
+	      }
 	    });
 	  };
+	  /**
+	   * 调用停止视频播放接口
+	   */
+
+
+	  YunliVjsPlayer.prototype.delHistoryVideo = function () {};
 	  /**
 	   * 更改进度条的默认事件，包括拖动和点击
 	   * 只有yunliMode='history’且duration>0的时候有效
@@ -8210,15 +8745,46 @@
 
 	    var seekBar = progressControl.getChild('seekBar'); //已播放进度条
 
-	    var playProgressBar = progressControl.seekBar.getChild('playProgressBar');
-	    console.log('progressControl ', progressControl);
-	    var this_ = this; //progressControl.disable()
+	    var playProgressBar_ = progressControl.seekBar.getChild('playProgressBar');
+	    console.log('progressControl ', progressControl, this);
+	    var this_ = this; //历史视频处理跳播后时间展示问题
+
+	    playProgressBar_.update = function (seekBarRect, seekBarPoint) {
+	      var timeTooltip = this.getChild('timeTooltip');
+
+	      if (!timeTooltip) {
+	        return;
+	      }
+
+	      var time = this.player_.scrubbing() ? this.player_.getCache().currentTime : this.player_.currentTime();
+
+	      if (this_.isJumping) {
+	        time = this_.ylJumpTime || 0;
+	      } else {
+	        time = time + (this_.ylJumpTime || 0);
+	      }
+
+	      timeTooltip.updateTime(seekBarRect, seekBarPoint, time);
+	    };
+
+	    seekBar.getCurrentTime_ = function () {
+	      var time = this.player_.scrubbing() ? this.player_.getCache().currentTime : this.player_.currentTime();
+
+	      if (this_.isJumping) {
+	        time = this_.ylJumpTime || 0;
+	      } else {
+	        time = time + (this_.ylJumpTime || 0);
+	      }
+
+	      return time;
+	    };
 
 	    seekBar.handleMouseMove = function (event) {
 	      if (!isSingleLeftClick(event)) {
 	        return;
 	      }
 
+	      this_.isJumping = true;
 	      console.log('handleMouseMove', event);
 	      var newTime;
 	      var distance = this.calculateDistance(event);
@@ -8230,6 +8796,11 @@
 	        if (newTime === this.player_.duration()) {
 	          newTime = newTime - 0.1;
 	        }
+
+	        this_.ylJumpTime = Math.floor(newTime);
+	        var duration = this.player_.duration();
+	        var percent = (newTime / duration * 100).toFixed(2);
+	        playProgressBar_.el_.style.width = "".concat(percent, "%");
 	      } else {
 	        if (distance >= 0.99) {
 	          liveTracker.seekToLiveEdge();
@@ -8253,51 +8824,32 @@
 	        // not a valid currentTime.
 
 
+	        console.log('newtime', newTime);
+
 	        if (newTime === Infinity) {
 	          return;
 	        }
-	      }
 
-	      this_.newTime = newTime;
-	      var duration = this.player_.duration();
-	      console.log('newTime', newTime, this.player_.options_.duration);
-	      var percent = (newTime / duration * 100).toFixed(2);
-	      playProgressBar.el_.style.width = "".concat(percent, "%");
+	        this_.ylJumpTime = Math.floor(newTime);
+
+	        var _duration = this.player_.duration();
+
+	        var _percent = (newTime / _duration * 100).toFixed(2);
+
+	        playProgressBar_.el_.style.width = "".concat(_percent, "%");
+	      }
 	    }; //鼠标点击事件
 
 
-	    seekBar.handleMouseUp = function (event) {
-	      console.log('handleMouseUp', this_.newTime, event.target.classList.contains('vjs-progress-control'), event.target);
-	      /*
-	      if(!event.target.classList.contains('vjs-progress-control')){
-	        return
-	      }
-	      */
-	      //super.handleMouseUp(event);
-	      // Stop event propagation to prevent double fire in progress-control.js
+	    seekBar.on('click', function (event) {
+	      console.log('click', this_.ylJumpTime);
 
 	      if (event) {
 	        event.stopPropagation();
 	      }
 
-	      this.player_.scrubbing(false);
-	      this_.jumpVideoTime(this_.newTime);
-	      /**
-	         * Trigger timeupdate because we're done seeking and the time has changed.
-	         * This is particularly useful for if the player is paused to time the time displays.
-	         *
-	         * @event Tech#timeupdate
-	         * @type {EventTarget~Event}
-	        this.player_.trigger({ type: 'timeupdate', target: this, manuallyTriggered: true });
-	        if (this.videoWasPlaying) {
-	          silencePromise(this.player_.play());
-	        } else {
-	          // We're done seeking and the time has changed.
-	          // If the player is paused, make sure we display the correct time on the seek bar.
-	          this.update_();
-	        }
-	         */
-	    };
+	      this_.jumpVideoTime(this_.ylJumpTime);
+	    });
 	  };
 	}
 	/**
@@ -8318,8 +8870,8 @@
 	    var snapOptions = this.options_.snap || {
 	      autoSave: true
 	    };
-	    var Button = this.videojs.getComponent('Button');
-	    var snapButton = this.videojs.extend(Button, {
+	    var Button = videojs.getComponent('Button');
+	    var snapButton = videojs.extend(Button, {
 	      constructor: function constructor() {
 	        Button.apply(this, arguments);
 	        this.controlText('snap');
@@ -8338,7 +8890,7 @@
 	        return 'vjs-yunli-snap vjs-control vjs-button';
 	      }
 	    });
-	    this.videojs.registerComponent('snapButton', snapButton);
+	    videojs.registerComponent('snapButton', snapButton);
 	  };
 
 	  YunliVjsPlayer.prototype.getSnapShot = function () {
@@ -8399,7 +8951,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.3";
+	var version$1$1 = "0.0.15";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -8416,7 +8968,7 @@
 	};
 	var dependencies = {
 	  "flv.js": "^1.5.0",
-	  "video.js": "^7.7.5",
+	  "video.js": "^7.8.2",
 	  "videojs-flash": "^2.2.1",
 	  "videojs-flvjs": "^0.2.0",
 	  "videojs-swf": "^5.4.2"
@@ -8439,11 +8991,56 @@
 	  devDependencies: devDependencies
 	};
 
+	function contains(str, containStr) {
+	  var reg = new RegExp("".concat(containStr));
+	  return reg.test(str);
+	}
+
+	function getSourceType(url) {
+	  var types = {
+	    m3u8: 'application/x-mpegURL',
+	    mp4: 'video/mp4',
+	    flv: 'video/x-flv',
+	    rtmp: 'rtmp/flv'
+	  };
+	  var type = '';
+
+	  if (contains(url, '.m3u8')) {
+	    type = types['m3u8'];
+	  }
+
+	  if (contains(url, '.mp4')) {
+	    type = types['mp4'];
+	  }
+
+	  if (contains(url, '.flv')) {
+	    type = types['flv'];
+	  }
+
+	  if (contains(url, 'rtmp')) {
+	    type = types['rtmp'];
+	  }
+
+	  return type;
+	}
+
 	function lifecircleMixin(YunliVjsPlayer) {
 	  /**
 	   * 销毁videojs实例
 	   */
 	  YunliVjsPlayer.prototype.dispose = function () {
+	    console.log('dispose', this.waitingTimer, this._keepAliveTimer);
+
+	    if (this.waitingTimer) {
+	      window.clearTimeout(this.waitingTimer);
+	    }
+
+	    if (this._keepAliveTimer) {
+	      window.clearTimeout(this._keepAliveTimer);
+	    }
+
+	    console.log('dispose after', this.waitingTimer, this._keepAliveTimer);
+
 	    if (this.player_) {
 	      this.player_.dispose();
 	    }
@@ -8483,10 +9080,47 @@
 	   */
 
 
-	  YunliVjsPlayer.prototype.src = function (resouces) {
+	  YunliVjsPlayer.prototype.src = function (sources) {
+	    sources = this._parseSource(sources);
+	    this.options_.sources = sources;
+
 	    if (this.player_) {
-	      this.player_.src(resouces);
+	      this.player_.src(sources);
 	    }
+	  };
+	  /**
+	   * 处理源的类型，
+	   * 统一转为[{ src: '', type: '' }]格式
+	   */
+
+
+	  YunliVjsPlayer.prototype._parseSource = function (sources) {
+	    //字符时默认为src，转成对象数组
+	    if (typeof sources === 'string') {
+	      sources = [{
+	        src: sources,
+	        type: getSourceType(sources)
+	      }];
+	    } //不是数组转为数组
+
+
+	    if (!isArray$3$1(sources)) {
+	      sources = [sources];
+	    } //数组中的项为字符串时，转为对象
+	    //缺少type，补充type
+
+
+	    forEach$2$1(sources).call(sources, function (source, i) {
+	      if (typeof source === 'string') {
+	        sources[i] = {
+	          src: source,
+	          type: getSourceType(source)
+	        };
+	      } else if (source.src && !source.type) {
+	        source.type = getSourceType(source.src);
+	      }
+	    });
+	    return sources;
 	  };
 	  /**
 	   * 改变播放倍率
@@ -8494,13 +9128,29 @@
 
 
 	  YunliVjsPlayer.prototype.changePlayRate = function (rate) {
-	    if (this.player_) ;
+	    console.log('rate in', rate);
+
+	    if (this.player_) {
+	      this.player_.playbackRate(rate);
+	      this.player_.trigger('ratechange', rate);
+	    }
 	  };
 
-	  YunliVjsPlayer.prototype.ju;
+	  YunliVjsPlayer.prototype.jumpVideoTime = function (time) {
+	    console.log('tt', this);
+
+	    if (this.player_) {
+	      this._jumpVideoTime(time);
+	    }
+	  };
+
+	  YunliVjsPlayer.prototype.onError = function (error) {};
+
+	  YunliVjsPlayer.prototype.onEnd = function () {};
 	  /**
 	   * 获取videojs的实例对象
 	   */
+
 
 	  YunliVjsPlayer.prototype.getPlayer = function () {
 	    return this.player_;
@@ -8536,7 +9186,7 @@
 	  var reg = new RegExp("^".concat(startStr));
 	  return reg.test(str);
 	}
-	function getSourceType(url) {
+	function getSourceType$1(url) {
 	  var types = {
 	    m3u8: 'application/x-mpegURL',
 	    mp4: 'video/mp4',
@@ -8568,25 +9218,37 @@
 
 	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context9; forEach$2(_context9 = ownKeys$1(Object(source), true)).call(_context9, function (key) { defineProperty$8(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context10; forEach$2(_context10 = ownKeys$1(Object(source))).call(_context10, function (key) { defineProperty$1(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
 
-	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function () { var Super = getPrototypeOf$3(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = getPrototypeOf$3(this).constructor; result = construct$3(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return possibleConstructorReturn(this, result); }; }
+	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = getPrototypeOf$3(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = getPrototypeOf$3(this).constructor; result = construct$3(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return possibleConstructorReturn(this, result); }; }
 
 	function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !construct$3) return false; if (construct$3.sham) return false; if (typeof Proxy === "function") return true; try { Date.prototype.toString.call(construct$3(Date, [], function () {})); return true; } catch (e) { return false; } }
 
-	var YunliReactPlayer = /*#__PURE__*/function (_React$Component) {
-	  inherits(YunliReactPlayer, _React$Component);
+	var YunliVjsPlayerApi = /*#__PURE__*/function (_React$Component) {
+	  inherits(YunliVjsPlayerApi, _React$Component);
 
-	  var _super = _createSuper(YunliReactPlayer);
+	  var _super = _createSuper(YunliVjsPlayerApi);
 
-	  function YunliReactPlayer(props) {
+	  function YunliVjsPlayerApi(props) {
+	    var _context, _context2;
+
 	    var _this2;
 
-	    classCallCheck(this, YunliReactPlayer);
+	    classCallCheck(this, YunliVjsPlayerApi);
 
 	    _this2 = _super.call(this, props);
 
 	    defineProperty$8(assertThisInitialized(_this2), "player", void 0);
 
 	    defineProperty$8(assertThisInitialized(_this2), "videoNode", void 0);
+
+	    defineProperty$8(assertThisInitialized(_this2), "container", void 0);
+
+	    defineProperty$8(assertThisInitialized(_this2), "playerId", void 0);
+
+	    defineProperty$8(assertThisInitialized(_this2), "retryTimer", void 0);
+
+	    defineProperty$8(assertThisInitialized(_this2), "stopErrorTimer", void 0);
+
+	    defineProperty$8(assertThisInitialized(_this2), "flashTimer", void 0);
 
 	    _this2.state = {
 	      playUrl: '',
@@ -8595,34 +9257,58 @@
 	      streamType: _this2.props.yunliMode,
 	      beginTime: _this2.props.beginTime || '',
 	      endTime: _this2.props.endTime || '',
-	      error: ''
+	      error: '',
+	      source: null,
+	      isPlaying: false,
+	      //重新render
+	      isSetVideoError: false
 	    };
 	    _this2.player = {};
+	    _this2.keepRetry = bind$3(_context = _this2.keepRetry).call(_context, assertThisInitialized(_this2));
+	    _this2.clickRetryPlay = bind$3(_context2 = _this2.clickRetryPlay).call(_context2, assertThisInitialized(_this2));
+	    _this2.retryTimer = null;
+	    _this2.stopErrorTimer = null;
+	    _this2.flashTimer = null;
 	    return _this2;
 	  }
 
-	  createClass(YunliReactPlayer, [{
+	  createClass(YunliVjsPlayerApi, [{
 	    key: "componentDidMount",
 	    value: function componentDidMount() {
 	      // instantiate Video.js
 	      console.log('this player', this.player);
-	      this.handleMount();
+	      this.handleMount(); //30秒不能正常播放，提示视频错误
+
+	      this.stopAndShowError();
 	    } // destroy player on unmount
 
 	  }, {
 	    key: "componentWillUnmount",
 	    value: function componentWillUnmount() {
-	      if (this.player.player_) {
-	        this.player.player_.dispose();
-	      }
-
+	      window.clearTimeout(this.retryTimer);
+	      window.clearTimeout(this.stopErrorTimer);
+	      window.clearTimeout(this.flashTimer);
 	      var _this$state = this.state,
 	          streamType = _this$state.streamType,
 	          sessionID = _this$state.sessionID;
-	      this.stopSource({
-	        streamType: streamType,
-	        sessionID: sessionID
-	      });
+
+	      if (this.player) {
+	        if (this.props.globalControls) {
+	          var yunliPlayers_ = window.yunliPlayers_;
+
+	          if (yunliPlayers_ && this.player.player_ && this.player.player_.id_) {
+	            delete yunliPlayers_[this.player.player_.id_];
+	          }
+	        }
+
+	        this.player.dispose && this.player.dispose();
+	      }
+	      /* 切换为心跳保活，不用手动关闭
+	      if (!this.props.useCache) {
+	        this.stopSource({ streamType, sessionID })
+	      }
+	      */
+
 	    }
 	  }, {
 	    key: "componentDidUpdate",
@@ -8633,11 +9319,176 @@
 	        if (this.props.channelID) {
 	          this.handleUpdate({
 	            sessionID: this.state.sessionID,
-	            streamType: prevProps.streamType
+	            streamType: prevProps.streamType,
+	            preChannelID: prevProps.channelID
 	          });
 	        } else {
 	          this.player.errorHandler('notfound');
 	        }
+	      }
+
+	      if (prevProps.width !== this.props.width || prevProps.height !== this.props.height) ;
+	    }
+	  }, {
+	    key: "stopAndShowError",
+	    value: function stopAndShowError() {
+	      var _this3 = this;
+
+	      if (this.stopErrorTimer) {
+	        clearTimeout(this.stopErrorTimer);
+	      }
+
+	      this.stopErrorTimer = setTimeout$2(function () {
+	        console.log('playing stop error', _this3.player.player_.paused(), _this3.state.isPlaying);
+
+	        if (_this3.player.player_ && _this3.player.player_.techName_ === 'Flash') {
+	          return;
+	        }
+
+	        if (!_this3.player.player_.paused() && _this3.state.isPlaying) {
+	          return;
+	        } else {
+	          _this3.player.player_ && _this3.player.player_.error({
+	            code: 4,
+	            message: 'not found'
+	          });
+	        }
+	      }, 30000);
+	    }
+	  }, {
+	    key: "keepRetry",
+	    value: function keepRetry(source) {
+	      var _this4 = this;
+
+	      var intervalSecond = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 8000;
+	      var useReset = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : false;
+	      source = source || this.state.source; //console.log('playing start')
+
+	      if (this.retryTimer) {
+	        window.clearTimeout(this.retryTimer);
+	      }
+
+	      this.retryTimer = setTimeout$2(function () {
+	        console.log('playing', _this4.player.player_.paused(), _this4.state.isPlaying, source);
+
+	        if (_this4.props.yunliMode === 'history') {
+	          _this4.player.src && _this4.player.src([source]);
+
+	          setTimeout$2(function () {
+	            if (_this4.player.player_.paused() && !_this4.state.isPlaying) {
+	              _this4.player.src && _this4.player.src([source]);
+	            }
+	          }, 8000);
+
+	          return;
+	        }
+
+	        if (!_this4.player.player_.paused() && _this4.state.isPlaying) {
+	          return;
+	        }
+
+	        if (useReset) {
+	          _this4.player.reset();
+	        }
+
+	        console.log('after playing', stringify$2(source));
+
+	        if (_this4.player.player_ && _this4.player.player_.techName_ === 'Flash') {
+	          _this4.player.reset();
+
+	          console.log('after playing', stringify$2(source));
+	        }
+
+	        if (_this4.player.player_ && _this4.player.player_.techName_ === 'Flvjs') {
+	          //this.player.dispose()
+	          //this.replaceNode()
+	          console.log('after playing', stringify$2(source));
+	        }
+
+	        _this4.player.src && _this4.player.src([source]);
+	        console.log('after playing 1', _this4.player.player_.paused(), isPlaying);
+	      }, intervalSecond);
+	    }
+	  }, {
+	    key: "replaceNode",
+	    value: function replaceNode() {
+	      var _this5 = this;
+
+	      this.player && this.player.dispose();
+
+	      if (this.container) {
+	        var videoEl = document.createElement('video');
+	        videoEl.className = 'vjs-yunli video-js vjs-default-skin';
+	        this.container.appendChild(videoEl);
+
+	        var opts = _objectSpread({}, this.props);
+
+	        opts.sources = [this.state.source];
+
+	        setTimeout$2(function () {
+	          _this5.player = new YunliVjsPlayer(videoEl, opts, function () {
+	            console.log('flv video rerender', this);
+	            this.play();
+	          });
+	        }, 200);
+	      }
+	    }
+	  }, {
+	    key: "clickRetryPlay",
+	    value: function clickRetryPlay() {
+	      this.handleUpdate({}, true);
+	      this.keepRetry();
+	    }
+	  }, {
+	    key: "flashRetry",
+	    value: function flashRetry() {
+	      var _this6 = this;
+
+	      if (this.flashTimer) {
+	        clearTimeout(this.flashTimer);
+	      }
+
+	      this.flashTimer = setTimeout$2(function () {
+	        if (!_this6.player.player_.paused() && _this6.state.isPlaying) {
+	          return;
+	        }
+
+	        _this6.clickRetryPlay();
+	      }, 20000);
+	    }
+	  }, {
+	    key: "showModal",
+	    value: function showModal() {
+	      var showTime = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 5000;
+	      var el = document.querySelector('#yl_monitor_modal');
+
+	      if (el) {
+	        return;
+	      } else {
+	        el = document.createElement('div');
+	        el.id = 'yl_monitor_modal';
+	        el.setAttribute('style', 'position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:999;');
+	        var container = document.createElement('div');
+	        container.className = 'ant-spin ant-spin-lg ant-spin-spinning';
+	        var spinner = document.createElement('div');
+	        spinner.className = 'ant-spin ant-spin-lg ant-spin-spinning';
+	        spinner.setAttribute('style', 'display: block;position: absolute;width: 50px;height: 50px;left:50%;top:50%;transform:transilate(-50%,-50%)');
+	        var span = document.createElement('span');
+	        span.className = 'ant-spin-dot ant-spin-dot-spin';
+
+	        for (var i = 0; i < 4; i++) {
+	          var it = document.createElement('i');
+	          it.classList.add('ant-spin-dot-item');
+	          span.appendChild(it);
+	        }
+
+	        spinner.appendChild(span);
+	        el.appendChild(spinner);
+	        document.body.appendChild(el);
+
+	        setTimeout$2(function () {
+	          document.body.removeChild(el);
+	        }, showTime);
 	      }
 	    }
 	    /**
@@ -8648,48 +9499,116 @@
 	    key: "handleMount",
 	    value: function () {
 	      var _handleMount = asyncToGenerator( /*#__PURE__*/regenerator.mark(function _callee() {
-	        var data, _context, source, opts;
-
-	        return regenerator.wrap(function _callee$(_context2) {
+	        var data, sources, a, opts, this_;
+	        return regenerator.wrap(function _callee$(_context3) {
 	          while (1) {
-	            switch (_context2.prev = _context2.next) {
+	            switch (_context3.prev = _context3.next) {
 	              case 0:
+	                console.log('handle mount');
 	                data = {};
-	                _context2.prev = 1;
-	                _context2.next = 4;
-	                return this.fetchSource();
+	                sources = [];
 
-	              case 4:
-	                data = _context2.sent;
-	                _context2.next = 11;
+	                if (!(!this.props.yunliMode && this.props.sources)) {
+	                  _context3.next = 7;
+	                  break;
+	                }
+
+	                sources = this.props.sources;
+	                _context3.next = 20;
 	                break;
 
 	              case 7:
-	                _context2.prev = 7;
-	                _context2.t0 = _context2["catch"](1);
-	                this.setState({
-	                  error: indexOf$3(_context = _context2.t0.toString()).call(_context, 'timeout') > -1 ? '请求超时' : '网络错误'
+	                _context3.prev = 7;
+	                _context3.next = 10;
+	                return this.fetchSource();
+
+	              case 10:
+	                data = _context3.sent;
+
+	                if (!(this.props.yunliMode === 'history')) {
+	                  _context3.next = 15;
+	                  break;
+	                }
+
+	                _context3.next = 14;
+	                return new promise$3(function (resolve) {
+	                  setTimeout$2(function () {
+	                    resolve('ok');
+	                  }, 8000);
 	                });
-	                return _context2.abrupt("return");
 
-	              case 11:
-	                console.log('didmount vjs cb ', data);
-	                source = this.getSouceByData(data);
+	              case 14:
+	                a = _context3.sent;
 
-	                if (source) {
+	              case 15:
+	                _context3.next = 19;
+	                break;
+
+	              case 17:
+	                _context3.prev = 17;
+	                _context3.t0 = _context3["catch"](7);
+
+	              case 19:
+	                if (data) {
+	                  sources = [this.getSouceByData(data)];
+	                }
+
+	              case 20:
+	                if (sources.length > 0) {
 	                  opts = _objectSpread({}, this.props);
-	                  opts.sources = [source];
+	                  opts.sources = sources;
+	                  this_ = this;
 	                  this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
 	                    console.log('onPlayerReady', this);
+	                    this_.keepRetry(sources[0], 2000);
+
+	                    if (opts.autoplay) {
+	                      console.log('autoplay play', this);
+	                      this_.player.play();
+	                    }
+
+	                    this_.player.player_.on('waiting', function () {
+	                      if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+	                        console.log('waiting retry', stringify$2(source));
+	                        this.flashRetry();
+	                        return;
+	                      }
+
+	                      this_.setState({
+	                        isPlaying: false
+	                      });
+	                    });
+	                    this_.player.player_.on('playing', function () {
+	                      this_.setState({
+	                        isPlaying: true
+	                      });
+	                    }); //拦截到错误，添加click事件
+
+	                    this_.player.player_.on('error', function () {
+	                      this_.setState({
+	                        isSetVideoError: !this.state.isSetVideoError
+	                      });
+	                    });
+
+	                    if (opts.globalControls) {
+	                      var yunliPlayers_ = window.yunliPlayers_ || {};
+	                      yunliPlayers_[this.player_.id_] = this_.player;
+	                      window.yunliPlayers_ = yunliPlayers_;
+	                      console.log('onplay reader over', yunliPlayers_);
+	                    }
+
+	                    if (opts.autoplay) {
+	                      this.player_.play();
+	                    }
 	                  });
 	                }
 
-	              case 14:
+	              case 21:
 	              case "end":
-	                return _context2.stop();
+	                return _context3.stop();
 	            }
 	          }
-	        }, _callee, this, [[1, 7]]);
+	        }, _callee, this, [[7, 17]]);
 	      }));
 
 	      function handleMount() {
@@ -8712,20 +9631,32 @@
 	          return null;
 	        }
 
-	        var source = {
-	          src: data.result.outputUrl,
-	          type: getSourceType(data.result.outputUrl),
-	          sessionID: data.result.sessionID
+	        var outputUrl = data.result.outputUrl;
+
+	        if (this.props.toFlv) {
+	          outputUrl = outputUrl.replace(/m3u8$/, 'flv');
+	        }
+
+	        var _source = {
+	          src: outputUrl,
+	          type: getSourceType$1(outputUrl),
+	          sessionID: data.result.sessionID,
+	          channelID: this.props.channelID
 	        };
 	        var channelID = this.props.channelID;
-	        sessionStorage.setItem(channelID, stringify$2(source));
+
+	        if (this.props.useCache) {
+	          sessionStorage.setItem(channelID, stringify$2(_source));
+	        }
+
 	        this.setState({
 	          error: '',
 	          channelID: channelID,
-	          playUrl: data.result.outputUrl,
+	          source: _source,
+	          playUrl: outputUrl,
 	          sessionID: data.result.sessionID
 	        });
-	        return source;
+	        return _source;
 	      } else {
 	        this.setState({
 	          error: data.msg
@@ -8740,67 +9671,155 @@
 	    key: "handleUpdate",
 	    value: function () {
 	      var _handleUpdate = asyncToGenerator( /*#__PURE__*/regenerator.mark(function _callee2(_ref) {
-	        var sessionID, streamType, channelID, data, rs, _context3, source, opts;
+	        var _this7 = this;
 
+	        var sessionID,
+	            streamType,
+	            preChannelID,
+	            isSecond,
+	            channelID,
+	            source,
+	            data,
+	            opts,
+	            _args2 = arguments;
 	        return regenerator.wrap(function _callee2$(_context4) {
 	          while (1) {
 	            switch (_context4.prev = _context4.next) {
 	              case 0:
-	                sessionID = _ref.sessionID, streamType = _ref.streamType;
-	                channelID = this.props.channelID; //let source = sessionStorage.getItem(channelID) 
+	                sessionID = _ref.sessionID, streamType = _ref.streamType, preChannelID = _ref.preChannelID;
+	                isSecond = _args2.length > 1 && _args2[1] !== undefined ? _args2[1] : false;
+	                this.stopAndShowError();
+	                channelID = this.props.channelID;
+	                source = null; //sessionStorage中没有则删除之前的频道
 
-	                data = {}; //if(source){
-	                //  source = JSON.parse(source)
-	                //} else {
+	                /*
+	                if (!this.props.useCache || (this.props.useCache && !sessionStorage.getItem(preChannelID))) {
+	                  const rs = await this.stopSource({ sessionID, streamType })
+	                }
+	                */
 
-	                _context4.prev = 3;
-	                _context4.next = 6;
-	                return this.stopSource({
-	                  sessionID: sessionID,
-	                  streamType: streamType
-	                });
-
-	              case 6:
-	                rs = _context4.sent;
-	                _context4.next = 9;
-	                return this.fetchSource();
-
-	              case 9:
-	                data = _context4.sent;
-	                _context4.next = 16;
-	                break;
-
-	              case 12:
-	                _context4.prev = 12;
-	                _context4.t0 = _context4["catch"](3);
-	                this.setState({
-	                  error: indexOf$3(_context3 = _context4.t0.toString()).call(_context3, 'timeout') > -1 ? '请求超时' : '网络错误'
-	                });
-	                return _context4.abrupt("return");
-
-	              case 16:
-	                //}
-	                source = this.getSouceByData(data);
-	                console.log('cb this', this, source);
-
-	                if (this.player) {
-	                  //context.player.dispose()
-	                  this.player.reset();
-	                  this.player.src(source);
-	                } else {
-	                  opts = _objectSpread({}, this.props);
-	                  opts.sources = [source];
-	                  this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
-	                    console.log('onPlayerReady', this);
-	                  });
+	                if (this.props.useCache && !isSecond) {
+	                  source = sessionStorage.getItem(channelID);
 	                }
 
+	                if (!(isSecond && this.props.yunliMode === 'history')) {
+	                  _context4.next = 10;
+	                  break;
+	                }
+
+	                this.player.src && this.player.src([this.state.source]);
+	                this.keepRetry(source, 8000);
+	                return _context4.abrupt("return");
+
+	              case 10:
+	                data = {};
+
+	                if (!source) {
+	                  _context4.next = 16;
+	                  break;
+	                }
+
+	                source = JSON.parse(source);
+	                this.setState({
+	                  source: source
+	                });
+	                _context4.next = 26;
+	                break;
+
+	              case 16:
+	                _context4.prev = 16;
+	                _context4.next = 19;
+	                return this.fetchSource();
+
 	              case 19:
+	                data = _context4.sent;
+	                _context4.next = 25;
+	                break;
+
+	              case 22:
+	                _context4.prev = 22;
+	                _context4.t0 = _context4["catch"](16);
+
+	                /*
+	                this.setState({
+	                  error: err.toString().indexOf('timeout') > -1 ? '请求超时' : '网络错误',
+	                })
+	                return
+	                */
+	                this.player && this.player.errorHandler('neterror');
+
+	              case 25:
+	                if (data) {
+	                  source = this.getSouceByData(data);
+	                }
+
+	              case 26:
+	                if (!this.player) {
+	                  _context4.next = 40;
+	                  break;
+	                }
+
+	                if (!(this.props.eventMode === 'monitor')) {
+	                  _context4.next = 37;
+	                  break;
+	                }
+
+	                if (!isSecond) {
+	                  _context4.next = 33;
+	                  break;
+	                }
+
+	                if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+	                  this.player.replaceNode();
+	                }
+
+	                this.player.src && this.player.src([source]);
+	                this.keepRetry(source, 8000);
+	                return _context4.abrupt("return");
+
+	              case 33:
+	                this.showModal(5000);
+
+	                setTimeout$2(function () {
+	                  console.log('playing aa', _this7.player);
+
+	                  if (_this7.player.player_ && _this7.player.player_.techName_ === 'Flash') {
+	                    _this7.replaceNode();
+
+	                    console.log('after playing', stringify$2(source));
+	                  }
+
+	                  _this7.player.src && _this7.player.src([source]);
+
+	                  _this7.keepRetry(source, 8000);
+	                }, 5000);
+
+	                _context4.next = 38;
+	                break;
+
+	              case 37:
+	                this.player.src && this.player.src([source]);
+
+	              case 38:
+	                _context4.next = 43;
+	                break;
+
+	              case 40:
+	                opts = _objectSpread({}, this.props);
+	                opts.sources = [source];
+	                this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
+	                  //console.log('onPlayerReady', this)
+	                  if (opts.autoplay) {
+	                    this.play();
+	                  }
+	                });
+
+	              case 43:
 	              case "end":
 	                return _context4.stop();
 	            }
 	          }
-	        }, _callee2, this, [[3, 12]]);
+	        }, _callee2, this, [[16, 22]]);
 	      }));
 
 	      function handleUpdate(_x) {
@@ -8828,9 +9847,15 @@
 	          channelID = _this$props.channelID,
 	          yunliMode = _this$props.yunliMode,
 	          _this$props$outputTyp = _this$props.outputType,
-	          outputType = _this$props$outputTyp === void 0 ? 'rtmp' : _this$props$outputTyp; //const { channelID, streamType } = this.state
+	          outputType = _this$props$outputTyp === void 0 ? 'rtmp' : _this$props$outputTyp,
+	          playRate = _this$props.playRate; //const { channelID, streamType } = this.state
 
-	      console.log('vjs fetch', channelID);
+	      if (!channelID) {
+	        console.warn('channelID不能为空'); //this.setState({ error: 'channelID不能为空' })
+
+	        return;
+	      }
+
 	      var streamType = yunliMode || 'live';
 	      var params = {
 	        channelID: channelID,
@@ -8840,10 +9865,14 @@
 
 	      if (streamType === 'history') {
 	        type = 'history';
-	        params = assign$2(params, {
+	        params = assign$4(params, {
 	          beginTime: beginTime,
 	          endTime: endTime
 	        });
+
+	        if (playRate) {
+	          params.speed = isNaN(_parseInt$2(playRate)) ? 0 : _parseInt$2(playRate);
+	        }
 	      }
 
 	      var opt = {
@@ -8883,10 +9912,10 @@
 	      var sessionID = _ref2.sessionID,
 	          streamType = _ref2.streamType;
 	      var yunliApiRoot = this.props.yunliApiRoot;
-	      var type = 'history';
+	      var type = 'realplay';
 
-	      if (streamType === 'live' || streamType === true) {
-	        type = 'realplay';
+	      if (streamType === 'history') {
+	        type = 'history';
 	      }
 
 	      var opt = {
@@ -8919,9 +9948,9 @@
 	  }, {
 	    key: "render",
 	    value: function render() {
-	      var _this3 = this;
+	      var _this8 = this;
 
-	      console.log('render', this);
+	      console.log('render api', this);
 	      var _this$props2 = this.props,
 	          _this$props2$height = _this$props2.height,
 	          height = _this$props2$height === void 0 ? '100%' : _this$props2$height,
@@ -8937,24 +9966,39 @@
 	        color: '#fff',
 	        textAlign: 'center'
 	      };
+	      var maskProps = {
+	        onDoubleClick: function onDoubleClick() {
+	          return _this8.props.doubleClickHandler && _this8.props.doubleClickHandler();
+	        }
+	      };
+
+	      if (this.player.player_ && this.player.player_.error()) {
+	        maskProps.onClick = function () {
+	          _this8.clickRetryPlay();
+	        };
+	      }
+
 	      return /*#__PURE__*/React.createElement("div", {
+	        ref: function ref(el) {
+	          return _this8.container = el;
+	        },
 	        style: contStyle
 	      }, /*#__PURE__*/React.createElement("video", {
 	        ref: function ref(node) {
-	          return _this3.videoNode = node;
+	          return _this8.videoNode = node;
 	        },
-	        style: {
-	          height: height,
-	          width: width
-	        },
-	        className: "vjs-yunli video-js vjs-default-skin"
-	      }), error ? /*#__PURE__*/React.createElement("div", {
+	        className: "vjs-yunli video-js vjs-default-skin",
+	        "data-session": this.state.sessionID,
+	        "data-id": this.state.channelID
+	      }), /*#__PURE__*/React.createElement("div", _extends_1({
+	        className: "video-mask"
+	      }, maskProps)), error ? /*#__PURE__*/React.createElement("div", {
 	        style: errStyle
 	      }, error) : null);
 	    }
 	  }]);
 
-	  return YunliReactPlayer;
+	  return YunliVjsPlayerApi;
 	}(React.Component);
 
 	var options = {
@@ -8964,14 +10008,15 @@
 	  width: '600px',
 	  height: '450px',
 	  techOrder: ['html5', 'flvjs', 'flash'],
-	  yunliMode: 'live',
+	  yunliMode: 'history',
 	  //yunliMode: 'history',
 	  //duration: 600,
 	  //yunliApiRoot: 'http://21.50.31.134:8060',
 	  yunliApiRoot: '',
-	  //startTime: '2020-05-07T08:22:11',
-	  //endTime: '2020-05-07T09:22:11',
+	  startTime: '2020-05-07T08:22:11',
+	  endTime: '2020-05-07T09:22:11',
 	  channelID: '21033307001320000023',
+	  playRate: '3x',
 	  //请求超时时间
 	  timeout: 10000,
 	  flvjs: {
@@ -8981,6 +10026,6 @@
 	    swf: 'lib/video-js.swf'
 	  }
 	};
-	ReactDOM.render( /*#__PURE__*/React.createElement(YunliReactPlayer, options), document.getElementById('app'));
+	ReactDOM.render( /*#__PURE__*/React.createElement(YunliVjsPlayerApi, options), document.getElementById('app'));
 
 })));

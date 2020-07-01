@@ -10,14 +10,15 @@ let options = {
   width: '600px',
   height: '450px',
   techOrder: ['html5', 'flvjs', 'flash'],
-  yunliMode: 'live',
+  yunliMode: 'history',
   //yunliMode: 'history',
   //duration: 600,
   //yunliApiRoot: 'http://21.50.31.134:8060',
   yunliApiRoot: '',
-  //startTime: '2020-05-07T08:22:11',
-  //endTime: '2020-05-07T09:22:11',
+  startTime: '2020-05-07T08:22:11',
+  endTime: '2020-05-07T09:22:11',
   channelID: '21033307001320000023',
+  playRate: '3x',
 
   //请求超时时间
   timeout: 10000,
