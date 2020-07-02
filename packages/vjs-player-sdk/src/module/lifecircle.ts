@@ -75,6 +75,7 @@ export function lifecircleMixin(YunliVjsPlayer) {
       }]
     }
 
+
     //不是数组转为数组
     if (!Array.isArray(sources)) {
       sources = [sources]
@@ -88,7 +89,7 @@ export function lifecircleMixin(YunliVjsPlayer) {
           src: source,
           type: getSourceType(source),
         }
-      } else if(source.src && !source.type) {
+      } else if(source && source.src && !source.type) {
         source.type = getSourceType(source.src)
       }
     })
@@ -102,8 +103,9 @@ export function lifecircleMixin(YunliVjsPlayer) {
   YunliVjsPlayer.prototype.changePlayRate = function(rate){
     console.log('rate in', rate)
     if(this.player_){
+      this.playbackRate = rate
       this.player_.playbackRate(rate)
-      this.player_.trigger('ratechange',rate)
+      //this.player_.trigger('ratechange',rate)
     }
   }
 

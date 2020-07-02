@@ -4281,7 +4281,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.15";
+	var version$1 = "0.0.18";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4445,7 +4445,7 @@
 	          src: source,
 	          type: getSourceType(source)
 	        };
-	      } else if (source.src && !source.type) {
+	      } else if (source && source.src && !source.type) {
 	        source.type = getSourceType(source.src);
 	      }
 	    });
@@ -4461,8 +4461,8 @@
 	    console.log('rate in', rate);
 
 	    if (this.player_) {
-	      this.player_.playbackRate(rate);
-	      this.player_.trigger('ratechange', rate);
+	      this.playbackRate = rate;
+	      this.player_.playbackRate(rate); //this.player_.trigger('ratechange',rate)
 	    }
 	  };
 

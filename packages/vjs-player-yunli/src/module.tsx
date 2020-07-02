@@ -3,6 +3,7 @@ import YunliVjsPlayer from '@yl/vjs-player-sdk'
 import videojs from 'video.js'
 import { getSourceType } from './utils'
 import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
+import { transform } from '@babel/core'
 
 interface yunliVjsState {
   playUrl: string
@@ -151,9 +152,13 @@ export default class YunliVjsPlayerApi extends React.Component<
     this.retryTimer = setTimeout(() => {
       console.log('playing', this.player.player_.paused(), this.state.isPlaying, source)
       if (this.props.yunliMode === 'history') {
-        this.player.src && this.player.src([source])
+          //判断播放状态
+          if (this.player.player_.paused() || !this.state.isPlaying) {
+            this.player.src && this.player.src([source])
+          }
         setTimeout(() => {
-          if (this.player.player_.paused() && !this.state.isPlaying) {
+          //判断播放状态
+          if (this.player.player_.paused() || !this.state.isPlaying) {
             this.player.src && this.player.src([source])
           }
         }, 8000)
@@ -288,9 +293,17 @@ export default class YunliVjsPlayerApi extends React.Component<
     if (sources.length > 0) {
       let opts = { ...this.props }
       opts.sources = sources
+      
       const this_ = this
       this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
         console.log('onPlayerReady', this)
+
+        //改变播放器倍率
+        let playRate = this_.props.playRate
+        if (this_.player && playRate && !isNaN(parseFloat(playRate))) {
+          this_.player.changePlayRate(parseFloat(playRate))
+        }
+
         this_.keepRetry(sources[0], 2000)
         if(opts.autoplay){
           console.log('autoplay play', this)
@@ -381,7 +394,7 @@ export default class YunliVjsPlayerApi extends React.Component<
    */
   async handleUpdate({ sessionID, streamType, preChannelID }: any, isSecond: any = false) {
     this.stopAndShowError()
-    const { channelID } = this.props
+    const { channelID, playRate } = this.props
     let source: any = null 
     //sessionStorage中没有则删除之前的频道
     /*
@@ -455,12 +468,18 @@ export default class YunliVjsPlayerApi extends React.Component<
     } else {
         let opts = { ...this.props }
         opts.sources = [source]
+        const this_ = this
         this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
           //console.log('onPlayerReady', this)
-          if(opts.autoplay){
+          if(opts.autoplay && this_.player.player_ &&this_.player.player_.isPaused()){
             this.play()
           }
         })
+    }
+
+    //改变播放器倍率
+    if (this.player && playRate && !isNaN(parseFloat(playRate))) {
+      this.player.changePlayRate(parseFloat(playRate))
     }
 
   }
@@ -478,7 +497,9 @@ export default class YunliVjsPlayerApi extends React.Component<
       yunliMode,
       outputType = 'rtmp', // 'hls' | 'rtmp'  
       playRate,
+      xhr,
     } = this.props
+    this.setState({ error: null })
     //const { channelID, streamType } = this.state
     if(!channelID){
       console.warn('channelID不能为空')
@@ -499,21 +520,26 @@ export default class YunliVjsPlayerApi extends React.Component<
         beginTime,
         endTime,
       })
-      if(playRate){
-        params.speed = isNaN(parseInt(playRate)) ? 0 : parseInt(playRate)
+      if(playRate && !isNaN(parseFloat(playRate))){
+        params.speed = parseFloat(playRate)
       }
     }
 
-    let opt = {
+    let opt: any = {
       method: 'POST',
       url: `${yunliApiRoot}/ylv/v1/${type}/${channelID}`,
-      withCredentials: true,
       json: true,
       headers: {
-        Accept: 'application/json',
+        'Content-Type': 'application/json',
       },
       data: params,
       timeout,
+    }
+    if(xhr && xhr.withCredentials){
+      opt.withCredentials = true
+    }
+    if(xhr && xhr.headers){
+      opt.headers = Object.assign(opt.headers, xhr.headers)
     }
 
     const _this = this
@@ -535,24 +561,31 @@ export default class YunliVjsPlayerApi extends React.Component<
    * @param param 
    */
   stopSource({ sessionID, streamType }) {
-    const { yunliApiRoot } = this.props
+    this.setState({ error: null })
+    const { yunliApiRoot, xhr } = this.props
 
     let type = 'realplay'
     if (streamType === 'history') {
       type = 'history'
     }
 
-    let opt = {
+    let opt: any = {
       method: 'DELETE',
       url: `${yunliApiRoot}/ylv/v1/${type}/${sessionID}`,
-      withCredentials: true,
       json: true,
       headers: {
-        Accept: 'application/json',
+        'Content-Type': 'application/json',
       },
       data: {
         sessionID,
       },
+    }
+
+    if (xhr && xhr.withCredentials) {
+      opt.withCredentials = true
+    }
+    if(xhr && xhr.headers){
+      opt.headers = Object.assign(opt.headers, xhr.headers)
     }
 
     return new Promise((resolve, reject) => {
@@ -580,11 +613,17 @@ export default class YunliVjsPlayerApi extends React.Component<
       height,
       width,
       backgroundColor: '#000',
+      position: 'relative',
     }
 
     const errStyle: CSSProperties = {
       color: '#fff',
       textAlign: 'center',
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      zIndex: -1,
+      transform: 'translate(-50%, -50%)',
     }
 
     let maskProps: any = {

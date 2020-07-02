@@ -1861,62 +1861,6 @@
 
 	var concat$2 = concat$1;
 
-	// a string of all valid unicode whitespaces
-	// eslint-disable-next-line max-len
-	var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
-
-	var whitespace = '[' + whitespaces + ']';
-	var ltrim = RegExp('^' + whitespace + whitespace + '*');
-	var rtrim = RegExp(whitespace + whitespace + '*$');
-
-	// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
-	var createMethod$2 = function (TYPE) {
-	  return function ($this) {
-	    var string = String(requireObjectCoercible($this));
-	    if (TYPE & 1) string = string.replace(ltrim, '');
-	    if (TYPE & 2) string = string.replace(rtrim, '');
-	    return string;
-	  };
-	};
-
-	var stringTrim = {
-	  // `String.prototype.{ trimLeft, trimStart }` methods
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimstart
-	  start: createMethod$2(1),
-	  // `String.prototype.{ trimRight, trimEnd }` methods
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimend
-	  end: createMethod$2(2),
-	  // `String.prototype.trim` method
-	  // https://tc39.github.io/ecma262/#sec-string.prototype.trim
-	  trim: createMethod$2(3)
-	};
-
-	var trim = stringTrim.trim;
-
-
-	var $parseInt = global_1.parseInt;
-	var hex = /^[+-]?0[Xx]/;
-	var FORCED$3 = $parseInt(whitespaces + '08') !== 8 || $parseInt(whitespaces + '0x16') !== 22;
-
-	// `parseInt` method
-	// https://tc39.github.io/ecma262/#sec-parseint-string-radix
-	var numberParseInt = FORCED$3 ? function parseInt(string, radix) {
-	  var S = trim(String(string));
-	  return $parseInt(S, (radix >>> 0) || (hex.test(S) ? 16 : 10));
-	} : $parseInt;
-
-	// `parseInt` method
-	// https://tc39.github.io/ecma262/#sec-parseint-string-radix
-	_export({ global: true, forced: parseInt != numberParseInt }, {
-	  parseInt: numberParseInt
-	});
-
-	var _parseInt = path.parseInt;
-
-	var _parseInt$1 = _parseInt;
-
-	var _parseInt$2 = _parseInt$1;
-
 	var assign$3 = assign;
 
 	var assign$4 = assign$3;
@@ -2653,6 +2597,62 @@
 	});
 
 	var regenerator = runtime_1;
+
+	// a string of all valid unicode whitespaces
+	// eslint-disable-next-line max-len
+	var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF';
+
+	var whitespace = '[' + whitespaces + ']';
+	var ltrim = RegExp('^' + whitespace + whitespace + '*');
+	var rtrim = RegExp(whitespace + whitespace + '*$');
+
+	// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
+	var createMethod$2 = function (TYPE) {
+	  return function ($this) {
+	    var string = String(requireObjectCoercible($this));
+	    if (TYPE & 1) string = string.replace(ltrim, '');
+	    if (TYPE & 2) string = string.replace(rtrim, '');
+	    return string;
+	  };
+	};
+
+	var stringTrim = {
+	  // `String.prototype.{ trimLeft, trimStart }` methods
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimstart
+	  start: createMethod$2(1),
+	  // `String.prototype.{ trimRight, trimEnd }` methods
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trimend
+	  end: createMethod$2(2),
+	  // `String.prototype.trim` method
+	  // https://tc39.github.io/ecma262/#sec-string.prototype.trim
+	  trim: createMethod$2(3)
+	};
+
+	var trim = stringTrim.trim;
+
+
+	var $parseFloat = global_1.parseFloat;
+	var FORCED$3 = 1 / $parseFloat(whitespaces + '-0') !== -Infinity;
+
+	// `parseFloat` method
+	// https://tc39.github.io/ecma262/#sec-parsefloat-string
+	var numberParseFloat = FORCED$3 ? function parseFloat(string) {
+	  var trimmedString = trim(String(string));
+	  var result = $parseFloat(trimmedString);
+	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
+	} : $parseFloat;
+
+	// `parseFloat` method
+	// https://tc39.github.io/ecma262/#sec-parsefloat-string
+	_export({ global: true, forced: parseFloat != numberParseFloat }, {
+	  parseFloat: numberParseFloat
+	});
+
+	var _parseFloat = path.parseFloat;
+
+	var _parseFloat$1 = _parseFloat;
+
+	var _parseFloat$2 = _parseFloat$1;
 
 	// `String.prototype.{ codePointAt, at }` methods implementation
 	var createMethod$3 = function (CONVERT_TO_STRING) {
@@ -4220,32 +4220,6 @@
 
 	var getOwnPropertyNames$2 = getOwnPropertyNames$1;
 
-	var trim$1 = stringTrim.trim;
-
-
-	var $parseFloat = global_1.parseFloat;
-	var FORCED$6 = 1 / $parseFloat(whitespaces + '-0') !== -Infinity;
-
-	// `parseFloat` method
-	// https://tc39.github.io/ecma262/#sec-parsefloat-string
-	var numberParseFloat = FORCED$6 ? function parseFloat(string) {
-	  var trimmedString = trim$1(String(string));
-	  var result = $parseFloat(trimmedString);
-	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
-	} : $parseFloat;
-
-	// `parseFloat` method
-	// https://tc39.github.io/ecma262/#sec-parsefloat-string
-	_export({ global: true, forced: parseFloat != numberParseFloat }, {
-	  parseFloat: numberParseFloat
-	});
-
-	var _parseFloat = path.parseFloat;
-
-	var _parseFloat$1 = _parseFloat;
-
-	var _parseFloat$2 = _parseFloat$1;
-
 	var non = '\u200B\u0085\u180E';
 
 	// check that a method works with the correct list
@@ -4267,19 +4241,19 @@
 	  }
 	});
 
-	var trim$2 = entryVirtual('String').trim;
+	var trim$1 = entryVirtual('String').trim;
 
 	var StringPrototype = String.prototype;
 
 	var trim_1 = function (it) {
 	  var own = it.trim;
 	  return typeof it === 'string' || it === StringPrototype
-	    || (it instanceof String && own === StringPrototype.trim) ? trim$2 : own;
+	    || (it instanceof String && own === StringPrototype.trim) ? trim$1 : own;
 	};
 
-	var trim$3 = trim_1;
+	var trim$2 = trim_1;
 
-	var trim$4 = trim$3;
+	var trim$3 = trim$2;
 
 	var $map = arrayIteration.map;
 
@@ -5536,14 +5510,14 @@
 	  return spreadable !== undefined ? !!spreadable : isArray$4(O);
 	};
 
-	var FORCED$7 = !IS_CONCAT_SPREADABLE_SUPPORT$1 || !SPECIES_SUPPORT$1; // `Array.prototype.concat` method
+	var FORCED$6 = !IS_CONCAT_SPREADABLE_SUPPORT$1 || !SPECIES_SUPPORT$1; // `Array.prototype.concat` method
 	// https://tc39.github.io/ecma262/#sec-array.prototype.concat
 	// with adding support of @@isConcatSpreadable and @@species
 
 	_export$1({
 	  target: 'Array',
 	  proto: true,
-	  forced: FORCED$7
+	  forced: FORCED$6
 	}, {
 	  concat: function concat(arg) {
 	    // eslint-disable-line no-unused-vars
@@ -6332,14 +6306,14 @@
 	  trim: createMethod$2$1(3)
 	};
 
-	var trim$5 = trim$4(stringTrim$1);
+	var trim$4 = trim$3(stringTrim$1);
 
 	var $parseFloat$1 = global_1$1.parseFloat;
 	var FORCED$2$1 = 1 / $parseFloat$1(whitespaces$1 + '-0') !== -Infinity; // `parseFloat` method
 	// https://tc39.github.io/ecma262/#sec-parsefloat-string
 
 	var numberParseFloat$1 = FORCED$2$1 ? function parseFloat(string) {
-	  var trimmedString = trim$5(String(string));
+	  var trimmedString = trim$4(String(string));
 	  var result = $parseFloat$1(trimmedString);
 	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
 	} : $parseFloat$1; // `parseFloat` method
@@ -6984,7 +6958,7 @@
 	  });
 	};
 
-	var $trim$1 = trim$4(stringTrim$1); // `String.prototype.trim` method
+	var $trim$1 = trim$3(stringTrim$1); // `String.prototype.trim` method
 	// https://tc39.github.io/ecma262/#sec-string.prototype.trim
 
 
@@ -6998,7 +6972,7 @@
 	  }
 	});
 
-	var trim$1$1 = trim$4(entryVirtual$1('String'));
+	var trim$1$1 = trim$3(entryVirtual$1('String'));
 
 	var slice$1$1 = slice$4(Array.prototype);
 
@@ -8948,7 +8922,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.15";
+	var version$1$1 = "0.0.18";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -9113,7 +9087,7 @@
 	          src: source,
 	          type: getSourceType(source)
 	        };
-	      } else if (source.src && !source.type) {
+	      } else if (source && source.src && !source.type) {
 	        source.type = getSourceType(source.src);
 	      }
 	    });
@@ -9128,8 +9102,8 @@
 	    console.log('rate in', rate);
 
 	    if (this.player_) {
-	      this.player_.playbackRate(rate);
-	      this.player_.trigger('ratechange', rate);
+	      this.playbackRate = rate;
+	      this.player_.playbackRate(rate); //this.player_.trigger('ratechange',rate)
 	    }
 	  };
 
@@ -9369,10 +9343,14 @@
 	        console.log('playing', _this4.player.player_.paused(), _this4.state.isPlaying, source);
 
 	        if (_this4.props.yunliMode === 'history') {
-	          _this4.player.src && _this4.player.src([source]);
+	          //判断播放状态
+	          if (_this4.player.player_.paused() || !_this4.state.isPlaying) {
+	            _this4.player.src && _this4.player.src([source]);
+	          }
 
 	          setTimeout$2(function () {
-	            if (_this4.player.player_.paused() && !_this4.state.isPlaying) {
+	            //判断播放状态
+	            if (_this4.player.player_.paused() || !_this4.state.isPlaying) {
 	              _this4.player.src && _this4.player.src([source]);
 	            }
 	          }, 8000);
@@ -9556,7 +9534,14 @@
 	                  opts.sources = sources;
 	                  this_ = this;
 	                  this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
-	                    console.log('onPlayerReady', this);
+	                    console.log('onPlayerReady', this); //改变播放器倍率
+
+	                    var playRate = this_.props.playRate;
+
+	                    if (this_.player && playRate && !isNaN(_parseFloat$2(playRate))) {
+	                      this_.player.changePlayRate(_parseFloat$2(playRate));
+	                    }
+
 	                    this_.keepRetry(sources[0], 2000);
 
 	                    if (opts.autoplay) {
@@ -9674,11 +9659,15 @@
 	            streamType,
 	            preChannelID,
 	            isSecond,
+	            _this$props,
 	            channelID,
+	            playRate,
 	            source,
 	            data,
 	            opts,
+	            this_,
 	            _args2 = arguments;
+
 	        return regenerator.wrap(function _callee2$(_context4) {
 	          while (1) {
 	            switch (_context4.prev = _context4.next) {
@@ -9686,7 +9675,7 @@
 	                sessionID = _ref.sessionID, streamType = _ref.streamType, preChannelID = _ref.preChannelID;
 	                isSecond = _args2.length > 1 && _args2[1] !== undefined ? _args2[1] : false;
 	                this.stopAndShowError();
-	                channelID = this.props.channelID;
+	                _this$props = this.props, channelID = _this$props.channelID, playRate = _this$props.playRate;
 	                source = null; //sessionStorage中没有则删除之前的频道
 
 	                /*
@@ -9798,20 +9787,27 @@
 	                this.player.src && this.player.src([source]);
 
 	              case 38:
-	                _context4.next = 43;
+	                _context4.next = 44;
 	                break;
 
 	              case 40:
 	                opts = _objectSpread({}, this.props);
 	                opts.sources = [source];
+	                this_ = this;
 	                this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
 	                  //console.log('onPlayerReady', this)
-	                  if (opts.autoplay) {
+	                  if (opts.autoplay && this_.player.player_ && this_.player.player_.isPaused()) {
 	                    this.play();
 	                  }
 	                });
 
-	              case 43:
+	              case 44:
+	                //改变播放器倍率
+	                if (this.player && playRate && !isNaN(_parseFloat$2(playRate))) {
+	                  this.player.changePlayRate(_parseFloat$2(playRate));
+	                }
+
+	              case 45:
 	              case "end":
 	                return _context4.stop();
 	            }
@@ -9834,18 +9830,22 @@
 	    value: function fetchSource() {
 	      var _context5, _context6;
 
-	      var _this$props = this.props,
-	          _this$props$yunliApiR = _this$props.yunliApiRoot,
-	          yunliApiRoot = _this$props$yunliApiR === void 0 ? '' : _this$props$yunliApiR,
-	          beginTime = _this$props.beginTime,
-	          endTime = _this$props.endTime,
-	          _this$props$timeout = _this$props.timeout,
-	          timeout = _this$props$timeout === void 0 ? 8000 : _this$props$timeout,
-	          channelID = _this$props.channelID,
-	          yunliMode = _this$props.yunliMode,
-	          _this$props$outputTyp = _this$props.outputType,
-	          outputType = _this$props$outputTyp === void 0 ? 'rtmp' : _this$props$outputTyp,
-	          playRate = _this$props.playRate; //const { channelID, streamType } = this.state
+	      var _this$props2 = this.props,
+	          _this$props2$yunliApi = _this$props2.yunliApiRoot,
+	          yunliApiRoot = _this$props2$yunliApi === void 0 ? '' : _this$props2$yunliApi,
+	          beginTime = _this$props2.beginTime,
+	          endTime = _this$props2.endTime,
+	          _this$props2$timeout = _this$props2.timeout,
+	          timeout = _this$props2$timeout === void 0 ? 8000 : _this$props2$timeout,
+	          channelID = _this$props2.channelID,
+	          yunliMode = _this$props2.yunliMode,
+	          _this$props2$outputTy = _this$props2.outputType,
+	          outputType = _this$props2$outputTy === void 0 ? 'rtmp' : _this$props2$outputTy,
+	          playRate = _this$props2.playRate,
+	          xhr = _this$props2.xhr;
+	      this.setState({
+	        error: null
+	      }); //const { channelID, streamType } = this.state
 
 	      if (!channelID) {
 	        console.warn('channelID不能为空'); //this.setState({ error: 'channelID不能为空' })
@@ -9867,22 +9867,29 @@
 	          endTime: endTime
 	        });
 
-	        if (playRate) {
-	          params.speed = isNaN(_parseInt$2(playRate)) ? 0 : _parseInt$2(playRate);
+	        if (playRate && !isNaN(_parseFloat$2(playRate))) {
+	          params.speed = _parseFloat$2(playRate);
 	        }
 	      }
 
 	      var opt = {
 	        method: 'POST',
 	        url: concat$2(_context5 = concat$2(_context6 = "".concat(yunliApiRoot, "/ylv/v1/")).call(_context6, type, "/")).call(_context5, channelID),
-	        withCredentials: true,
 	        json: true,
 	        headers: {
-	          Accept: 'application/json'
+	          'Content-Type': 'application/json'
 	        },
 	        data: params,
 	        timeout: timeout
 	      };
+
+	      if (xhr && xhr.withCredentials) {
+	        opt.withCredentials = true;
+	      }
+
+	      if (xhr && xhr.headers) {
+	        opt.headers = assign$4(opt.headers, xhr.headers);
+	      }
 
 	      return new promise$3(function (resolve, reject) {
 	        videojs.xhr(opt, function (err, resp) {
@@ -9908,7 +9915,12 @@
 
 	      var sessionID = _ref2.sessionID,
 	          streamType = _ref2.streamType;
-	      var yunliApiRoot = this.props.yunliApiRoot;
+	      this.setState({
+	        error: null
+	      });
+	      var _this$props3 = this.props,
+	          yunliApiRoot = _this$props3.yunliApiRoot,
+	          xhr = _this$props3.xhr;
 	      var type = 'realplay';
 
 	      if (streamType === 'history') {
@@ -9918,15 +9930,23 @@
 	      var opt = {
 	        method: 'DELETE',
 	        url: concat$2(_context7 = concat$2(_context8 = "".concat(yunliApiRoot, "/ylv/v1/")).call(_context8, type, "/")).call(_context7, sessionID),
-	        withCredentials: true,
 	        json: true,
 	        headers: {
-	          Accept: 'application/json'
+	          'Content-Type': 'application/json'
 	        },
 	        data: {
 	          sessionID: sessionID
 	        }
 	      };
+
+	      if (xhr && xhr.withCredentials) {
+	        opt.withCredentials = true;
+	      }
+
+	      if (xhr && xhr.headers) {
+	        opt.headers = assign$4(opt.headers, xhr.headers);
+	      }
+
 	      return new promise$3(function (resolve, reject) {
 	        videojs.xhr(opt, function (err, resp) {
 	          if (err) {
@@ -9948,20 +9968,26 @@
 	      var _this8 = this;
 
 	      console.log('render api', this);
-	      var _this$props2 = this.props,
-	          _this$props2$height = _this$props2.height,
-	          height = _this$props2$height === void 0 ? '100%' : _this$props2$height,
-	          _this$props2$width = _this$props2.width,
-	          width = _this$props2$width === void 0 ? '100%' : _this$props2$width;
+	      var _this$props4 = this.props,
+	          _this$props4$height = _this$props4.height,
+	          height = _this$props4$height === void 0 ? '100%' : _this$props4$height,
+	          _this$props4$width = _this$props4.width,
+	          width = _this$props4$width === void 0 ? '100%' : _this$props4$width;
 	      var error = this.state.error;
 	      var contStyle = {
 	        height: height,
 	        width: width,
-	        backgroundColor: '#000'
+	        backgroundColor: '#000',
+	        position: 'relative'
 	      };
 	      var errStyle = {
 	        color: '#fff',
-	        textAlign: 'center'
+	        textAlign: 'center',
+	        position: 'absolute',
+	        top: '50%',
+	        left: '50%',
+	        zIndex: -1,
+	        transform: 'translate(-50%, -50%)'
 	      };
 	      var maskProps = {
 	        onDoubleClick: function onDoubleClick() {

@@ -7,18 +7,23 @@ let options = {
   //sources: [source],
   autoplay: true,
   controls: true,
-  width: '600px',
-  height: '450px',
+  width: '100%',
+  height: '100%',
   techOrder: ['html5', 'flvjs', 'flash'],
+  //yunliMode: 'live',
+  fluid: true,
   yunliMode: 'history',
-  //yunliMode: 'history',
   //duration: 600,
-  //yunliApiRoot: 'http://21.50.31.134:8060',
-  yunliApiRoot: '',
-  startTime: '2020-05-07T08:22:11',
-  endTime: '2020-05-07T09:22:11',
-  channelID: '21033307001320000023',
-  playRate: '3x',
+  yunliApiRoot: 'http://localhost:3030',
+  //yunliApiRoot: '',
+  beginTime: '2020-07-01T08:22:11',
+  endTime: '2020-07-01T09:22:11',
+  channelID: '34020000001310000004',
+  outputType: 'hls',
+  playRate: 0.5,
+  xhr: {
+    //withCredentials: true,
+  },
 
   //请求超时时间
   timeout: 10000,
@@ -30,4 +35,11 @@ let options = {
   }
 }
 
-ReactDOM.render(<YunliVjsPlayer {...options} />, document.getElementById('app'))
+ReactDOM.render(
+  <div style={{
+    width: '600px',
+    height: '450px'
+  }}>
+    <YunliVjsPlayer {...options} />
+  </div>
+, document.getElementById('app'))
