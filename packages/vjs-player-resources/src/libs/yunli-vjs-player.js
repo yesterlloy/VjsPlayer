@@ -4281,7 +4281,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.18";
+	var version$1 = "0.0.19";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";

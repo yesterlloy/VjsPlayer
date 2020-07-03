@@ -8925,7 +8925,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.17";
+	var version$1$1 = "0.0.18";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -9251,7 +9251,11 @@
 	    value: function componentDidMount() {
 	      // instantiate Video.js
 	      console.log('this player', this.player);
-	      this.handleMount(); //30秒不能正常播放，提示视频错误
+
+	      if (this.props.channelID || this.props.srouces) {
+	        this.handleMount();
+	      } //30秒不能正常播放，提示视频错误
+
 
 	      this.stopAndShowError();
 	    } // destroy player on unmount
@@ -9296,8 +9300,6 @@
 	            streamType: prevProps.streamType,
 	            preChannelID: prevProps.channelID
 	          });
-	        } else {
-	          this.player.errorHandler('notfound');
 	        }
 	      }
 
@@ -9313,7 +9315,9 @@
 	      }
 
 	      this.stopErrorTimer = setTimeout$2(function () {
-	        console.log('playing stop error', _this3.player.player_.paused(), _this3.state.isPlaying);
+	        if (!_this3.player.player_) {
+	          return;
+	        }
 
 	        if (_this3.player.player_ && _this3.player.player_.techName_ === 'Flash') {
 	          return;
@@ -9343,6 +9347,10 @@
 	      }
 
 	      this.retryTimer = setTimeout$2(function () {
+	        if (!_this4.player.player_) {
+	          return;
+	        }
+
 	        console.log('playing', _this4.player.player_.paused(), _this4.state.isPlaying, source);
 
 	        if (_this4.props.yunliMode === 'history') {
@@ -9392,6 +9400,10 @@
 	    value: function replaceNode() {
 	      var _this5 = this;
 
+	      if (!this.player.player_) {
+	        return;
+	      }
+
 	      this.player && this.player.dispose();
 
 	      if (this.container) {
@@ -9427,6 +9439,10 @@
 	      }
 
 	      this.flashTimer = setTimeout$2(function () {
+	        if (!_this6.player.player_) {
+	          return;
+	        }
+
 	        if (!_this6.player.player_.paused() && _this6.state.isPlaying) {
 	          return;
 	        }
@@ -9612,7 +9628,7 @@
 	    value: function getSouceByData(data) {
 	      if (data.code === 0) {
 	        if (!data.result.outputUrl) {
-	          this.player.errorHandler('notfound');
+	          this.player.errorHandler && this.player.errorHandler('notfound');
 	          return null;
 	        }
 
@@ -9735,7 +9751,7 @@
 	                })
 	                return
 	                */
-	                this.player && this.player.errorHandler('neterror');
+	                this.player.errorHandler && this.player.errorHandler('neterror');
 
 	              case 25:
 	                if (data) {
@@ -9743,7 +9759,7 @@
 	                }
 
 	              case 26:
-	                if (!this.player) {
+	                if (!(this.player && this.player.player_)) {
 	                  _context4.next = 40;
 	                  break;
 	                }
@@ -9767,7 +9783,9 @@
 	                return _context4.abrupt("return");
 
 	              case 33:
-	                this.showModal(5000);
+	                if (this.props.globalModal) {
+	                  this.showModal(5000);
+	                }
 
 	                setTimeout$2(function () {
 	                  console.log('playing aa', _this7.player);
@@ -10040,8 +10058,8 @@
 	  //duration: 600,
 	  yunliApiRoot: 'http://localhost:3030',
 	  //yunliApiRoot: '',
-	  beginTime: '2020-07-01T08:22:11',
-	  endTime: '2020-07-01T09:22:11',
+	  beginTime: '2020-07-02T08:22:11',
+	  endTime: '2020-07-02T09:22:11',
 	  channelID: '34020000001310000004',
 	  outputType: 'hls',
 	  playRate: 0.5,

@@ -67,7 +67,9 @@ export default class YunliVjsPlayerApi extends React.Component<
 
     console.log('this player', this.player)
 
-    this.handleMount()
+    if(this.props.channelID || this.props.srouces){
+      this.handleMount()
+    }
 
     //30秒不能正常播放，提示视频错误
     this.stopAndShowError()
@@ -111,9 +113,7 @@ export default class YunliVjsPlayerApi extends React.Component<
           streamType: prevProps.streamType,
           preChannelID: prevProps.channelID,
         })
-      } else {
-        this.player.errorHandler('notfound')
-      }
+      } 
     }
     if(prevProps.width !== this.props.width || prevProps.height !== this.props.height) {
       //this.player.src([this.state.source])
@@ -128,7 +128,9 @@ export default class YunliVjsPlayerApi extends React.Component<
     }
     
     this.stopErrorTimer = setTimeout(() => {
-      console.log('playing stop error', this.player.player_.paused(), this.state.isPlaying)
+      if(!this.player.player_){
+        return
+      }
       if(this.player.player_ && this.player.player_.techName_ === 'Flash') {
         return
       }
@@ -150,6 +152,9 @@ export default class YunliVjsPlayerApi extends React.Component<
       window.clearTimeout(this.retryTimer)
     }
     this.retryTimer = setTimeout(() => {
+      if(!this.player.player_){
+        return
+      }
       console.log('playing', this.player.player_.paused(), this.state.isPlaying, source)
       if (this.props.yunliMode === 'history') {
           //判断播放状态
@@ -189,6 +194,9 @@ export default class YunliVjsPlayerApi extends React.Component<
   }
 
   replaceNode(){
+    if(!this.player.player_){
+      return
+    }
     this.player && this.player.dispose()
     if(this.container){
       let videoEl = document.createElement('video')
@@ -215,6 +223,9 @@ export default class YunliVjsPlayerApi extends React.Component<
       clearTimeout(this.flashTimer)
     }
     this.flashTimer = setTimeout(() => {
+      if(!this.player.player_){
+        return
+      }
       if (!this.player.player_.paused() && this.state.isPlaying) {
         return
       }
@@ -354,7 +365,7 @@ export default class YunliVjsPlayerApi extends React.Component<
   getSouceByData(data) {
     if (data.code === 0) {
       if (!data.result.outputUrl) {
-        this.player.errorHandler('notfound')
+        this.player.errorHandler && this.player.errorHandler('notfound')
         return null
       }
 
@@ -428,14 +439,14 @@ export default class YunliVjsPlayerApi extends React.Component<
         return
         */
 
-        this.player && this.player.errorHandler('neterror')
+        this.player.errorHandler && this.player.errorHandler('neterror')
       }
       if(data){
         source = this.getSouceByData(data)
       }
     }
     //console.log('handleUpdate yunl ', this.player.player_.id_, source)
-    if (this.player) {
+    if (this.player && this.player.player_) {
       /*
       if(this.player.player_.techName_ === 'Flash'){
         this.player.reset()
@@ -450,7 +461,9 @@ export default class YunliVjsPlayerApi extends React.Component<
           this.keepRetry(source, 8000)
           return
         }
-        this.showModal(5000)
+        if(this.props.globalModal){
+          this.showModal(5000)
+        }
         setTimeout(() => {
           console.log('playing aa', this.player)
           if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
