@@ -1,6 +1,6 @@
 {
   "name": "@yl/vjs-player-sdk",
-  "version": "0.0.20",
+  "version": "0.0.22",
   "description": "",
   "uimodule": "YunliVjsPlayer",
   "main": "esm/index.js",

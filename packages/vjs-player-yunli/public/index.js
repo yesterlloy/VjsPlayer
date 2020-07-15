@@ -337,6 +337,188 @@
 	  }
 	};
 
+	var ceil = Math.ceil;
+	var floor = Math.floor;
+
+	// `ToInteger` abstract operation
+	// https://tc39.github.io/ecma262/#sec-tointeger
+	var toInteger = function (argument) {
+	  return isNaN(argument = +argument) ? 0 : (argument > 0 ? floor : ceil)(argument);
+	};
+
+	var min = Math.min;
+
+	// `ToLength` abstract operation
+	// https://tc39.github.io/ecma262/#sec-tolength
+	var toLength = function (argument) {
+	  return argument > 0 ? min(toInteger(argument), 0x1FFFFFFFFFFFFF) : 0; // 2 ** 53 - 1 == 9007199254740991
+	};
+
+	var max = Math.max;
+	var min$1 = Math.min;
+
+	// Helper for a popular repeating case of the spec:
+	// Let integer be ? ToInteger(index).
+	// If integer < 0, let result be max((length + integer), 0); else let result be min(integer, length).
+	var toAbsoluteIndex = function (index, length) {
+	  var integer = toInteger(index);
+	  return integer < 0 ? max(integer + length, 0) : min$1(integer, length);
+	};
+
+	// `Array.prototype.{ indexOf, includes }` methods implementation
+	var createMethod = function (IS_INCLUDES) {
+	  return function ($this, el, fromIndex) {
+	    var O = toIndexedObject($this);
+	    var length = toLength(O.length);
+	    var index = toAbsoluteIndex(fromIndex, length);
+	    var value;
+	    // Array#includes uses SameValueZero equality algorithm
+	    // eslint-disable-next-line no-self-compare
+	    if (IS_INCLUDES && el != el) while (length > index) {
+	      value = O[index++];
+	      // eslint-disable-next-line no-self-compare
+	      if (value != value) return true;
+	    // Array#indexOf ignores holes, Array#includes - not
+	    } else for (;length > index; index++) {
+	      if ((IS_INCLUDES || index in O) && O[index] === el) return IS_INCLUDES || index || 0;
+	    } return !IS_INCLUDES && -1;
+	  };
+	};
+
+	var arrayIncludes = {
+	  // `Array.prototype.includes` method
+	  // https://tc39.github.io/ecma262/#sec-array.prototype.includes
+	  includes: createMethod(true),
+	  // `Array.prototype.indexOf` method
+	  // https://tc39.github.io/ecma262/#sec-array.prototype.indexof
+	  indexOf: createMethod(false)
+	};
+
+	var hiddenKeys = {};
+
+	var indexOf = arrayIncludes.indexOf;
+
+
+	var objectKeysInternal = function (object, names) {
+	  var O = toIndexedObject(object);
+	  var i = 0;
+	  var result = [];
+	  var key;
+	  for (key in O) !has(hiddenKeys, key) && has(O, key) && result.push(key);
+	  // Don't enum bug & hidden keys
+	  while (names.length > i) if (has(O, key = names[i++])) {
+	    ~indexOf(result, key) || result.push(key);
+	  }
+	  return result;
+	};
+
+	// IE8- don't enum bug keys
+	var enumBugKeys = [
+	  'constructor',
+	  'hasOwnProperty',
+	  'isPrototypeOf',
+	  'propertyIsEnumerable',
+	  'toLocaleString',
+	  'toString',
+	  'valueOf'
+	];
+
+	// `Object.keys` method
+	// https://tc39.github.io/ecma262/#sec-object.keys
+	var objectKeys = Object.keys || function keys(O) {
+	  return objectKeysInternal(O, enumBugKeys);
+	};
+
+	var f$3 = Object.getOwnPropertySymbols;
+
+	var objectGetOwnPropertySymbols = {
+		f: f$3
+	};
+
+	// `ToObject` abstract operation
+	// https://tc39.github.io/ecma262/#sec-toobject
+	var toObject = function (argument) {
+	  return Object(requireObjectCoercible(argument));
+	};
+
+	var nativeAssign = Object.assign;
+	var defineProperty = Object.defineProperty;
+
+	// `Object.assign` method
+	// https://tc39.github.io/ecma262/#sec-object.assign
+	var objectAssign = !nativeAssign || fails(function () {
+	  // should have correct order of operations (Edge bug)
+	  if (descriptors && nativeAssign({ b: 1 }, nativeAssign(defineProperty({}, 'a', {
+	    enumerable: true,
+	    get: function () {
+	      defineProperty(this, 'b', {
+	        value: 3,
+	        enumerable: false
+	      });
+	    }
+	  }), { b: 2 })).b !== 1) return true;
+	  // should work with symbols and should have deterministic property order (V8 bug)
+	  var A = {};
+	  var B = {};
+	  // eslint-disable-next-line no-undef
+	  var symbol = Symbol();
+	  var alphabet = 'abcdefghijklmnopqrst';
+	  A[symbol] = 7;
+	  alphabet.split('').forEach(function (chr) { B[chr] = chr; });
+	  return nativeAssign({}, A)[symbol] != 7 || objectKeys(nativeAssign({}, B)).join('') != alphabet;
+	}) ? function assign(target, source) { // eslint-disable-line no-unused-vars
+	  var T = toObject(target);
+	  var argumentsLength = arguments.length;
+	  var index = 1;
+	  var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
+	  var propertyIsEnumerable = objectPropertyIsEnumerable.f;
+	  while (argumentsLength > index) {
+	    var S = indexedObject(arguments[index++]);
+	    var keys = getOwnPropertySymbols ? objectKeys(S).concat(getOwnPropertySymbols(S)) : objectKeys(S);
+	    var length = keys.length;
+	    var j = 0;
+	    var key;
+	    while (length > j) {
+	      key = keys[j++];
+	      if (!descriptors || propertyIsEnumerable.call(S, key)) T[key] = S[key];
+	    }
+	  } return T;
+	} : nativeAssign;
+
+	// `Object.assign` method
+	// https://tc39.github.io/ecma262/#sec-object.assign
+	_export({ target: 'Object', stat: true, forced: Object.assign !== objectAssign }, {
+	  assign: objectAssign
+	});
+
+	var assign = path.Object.assign;
+
+	var assign$1 = assign;
+
+	var assign$2 = assign$1;
+
+	var _extends_1 = createCommonjsModule(function (module) {
+	function _extends() {
+	  module.exports = _extends = assign$2 || function (target) {
+	    for (var i = 1; i < arguments.length; i++) {
+	      var source = arguments[i];
+
+	      for (var key in source) {
+	        if (Object.prototype.hasOwnProperty.call(source, key)) {
+	          target[key] = source[key];
+	        }
+	      }
+	    }
+
+	    return target;
+	  };
+
+	  return _extends.apply(this, arguments);
+	}
+
+	module.exports = _extends;
+	});
+
 	var aFunction$1 = function (variable) {
 	  return typeof variable == 'function' ? variable : undefined;
 	};
@@ -456,8 +638,6 @@
 	  return keys[key] || (keys[key] = uid(key));
 	};
 
-	var hiddenKeys = {};
-
 	var WeakMap$1 = global_1.WeakMap;
 	var set, get, has$1;
 
@@ -510,12 +690,6 @@
 	  has: has$1,
 	  enforce: enforce,
 	  getterFor: getterFor
-	};
-
-	// `ToObject` abstract operation
-	// https://tc39.github.io/ecma262/#sec-toobject
-	var toObject = function (argument) {
-	  return Object(requireObjectCoercible(argument));
 	};
 
 	var correctPrototypeGetter = !fails(function () {
@@ -582,96 +756,6 @@
 	var iteratorsCore = {
 	  IteratorPrototype: IteratorPrototype,
 	  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS
-	};
-
-	var ceil = Math.ceil;
-	var floor = Math.floor;
-
-	// `ToInteger` abstract operation
-	// https://tc39.github.io/ecma262/#sec-tointeger
-	var toInteger = function (argument) {
-	  return isNaN(argument = +argument) ? 0 : (argument > 0 ? floor : ceil)(argument);
-	};
-
-	var min = Math.min;
-
-	// `ToLength` abstract operation
-	// https://tc39.github.io/ecma262/#sec-tolength
-	var toLength = function (argument) {
-	  return argument > 0 ? min(toInteger(argument), 0x1FFFFFFFFFFFFF) : 0; // 2 ** 53 - 1 == 9007199254740991
-	};
-
-	var max = Math.max;
-	var min$1 = Math.min;
-
-	// Helper for a popular repeating case of the spec:
-	// Let integer be ? ToInteger(index).
-	// If integer < 0, let result be max((length + integer), 0); else let result be min(integer, length).
-	var toAbsoluteIndex = function (index, length) {
-	  var integer = toInteger(index);
-	  return integer < 0 ? max(integer + length, 0) : min$1(integer, length);
-	};
-
-	// `Array.prototype.{ indexOf, includes }` methods implementation
-	var createMethod = function (IS_INCLUDES) {
-	  return function ($this, el, fromIndex) {
-	    var O = toIndexedObject($this);
-	    var length = toLength(O.length);
-	    var index = toAbsoluteIndex(fromIndex, length);
-	    var value;
-	    // Array#includes uses SameValueZero equality algorithm
-	    // eslint-disable-next-line no-self-compare
-	    if (IS_INCLUDES && el != el) while (length > index) {
-	      value = O[index++];
-	      // eslint-disable-next-line no-self-compare
-	      if (value != value) return true;
-	    // Array#indexOf ignores holes, Array#includes - not
-	    } else for (;length > index; index++) {
-	      if ((IS_INCLUDES || index in O) && O[index] === el) return IS_INCLUDES || index || 0;
-	    } return !IS_INCLUDES && -1;
-	  };
-	};
-
-	var arrayIncludes = {
-	  // `Array.prototype.includes` method
-	  // https://tc39.github.io/ecma262/#sec-array.prototype.includes
-	  includes: createMethod(true),
-	  // `Array.prototype.indexOf` method
-	  // https://tc39.github.io/ecma262/#sec-array.prototype.indexof
-	  indexOf: createMethod(false)
-	};
-
-	var indexOf = arrayIncludes.indexOf;
-
-
-	var objectKeysInternal = function (object, names) {
-	  var O = toIndexedObject(object);
-	  var i = 0;
-	  var result = [];
-	  var key;
-	  for (key in O) !has(hiddenKeys, key) && has(O, key) && result.push(key);
-	  // Don't enum bug & hidden keys
-	  while (names.length > i) if (has(O, key = names[i++])) {
-	    ~indexOf(result, key) || result.push(key);
-	  }
-	  return result;
-	};
-
-	// IE8- don't enum bug keys
-	var enumBugKeys = [
-	  'constructor',
-	  'hasOwnProperty',
-	  'isPrototypeOf',
-	  'propertyIsEnumerable',
-	  'toLocaleString',
-	  'toString',
-	  'valueOf'
-	];
-
-	// `Object.keys` method
-	// https://tc39.github.io/ecma262/#sec-object.keys
-	var objectKeys = Object.keys || function keys(O) {
-	  return objectKeysInternal(O, enumBugKeys);
 	};
 
 	// `Object.defineProperties` method
@@ -795,7 +879,7 @@
 	  return '[object ' + classof(this) + ']';
 	};
 
-	var defineProperty = objectDefineProperty.f;
+	var defineProperty$1 = objectDefineProperty.f;
 
 
 
@@ -807,7 +891,7 @@
 	  if (it) {
 	    var target = STATIC ? it : it.prototype;
 	    if (!has(target, TO_STRING_TAG$2)) {
-	      defineProperty(target, TO_STRING_TAG$2, { configurable: true, value: TAG });
+	      defineProperty$1(target, TO_STRING_TAG$2, { configurable: true, value: TAG });
 	    }
 	    if (SET_METHOD && !toStringTagSupport) {
 	      createNonEnumerableProperty(target, 'toString', objectToString);
@@ -1220,12 +1304,12 @@
 
 	// `Object.getOwnPropertyNames` method
 	// https://tc39.github.io/ecma262/#sec-object.getownpropertynames
-	var f$3 = Object.getOwnPropertyNames || function getOwnPropertyNames(O) {
+	var f$4 = Object.getOwnPropertyNames || function getOwnPropertyNames(O) {
 	  return objectKeysInternal(O, hiddenKeys$1);
 	};
 
 	var objectGetOwnPropertyNames = {
-		f: f$3
+		f: f$4
 	};
 
 	var nativeGetOwnPropertyNames = objectGetOwnPropertyNames.f;
@@ -1244,19 +1328,13 @@
 	};
 
 	// fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
-	var f$4 = function getOwnPropertyNames(it) {
+	var f$5 = function getOwnPropertyNames(it) {
 	  return windowNames && toString$1.call(it) == '[object Window]'
 	    ? getWindowNames(it)
 	    : nativeGetOwnPropertyNames(toIndexedObject(it));
 	};
 
 	var objectGetOwnPropertyNamesExternal = {
-		f: f$4
-	};
-
-	var f$5 = Object.getOwnPropertySymbols;
-
-	var objectGetOwnPropertySymbols = {
 		f: f$5
 	};
 
@@ -1266,11 +1344,11 @@
 		f: f$6
 	};
 
-	var defineProperty$1 = objectDefineProperty.f;
+	var defineProperty$2 = objectDefineProperty.f;
 
 	var defineWellKnownSymbol = function (NAME) {
 	  var Symbol = path.Symbol || (path.Symbol = {});
-	  if (!has(Symbol, NAME)) defineProperty$1(Symbol, NAME, {
+	  if (!has(Symbol, NAME)) defineProperty$2(Symbol, NAME, {
 	    value: wellKnownSymbolWrapped.f(NAME)
 	  });
 	};
@@ -1832,7 +1910,7 @@
 
 	var from_1$2 = from_1$1;
 
-	var defineProperty$2 = Object.defineProperty;
+	var defineProperty$3 = Object.defineProperty;
 	var cache = {};
 
 	var thrower = function (it) { throw it; };
@@ -1849,7 +1927,7 @@
 	    if (ACCESSORS && !descriptors) return true;
 	    var O = { length: -1 };
 
-	    if (ACCESSORS) defineProperty$2(O, 1, { enumerable: true, get: thrower });
+	    if (ACCESSORS) defineProperty$3(O, 1, { enumerable: true, get: thrower });
 	    else O[1] = 1;
 
 	    method.call(O, argument0, argument1);
@@ -1966,9 +2044,9 @@
 	if (Object.defineProperty.sham) defineProperty.sham = true;
 	});
 
-	var defineProperty$3 = defineProperty_1;
+	var defineProperty$4 = defineProperty_1;
 
-	var defineProperty$4 = defineProperty$3;
+	var defineProperty$5 = defineProperty$4;
 
 	// `Object.defineProperties` method
 	// https://tc39.github.io/ecma262/#sec-object.defineproperties
@@ -2220,84 +2298,6 @@
 	var construct$2 = construct$1;
 
 	var construct$3 = construct$2;
-
-	var nativeAssign = Object.assign;
-	var defineProperty$5 = Object.defineProperty;
-
-	// `Object.assign` method
-	// https://tc39.github.io/ecma262/#sec-object.assign
-	var objectAssign = !nativeAssign || fails(function () {
-	  // should have correct order of operations (Edge bug)
-	  if (descriptors && nativeAssign({ b: 1 }, nativeAssign(defineProperty$5({}, 'a', {
-	    enumerable: true,
-	    get: function () {
-	      defineProperty$5(this, 'b', {
-	        value: 3,
-	        enumerable: false
-	      });
-	    }
-	  }), { b: 2 })).b !== 1) return true;
-	  // should work with symbols and should have deterministic property order (V8 bug)
-	  var A = {};
-	  var B = {};
-	  // eslint-disable-next-line no-undef
-	  var symbol = Symbol();
-	  var alphabet = 'abcdefghijklmnopqrst';
-	  A[symbol] = 7;
-	  alphabet.split('').forEach(function (chr) { B[chr] = chr; });
-	  return nativeAssign({}, A)[symbol] != 7 || objectKeys(nativeAssign({}, B)).join('') != alphabet;
-	}) ? function assign(target, source) { // eslint-disable-line no-unused-vars
-	  var T = toObject(target);
-	  var argumentsLength = arguments.length;
-	  var index = 1;
-	  var getOwnPropertySymbols = objectGetOwnPropertySymbols.f;
-	  var propertyIsEnumerable = objectPropertyIsEnumerable.f;
-	  while (argumentsLength > index) {
-	    var S = indexedObject(arguments[index++]);
-	    var keys = getOwnPropertySymbols ? objectKeys(S).concat(getOwnPropertySymbols(S)) : objectKeys(S);
-	    var length = keys.length;
-	    var j = 0;
-	    var key;
-	    while (length > j) {
-	      key = keys[j++];
-	      if (!descriptors || propertyIsEnumerable.call(S, key)) T[key] = S[key];
-	    }
-	  } return T;
-	} : nativeAssign;
-
-	// `Object.assign` method
-	// https://tc39.github.io/ecma262/#sec-object.assign
-	_export({ target: 'Object', stat: true, forced: Object.assign !== objectAssign }, {
-	  assign: objectAssign
-	});
-
-	var assign = path.Object.assign;
-
-	var assign$1 = assign;
-
-	var assign$2 = assign$1;
-
-	var _extends_1 = createCommonjsModule(function (module) {
-	function _extends() {
-	  module.exports = _extends = assign$2 || function (target) {
-	    for (var i = 1; i < arguments.length; i++) {
-	      var source = arguments[i];
-
-	      for (var key in source) {
-	        if (Object.prototype.hasOwnProperty.call(source, key)) {
-	          target[key] = source[key];
-	        }
-	      }
-	    }
-
-	    return target;
-	  };
-
-	  return _extends.apply(this, arguments);
-	}
-
-	module.exports = _extends;
-	});
 
 	var concat = entryVirtual('Array').concat;
 
@@ -4654,7 +4654,7 @@
 
 
 	var descriptors$1 = !fails$1(function () {
-	  return defineProperty$4({}, 1, {
+	  return defineProperty$5({}, 1, {
 	    get: function get() {
 	      return 7;
 	    }
@@ -4747,7 +4747,7 @@
 
 
 	var ie8DomDefine$1 = !descriptors$1 && !fails$1(function () {
-	  return defineProperty$4(documentCreateElement$1('div'), 'a', {
+	  return defineProperty$5(documentCreateElement$1('div'), 'a', {
 	    get: function get() {
 	      return 7;
 	    }
@@ -4836,7 +4836,7 @@
 	  return it;
 	};
 
-	var nativeDefineProperty$2 = defineProperty$4; // `Object.defineProperty` method
+	var nativeDefineProperty$2 = defineProperty$5; // `Object.defineProperty` method
 	// https://tc39.github.io/ecma262/#sec-object.defineproperty
 
 	var f$2$1 = descriptors$1 ? nativeDefineProperty$2 : function defineProperty(O, P, Attributes) {
@@ -5018,7 +5018,7 @@
 	  });
 	};
 
-	var defineProperty$9 = defineProperty$4;
+	var defineProperty$9 = defineProperty$5;
 	var cache$1 = {};
 
 	var thrower$1 = function thrower(it) {
@@ -5614,7 +5614,7 @@
 	        this_.readyCallback_();
 	      }
 
-	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.options_.keepAlive) {
+	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.keepAlive) {
 	        this_._keepAlive();
 	      }
 	    });
@@ -5755,7 +5755,7 @@
 	  f: f$3$1
 	};
 	var nativeAssign$1 = assign$4;
-	var defineProperty$1$1 = defineProperty$4; // `Object.assign` method
+	var defineProperty$1$1 = defineProperty$5; // `Object.assign` method
 	// https://tc39.github.io/ecma262/#sec-object.assign
 
 	var objectAssign$1 = !nativeAssign$1 || fails$1(function () {
@@ -6484,6 +6484,10 @@
 	}, {
 	  parseFloat: numberParseFloat$1
 	});
+
+	var _parseFloat$3 = path$1.parseFloat;
+	var _parseFloat$1$1 = _parseFloat$3;
+	var _parseFloat$2$1 = _parseFloat$1$1;
 
 	var $filter$1 = filter$2(arrayIteration$1);
 
@@ -9081,7 +9085,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.20";
+	var version$1$1 = "0.0.21";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -9211,11 +9215,18 @@
 
 
 	  YunliVjsPlayer.prototype.src = function (sources) {
+	    var _this = this;
+
 	    sources = this._parseSource(sources);
 	    this.options_.sources = sources;
 
 	    if (this.player_) {
 	      this.player_.src(sources);
+	      setTimeout$1$1(function () {
+	        if (_this.options_.playRate && _parseFloat$2$1(_this.options_.playRate) !== 1) {
+	          _this.changePlayRate(_this.options_.playRate);
+	        }
+	      }, 200);
 	    }
 	  };
 	  /**
@@ -9346,7 +9357,7 @@
 
 	function ownKeys$1(object, enumerableOnly) { var keys = keys$3(object); if (getOwnPropertySymbols$2) { var symbols = getOwnPropertySymbols$2(object); if (enumerableOnly) symbols = filter$2(symbols).call(symbols, function (sym) { return getOwnPropertyDescriptor$3(object, sym).enumerable; }); keys.push.apply(keys, symbols); } return keys; }
 
-	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context9; forEach$2(_context9 = ownKeys$1(Object(source), true)).call(_context9, function (key) { defineProperty$8(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context10; forEach$2(_context10 = ownKeys$1(Object(source))).call(_context10, function (key) { defineProperty$4(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
+	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context9; forEach$2(_context9 = ownKeys$1(Object(source), true)).call(_context9, function (key) { defineProperty$8(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context10; forEach$2(_context10 = ownKeys$1(Object(source))).call(_context10, function (key) { defineProperty$5(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
 
 	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = getPrototypeOf$3(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = getPrototypeOf$3(this).constructor; result = construct$3(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return possibleConstructorReturn(this, result); }; }
 
@@ -9718,6 +9729,7 @@
 	                    var playRate = this_.props.playRate;
 
 	                    if (this_.player && playRate && !isNaN(_parseFloat$2(playRate))) {
+	                      console.log('will change playrate');
 	                      this_.player.changePlayRate(_parseFloat$2(playRate));
 	                    }
 
@@ -9985,6 +9997,7 @@
 	              case 44:
 	                //改变播放器倍率
 	                if (this.player && playRate && !isNaN(_parseFloat$2(playRate))) {
+	                  console.log('will change playrate');
 	                  this.player.changePlayRate(_parseFloat$2(playRate));
 	                }
 
@@ -10148,7 +10161,7 @@
 	    value: function render() {
 	      var _this8 = this;
 
-	      console.log('render api', this, stringify$2(this.props));
+	      console.log('render api', this);
 	      var _this$props4 = this.props,
 	          _this$props4$height = _this$props4.height,
 	          height = _this$props4$height === void 0 ? '100%' : _this$props4$height,
@@ -10211,67 +10224,55 @@
 	      source = _useState2[0],
 	      setSource = _useState2[1];
 
-	  setTimeout$2(function () {
-
-	    /*
-	    const players = (window as any).yunliPlayers_
-	    const player: any = Object.values(players)[0]
-	    console.warn('ylplayer', player)
-	    if(player){
-	    player.player_.on('timeupdate', function(){
-	      const curtime = player.player_.currentTime()
-	      console.warn('ccccc', curtime)
-	    })
-	     setTimeout(() => {
-	      console.warn('jum 50')
-	      player.ylJumpTime = 50
-	      player.jumpVideoTime(50)
-	    }, 5000)
+	  var playerIn = React.useRef();
+	  var options = {
+	    //sources: [source],
+	    autoplay: true,
+	    controls: true,
+	    width: '600px',
+	    height: '800px',
+	    techOrder: ['html5', 'flvjs', 'flash'],
+	    //yunliMode: 'live',
+	    fluid: false,
+	    yunliMode: 'history',
+	    //duration: 600,
+	    yunliApiRoot: 'http://localhost:3030',
+	    //yunliApiRoot: '',
+	    beginTime: '2020-07-15T08:22:11',
+	    endTime: '2020-07-15T09:22:11',
+	    channelID: '34020000001310000004',
+	    outputType: 'hls',
+	    playRate: 2,
+	    globalControls: true,
+	    xhr: {//withCredentials: true,
+	    },
+	    //请求超时时间
+	    timeout: 10000,
+	    flvjs: {
+	      enableWorker: false
+	    },
+	    flash: {
+	      swf: 'lib/video-js.swf'
 	    }
-	    */
-	  }, 1000);
-
-	  var oopt = {
-	    "yunliMode": false,
-	    "beginTime": "",
-	    "endTime": "",
-	    "duration": "",
-	    "eventMode": "monitor",
-	    "controls": false,
-	    "autoplay": true,
-	    "yunliApiRoot": "",
-	    "outputType": "hls",
-	    "width": "100%",
-	    "height": "300px",
-	    "useCache": true,
-	    "waitingInterval": 3000,
-	    "autoRetry": true,
-	    "muted": true,
-	    "fluid": false,
-	    "errorTexts": {
-	      "timeout": "连接超时",
-	      "offline": "无网络",
-	      "shutdown": "视频中断",
-	      "notfound": "原文件失效，请重新同步"
-	    },
-	    "xhr": {
-	      "withCredentials": true,
-	      "headers": {
-	        "Authorization": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY2NvdW50SWQiOiIzZjRlMmI4NzE5MmNkY2MyM2U5OGMzMTdhZTEwMGQ3NSIsInJhbmRvbSI6MTAyLCJncm91cElkIjoiMmFmZDE0NWM4MDY0MzFkMmQzMjkwMWZiMDIwYTNhMzgiLCJhcHBJZCI6InByaXNvbiIsInVzZXJJZCI6IjNmNGUyYjg3MTkyY2RjYzIzZTk4YzMxN2FlMTAwZDc1IiwidXVJZCI6IjJiNTRhNzEwZTVlMDQ3YTdiOTQyOGQ2ZmI2YWY4Mjg4IiwiaWF0IjoxNTk0NjkzNDg1LCJ1c2VybmFtZSI6InN1cGVyYWRtaW4ifQ.onyLAJgkjGNt-ZygbrGl6pniq8kh5FWf478wIItJ1B8"
-	      }
-	    },
-	    "id": "video-media",
-	    "sources": [{
-	      "src": "http://minio.shanxi-dev.com/default/yunli/security/1594712399719_401935862_3977179025_20191024213227.mp4",
-	      "type": "video/mp4"
-	    }]
 	  };
-	  return /*#__PURE__*/React__default.createElement("div", {
-	    style: {
-	      width: '600px',
-	      height: '450px'
+
+	  if (source) {
+	    options.sources = [source];
+	  }
+
+	  setTimeout$2(function () {
+	    console.log('player current', playerIn.current);
+
+	    if (playerIn.current) {
+	      playerIn.current.player.src(playerIn.current.player.options_.sources);
 	    }
-	  }, /*#__PURE__*/React__default.createElement(YunliVjsPlayerApi, oopt));
+	  }, 20000);
+
+	  return /*#__PURE__*/React__default.createElement("div", {
+	    style: {}
+	  }, /*#__PURE__*/React__default.createElement(YunliVjsPlayerApi, _extends_1({
+	    ref: playerIn
+	  }, options)));
 	};
 
 	ReactDOM.render( /*#__PURE__*/React__default.createElement(TestCont, null), document.getElementById('app'));

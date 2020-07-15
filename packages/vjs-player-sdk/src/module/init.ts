@@ -184,7 +184,7 @@ export function initMixin(YunliVjsPlayer) {
           this_.options_.yunliMode === 'live' || 
           this_.options_.yunliMode === 'history'
         ) &&
-        this_.options_.keepAlive 
+        this_.keepAlive 
         ){
         this_._keepAlive()
       }

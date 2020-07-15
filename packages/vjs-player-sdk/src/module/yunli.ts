@@ -162,6 +162,7 @@ export function yunliMixin(YunliVjsPlayer: any) {
       const data = JSON.parse(resp.body)
       if(data.code === 0){
         this_.src(this_.options_.sources)
+        
         this_.player_.one('play', function(){
           //this_.player_.currentTime(time)
           //this_.updateBarAfterJump() 

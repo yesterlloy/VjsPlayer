@@ -3763,7 +3763,7 @@
 	        this_.readyCallback_();
 	      }
 
-	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.options_.keepAlive) {
+	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.keepAlive) {
 	        this_._keepAlive();
 	      }
 	    });
@@ -4633,6 +4633,10 @@
 	}, {
 	  parseFloat: numberParseFloat$1
 	});
+
+	var _parseFloat$3 = path$1.parseFloat;
+	var _parseFloat$1$1 = _parseFloat$3;
+	var _parseFloat$2$1 = _parseFloat$1$1;
 
 	var $filter$1 = filter$2(arrayIteration$1);
 
@@ -7230,7 +7234,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.20";
+	var version$1$1 = "0.0.22";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -7360,11 +7364,18 @@
 
 
 	  YunliVjsPlayer.prototype.src = function (sources) {
+	    var _this = this;
+
 	    sources = this._parseSource(sources);
 	    this.options_.sources = sources;
 
 	    if (this.player_) {
 	      this.player_.src(sources);
+	      setTimeout$1(function () {
+	        if (_this.options_.playRate && _parseFloat$2$1(_this.options_.playRate) !== 1) {
+	          _this.changePlayRate(_this.options_.playRate);
+	        }
+	      }, 200);
 	    }
 	  };
 	  /**

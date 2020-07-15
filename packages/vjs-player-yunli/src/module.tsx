@@ -314,6 +314,8 @@ export default class YunliVjsPlayerApi extends React.Component<
         //改变播放器倍率
         let playRate = this_.props.playRate
         if (this_.player && playRate && !isNaN(parseFloat(playRate))) {
+
+          console.log('will change playrate')
           this_.player.changePlayRate(parseFloat(playRate))
         }
 
@@ -494,6 +496,7 @@ export default class YunliVjsPlayerApi extends React.Component<
 
     //改变播放器倍率
     if (this.player && playRate && !isNaN(parseFloat(playRate))) {
+      console.log('will change playrate')
       this.player.changePlayRate(parseFloat(playRate))
     }
 
@@ -620,7 +623,7 @@ export default class YunliVjsPlayerApi extends React.Component<
   // so videojs won't create additional wrapper in the DOM
   // see https://github.com/videojs/video.js/pull/3856
   render() {
-    console.log('render api', this, JSON.stringify(this.props))
+    console.log('render api', this)
     let { height = '100%', width = '100%' } = this.props
     const { error } = this.state
 

@@ -59,6 +59,11 @@ export function lifecircleMixin(YunliVjsPlayer) {
     this.options_.sources = sources
     if (this.player_) {
       this.player_.src(sources)
+      setTimeout(() => {
+        if (this.options_.playRate && parseFloat(this.options_.playRate) !== 1) {
+          this.changePlayRate(this.options_.playRate)
+        }
+        }, 200)
     }
   }
 
