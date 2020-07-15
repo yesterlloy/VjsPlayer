@@ -65,9 +65,7 @@ export default class YunliVjsPlayerApi extends React.Component<
   componentDidMount() {
     // instantiate Video.js
 
-    console.log('this player', this.player)
-
-    if(this.props.channelID || this.props.srouces){
+    if(this.props.channelID || this.props.sources){
       this.handleMount()
     }
 
@@ -115,11 +113,15 @@ export default class YunliVjsPlayerApi extends React.Component<
         })
       } 
     }
-    if(prevProps.width !== this.props.width || prevProps.height !== this.props.height) {
-      //this.player.src([this.state.source])
-      //this.player.player_.el_.style.width = this.props.width
-      //this.player.player_.el_.style.height = this.props.height
+
+    if(!this.props.yunliMode && prevProps.sources !== this.props.sources){
+      if(this.player.player_){
+        this.player.src(this.props.sources)
+      } else {
+        this.handleMount()
+      }
     }
+
   }
 
   stopAndShowError() {
@@ -273,7 +275,7 @@ export default class YunliVjsPlayerApi extends React.Component<
   async handleMount() {
     console.log('handle mount')
     let data = {}
-    let sources: any = []
+    let sources: any = null 
 
     if(!this.props.yunliMode && this.props.sources) {
       sources = this.props.sources
@@ -301,7 +303,7 @@ export default class YunliVjsPlayerApi extends React.Component<
         sources = [this.getSouceByData(data)]
       }
     }
-    if (sources.length > 0) {
+    if (sources) {
       let opts = { ...this.props }
       opts.sources = sources
       
@@ -618,7 +620,7 @@ export default class YunliVjsPlayerApi extends React.Component<
   // so videojs won't create additional wrapper in the DOM
   // see https://github.com/videojs/video.js/pull/3856
   render() {
-    console.log('render api', this)
+    console.log('render api', this, JSON.stringify(this.props))
     let { height = '100%', width = '100%' } = this.props
     const { error } = this.state
 

@@ -4004,7 +4004,7 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.player_.options_.sources[0].sessionId || ''),
+	      url: concat$2(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
 	      withCredentials: true,
 	      json: true,
 	      headers: {
@@ -4038,7 +4038,8 @@
 	    };
 	    var opt = {
 	      method: 'PUT',
-	      url: concat$2(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.player_.options_.sources[0].sessionID || ''),
+	      url: concat$2(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
+	      withCredentials: true,
 	      headers: {
 	        Accept: 'application/json'
 	      },
@@ -4282,7 +4283,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.14";
+	var version$1 = "0.0.19";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4446,7 +4447,7 @@
 	          src: source,
 	          type: getSourceType(source)
 	        };
-	      } else if (source.src && !source.type) {
+	      } else if (source && source.src && !source.type) {
 	        source.type = getSourceType(source.src);
 	      }
 	    });
@@ -4462,8 +4463,8 @@
 	    console.log('rate in', rate);
 
 	    if (this.player_) {
-	      this.player_.playbackRate(rate);
-	      this.player_.trigger('ratechange', rate);
+	      this.playbackRate = rate;
+	      this.player_.playbackRate(rate); //this.player_.trigger('ratechange',rate)
 	    }
 	  };
 
@@ -4539,16 +4540,16 @@
 	  autoplay: true,
 	  techOrder: ['html5', 'flvjs', 'flash'],
 	  yunliMode: 'history',
-	  duration: 10,
+	  //duration: 10,
 	  muted: true,
 	  loop: false,
 	  autoRetry: true,
 	  waitingInterval: 5000,
 	  maxRetryTime: 4,
-	  //beginTime: '2019-07-08T09:20:11',
-	  //endTime: '2019-07-08T09:30:11',
-	  //yunliApiRoot: 'http://192.168.1.102:8060',
-	  yunliApiRoot: '',
+	  beginTime: '2020-07-05T09:20:11',
+	  endTime: '2020-07-05T09:30:11',
+	  yunliApiRoot: 'http://localhost:3030',
+	  //yunliApiRoot: '',
 	  flvjs: {
 	    //flvjs的配置，
 	    //详情参考: https://github.com/bilibili/flv.js/blob/master/docs/api.md

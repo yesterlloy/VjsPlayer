@@ -168,6 +168,7 @@ export function yunliMixin(YunliVjsPlayer: any) {
         })
       }
     })
+
   }
 
   /**

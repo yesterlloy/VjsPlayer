@@ -8922,7 +8922,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.19";
+	var version$1$1 = "0.0.20";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -9247,9 +9247,7 @@
 	    key: "componentDidMount",
 	    value: function componentDidMount() {
 	      // instantiate Video.js
-	      console.log('this player', this.player);
-
-	      if (this.props.channelID || this.props.srouces) {
+	      if (this.props.channelID || this.props.sources) {
 	        this.handleMount();
 	      } //30秒不能正常播放，提示视频错误
 
@@ -9300,7 +9298,13 @@
 	        }
 	      }
 
-	      if (prevProps.width !== this.props.width || prevProps.height !== this.props.height) ;
+	      if (!this.props.yunliMode && prevProps.sources !== this.props.sources) {
+	        if (this.player.player_) {
+	          this.player.src(this.props.sources);
+	        } else {
+	          this.handleMount();
+	        }
+	      }
 	    }
 	  }, {
 	    key: "stopAndShowError",
@@ -9497,7 +9501,7 @@
 	              case 0:
 	                console.log('handle mount');
 	                data = {};
-	                sources = [];
+	                sources = null;
 
 	                if (!(!this.props.yunliMode && this.props.sources)) {
 	                  _context3.next = 7;
@@ -9545,7 +9549,7 @@
 	                }
 
 	              case 20:
-	                if (sources.length > 0) {
+	                if (sources) {
 	                  opts = _objectSpread({}, this.props);
 	                  opts.sources = sources;
 	                  this_ = this;
@@ -9985,7 +9989,7 @@
 	    value: function render() {
 	      var _this8 = this;
 
-	      console.log('render api', this);
+	      console.log('render api', this, stringify$2(this.props));
 	      var _this$props4 = this.props,
 	          _this$props4$height = _this$props4.height,
 	          height = _this$props4$height === void 0 ? '100%' : _this$props4$height,

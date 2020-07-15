@@ -1,6 +1,6 @@
 {
   "name": "@yl/vjs-player-yunli",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "description": "",
   "uimodule": "YunliVjsPlayerWithApi",
   "main": "esm/index.js",
