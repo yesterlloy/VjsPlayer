@@ -2,6 +2,7 @@ import { initMixin } from './init'
 import { eventsMixin } from './events'
 import { yunliMixin } from './yunli'
 import { snapMixin } from './snap'
+import { recordMixin } from './record'
 import { lifecircleMixin } from './lifecircle'
 import './index.scss'
 
@@ -14,6 +15,7 @@ function YunliVjsPlayer(el: any, options: any, readyCallback?: any) {
 
 initMixin(YunliVjsPlayer)
 snapMixin(YunliVjsPlayer)
+recordMixin(YunliVjsPlayer)
 eventsMixin(YunliVjsPlayer)
 yunliMixin(YunliVjsPlayer)
 lifecircleMixin(YunliVjsPlayer)

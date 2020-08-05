@@ -11,14 +11,14 @@
 import videojs from 'video.js'
 
 export function snapMixin(YunliVjsPlayer) {
-  YunliVjsPlayer.prototype.addSnapButton = function() {
+  YunliVjsPlayer.prototype._addSnapButton = function() {
     const this_ = this
     const snapOptions = this.options_.snap || { autoSave: true }
     const Button = videojs.getComponent('Button')
     const snapButton = videojs.extend(Button, {
       constructor: function() {
         Button.apply(this, arguments)
-        this.controlText('snap')
+        this.controlText('Snap')
       },
       handleClick: function () {
         const base64 = this_.getSnapShot()

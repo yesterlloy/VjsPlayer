@@ -9,8 +9,7 @@ export function eventsMixin(YunliVjsPlayer) {
     const player = this.player_
 
     window.clearTimeout(this.waitingTimer)
-    if(this.options_.autoRetry){
-      this.retryTime = 0
+    if(type !== 'timeout' && this.autoRetry){
       this._handleWaiting.call(this)
     }
     silencePromise(player.pause())

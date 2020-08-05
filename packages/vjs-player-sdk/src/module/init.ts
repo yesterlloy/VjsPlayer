@@ -42,6 +42,8 @@ export function initMixin(YunliVjsPlayer) {
     this.retryTime = 0
     //最多重试次数
     this.maxRetryTime = options.maxRetryTime || 3
+    //是否自动重试
+    this.autoRetry = options.autoRety !== undefined ? options.autoRetry : true
     //加载中重试前等待时间
     this.waitingInterval = options.waitingInterval || 5000
     this.waitingTimer = null
@@ -71,7 +73,11 @@ export function initMixin(YunliVjsPlayer) {
     // 添加语言
     this.addLang()
 
-    this.addSnapButton()
+    this._addSnapButton()
+    //添加录制功能
+    if(this.options_.record){
+      this._addRecordButton()
+    }
 
     const onLineHandler = e => {
       console.log(e, "you're online")
@@ -111,6 +117,7 @@ export function initMixin(YunliVjsPlayer) {
       'liveDisplay',
       'seekToLive',
       'customControlSpacer',
+      'recordButton',
       'snapButton',
       'playbackRateMenuButton',
       'chaptersButton',
@@ -135,6 +142,7 @@ export function initMixin(YunliVjsPlayer) {
       controls: true,
       autoplay: false,
       techOrder: ['html5', 'flvjs', 'flash'],
+      record: false,
       snap: {
         autoSave: true,
       },

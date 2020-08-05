@@ -1,0 +1,6 @@
+/**
+ * @license
+ * yunli-vjs-player-yunli.js <%= version %> <https://yunlizhihui.com>
+ * <%= copyright %>
+ * Available under Apache License Version 2.0
+ */

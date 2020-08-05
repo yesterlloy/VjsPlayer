@@ -15,9 +15,9 @@ let options: any = {
   width: '600px',
   height: '800px',
   techOrder: ['html5', 'flvjs', 'flash'],
-  //yunliMode: 'live',
+  yunliMode: 'live',
   fluid: false,
-  yunliMode: 'history',
+  //yunliMode: 'history',
   //duration: 600,
   yunliApiRoot: 'http://localhost:3030',
   //yunliApiRoot: '',
@@ -25,7 +25,7 @@ let options: any = {
   endTime: '2020-07-15T09:22:11',
   channelID: '34020000001310000004',
   outputType: 'hls',
-  playRate: 2,
+  //playRate: 2,
   globalControls: true,
   xhr: {
     //withCredentials: true,
@@ -33,6 +33,17 @@ let options: any = {
 
   //请求超时时间
   timeout: 10000,
+  /*
+  plugins: {
+    record: {
+      image: false,
+      audio: false,
+      video: true,
+      maxLength: 5,
+      debug: true
+    }
+  },
+  */
   flvjs: {
     enableWorker: false,
   },
@@ -46,9 +57,7 @@ if(source){
 
 setTimeout(() => {
   console.log('player current', playerIn.current)
-  if(playerIn.current){
-    playerIn.current.player.src(playerIn.current.player.options_.sources)
-  }
+  
 
 }, 20000)
 

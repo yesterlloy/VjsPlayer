@@ -31,7 +31,7 @@ let source: any = {
   //type: 'video/x-flv',
   //sessionID: "21030348001320000060",
   //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
-  sessionId: "http-2982781-1592561545-284",
+  //sessionId: "http-2982781-1592561545-284",
   src: "http://39.98.165.66:9599/yunli/ai/video/video_his/http-2984076-1592562840-288.m3u8"
 }
 
@@ -61,11 +61,11 @@ let options = {
   //duration: 10,
   muted: true,
   loop: false,
-  autoRetry: true,
-  waitingInterval: 5000,
+  autoRetry: false,
+  waitingInterval: 1000,
   maxRetryTime: 4,
-  beginTime: '2020-07-05T09:20:11',
-  endTime: '2020-07-05T09:30:11',
+  beginTime: '2020-08-04T09:20:11',
+  endTime: '2020-08-04T10:30:11',
   yunliApiRoot: 'http://localhost:3030',
   //yunliApiRoot: '',
   flvjs: {
@@ -193,9 +193,31 @@ let btn1 = document.createElement('button')
 let rate = 2 
 btn1.onclick = e => {
   e && e.preventDefault()
+  let video: any = document.getElementsByTagName('video')[0]
+  console.group('click')
+  console.log('video', video)
+  
+  let copyVideo: any = document.getElementById('copyvideo')
+  console.log('copyvideo', copyVideo)
+
+  let stream = null
+  const fps = 0
+  if(video.captureStream){
+    console.log('cap')
+    stream = video.captureStream(fps)
+  } else if(video.mozCaptureStream) {
+    console.log('mozcap')
+    stream = video.mozCaptureStream(fps)
+  } else {
+    console.log('not support')
+    return
+  }
+  console.log('stream', stream)
+  copyVideo.srcObject = stream
+  console.groupEnd()
+  /*
   player.changePlayRate(rate)
   rate = rate === 2 ? 1 : 2
-  /*
   const base64 = player.getSnapShot()
 
   let snapImg: any = document.querySelector('.snap')
@@ -212,9 +234,15 @@ document.body.appendChild(btn1)
 
 let btn = document.createElement('button')
 btn.onclick = e => {
+  if(player.recording){
+    player.stopRecording()
+  } else {
+
+    player.startRecording()
+  }
+  /*
   e && e.preventDefault()
   player.jumpVideoTime(30)
-  /*
   const base64 = player.getSnapShot()
 
   let snapImg: any = document.querySelector('.snap')
@@ -226,5 +254,5 @@ btn.onclick = e => {
   snapImg.src = base64
   */
 }
-btn.innerHTML = 'jump 30'
+btn.innerHTML = 'start record'
 document.body.appendChild(btn)

@@ -7,6 +7,13 @@ import { terser } from 'rollup-plugin-terser'
 import babelOptions from './babelOptions'
 import url from 'postcss-url'
 import pkg from '../package.json'
+import _ from 'lodash'
+import fs from 'fs'
+
+const compiledLicense = _.template(fs.readFileSync('./license-header.txt', 'utf8'));
+const bannerData = _.pick(pkg, ['version', 'copyright']);
+const banner = compiledLicense(Object.assign({includesVtt: true}, bannerData));
+
 
 const extensions = ['.js', '.ts', '.tsx']
 
@@ -48,6 +55,7 @@ export default [{
     name: pkg.uimodule,
     fileName: pkg.uimodule,
     sourcemap: false,
+    banner,
     globals: {
       'video.js': 'videojs',
     },
@@ -62,6 +70,7 @@ export default [{
     name: pkg.uimodule,
     fileName: pkg.uimodule,
     sourcemap: false,
+    banner,
     globals: {
       'video.js': 'videojs',
     },
@@ -73,6 +82,7 @@ export default [{
     output: {
       file: `esm/index.js`,
       format: 'esm',
+      banner,
       globals: {
         'video.js': 'videojs',
       },

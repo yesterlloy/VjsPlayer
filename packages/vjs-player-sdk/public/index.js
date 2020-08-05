@@ -734,6 +734,8 @@
 	var Script = "手写体";
 	var Reset = "重置";
 	var Done = "完成";
+	var Snap = "截屏";
+	var Record = "录制";
 	var lang = {
 		Play: Play,
 		Pause: Pause,
@@ -745,6 +747,8 @@
 		Loaded: Loaded,
 		Progress: Progress,
 		Fullscreen: Fullscreen,
+		"Picture-in-Picture": "画中画",
+		"Exit Picture-in-Picture": "退出画中画",
 		"Non-Fullscreen": "退出全屏",
 		Mute: Mute,
 		Unmute: Unmute,
@@ -819,7 +823,10 @@
 		"Seek to live, currently behind live": "尝试直播，当前为延时播放",
 		"Seek to live, currently playing live": "尝试直播，当前为实时播放",
 		"progress bar timing: currentTime={1} duration={2}": "{1}/{2}",
-		"{1} is loading.": "正在加载 {1}。"
+		"{1} is loading.": "正在加载 {1}。",
+		Snap: Snap,
+		Record: Record,
+		"Non-Record": "停止录制"
 	};
 
 	function initMixin(YunliVjsPlayer) {
@@ -851,7 +858,9 @@
 
 	    this.retryTime = 0; //最多重试次数
 
-	    this.maxRetryTime = options.maxRetryTime || 3; //加载中重试前等待时间
+	    this.maxRetryTime = options.maxRetryTime || 3; //是否自动重试
+
+	    this.autoRetry = options.autoRety !== undefined ? options.autoRetry : true; //加载中重试前等待时间
 
 	    this.waitingInterval = options.waitingInterval || 5000;
 	    this.waitingTimer = null;
@@ -878,7 +887,13 @@
 
 	    // 添加语言
 	    this.addLang();
-	    this.addSnapButton();
+
+	    this._addSnapButton(); //添加录制功能
+
+
+	    if (this.options_.record) {
+	      this._addRecordButton();
+	    }
 
 	    var onLineHandler = function onLineHandler(e) {
 	      console.log(e, "you're online");
@@ -915,7 +930,7 @@
 
 	  YunliVjsPlayer.prototype.setOptions = function () {
 	    var opt = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
-	    var controlBarList = ['playToggle', 'currentTimeDisplay', 'timeDivider', 'durationDisplay', 'progressControl', 'liveDisplay', 'seekToLive', 'customControlSpacer', 'snapButton', 'playbackRateMenuButton', 'chaptersButton', 'descriptionsButton', 'volumePanel', 'subsCapsButton', 'audioTrackButton', 'fullscreenToggle']; // 是否支持画中画模式
+	    var controlBarList = ['playToggle', 'currentTimeDisplay', 'timeDivider', 'durationDisplay', 'progressControl', 'liveDisplay', 'seekToLive', 'customControlSpacer', 'recordButton', 'snapButton', 'playbackRateMenuButton', 'chaptersButton', 'descriptionsButton', 'volumePanel', 'subsCapsButton', 'audioTrackButton', 'fullscreenToggle']; // 是否支持画中画模式
 
 	    if ('exitPictureInPicture' in document) {
 	      splice$2(controlBarList).call(controlBarList, controlBarList.length - 1, 0, 'pictureInPictureToggle');
@@ -926,6 +941,7 @@
 	      controls: true,
 	      autoplay: false,
 	      techOrder: ['html5', 'flvjs', 'flash'],
+	      record: false,
 	      snap: {
 	        autoSave: true
 	      },
@@ -970,7 +986,7 @@
 	        this_.readyCallback_();
 	      }
 
-	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.options_.keepAlive) {
+	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.keepAlive) {
 	        this_._keepAlive();
 	      }
 	    });
@@ -1270,9 +1286,7 @@
 	    var player = this.player_;
 	    window.clearTimeout(this.waitingTimer);
 
-	    if (this.options_.autoRetry) {
-	      this.retryTime = 0;
-
+	    if (type !== 'timeout' && this.autoRetry) {
 	      this._handleWaiting.call(this);
 	    }
 
@@ -1800,6 +1814,12 @@
 	_export({ global: true, forced: parseFloat != numberParseFloat }, {
 	  parseFloat: numberParseFloat
 	});
+
+	var _parseFloat = path.parseFloat;
+
+	var _parseFloat$1 = _parseFloat;
+
+	var _parseFloat$2 = _parseFloat$1;
 
 	var $filter = arrayIteration.filter;
 
@@ -3014,6 +3034,7 @@
 
 	var window_1 = win;
 
+	// This is the private tracking variable for the logging history.
 	var history = [];
 	/**
 	 * Log messages to the console and history based on the type of message
@@ -4197,7 +4218,7 @@
 	 *
 	 */
 	function snapMixin(YunliVjsPlayer) {
-	  YunliVjsPlayer.prototype.addSnapButton = function () {
+	  YunliVjsPlayer.prototype._addSnapButton = function () {
 	    var this_ = this;
 	    var snapOptions = this.options_.snap || {
 	      autoSave: true
@@ -4206,7 +4227,7 @@
 	    var snapButton = videojs.extend(Button, {
 	      constructor: function constructor() {
 	        Button.apply(this, arguments);
-	        this.controlText('snap');
+	        this.controlText('Snap');
 	      },
 	      handleClick: function handleClick() {
 	        var base64 = this_.getSnapShot();
@@ -4282,11 +4303,181 @@
 	  };
 	}
 
+	var _ref = window,
+	    MediaRecorder = _ref.MediaRecorder;
+	var mediaRecorder;
+	var recordedBlobs; //const mimeType = 'video/mp4 codecs="avc1.424028, mp4a.40.2"'
+
+	var mimeType = 'video/webm';
+	var fileName = 'test.webm';
+
+	function handleDataAvailable(event) {
+	  if (event.data && event.data.size > 0) {
+	    recordedBlobs.push(event.data);
+	  }
+	}
+
+	function handlerError(e) {
+	  console.log('error', e);
+	}
+
+	function download() {
+	  var blob = new Blob(recordedBlobs, {
+	    type: mimeType
+	  });
+	  var url = window.URL.createObjectURL(blob);
+	  var a = document.createElement('a');
+	  a.style.display = 'none';
+	  a.href = url;
+	  a.download = fileName;
+	  document.body.appendChild(a);
+	  a.click();
+
+	  setTimeout$1(function () {
+	    document.body.removeChild(a);
+	    window.URL.revokeObjectURL(url);
+	  }, 100);
+	} // The nested try blocks will be simplified when Chrome 47 moves to Stable
+
+	function startRecording(stream) {
+	  var options = {
+	    mimeType: mimeType
+	  };
+	  recordedBlobs = [];
+
+	  try {
+	    mediaRecorder = new MediaRecorder(stream, options);
+	  } catch (e0) {
+	    console.log('Unable to create MediaRecorder with options Object: ', e0);
+
+	    try {
+	      options = {
+	        mimeType: 'video/webm,codecs=vp9'
+	      };
+	      mediaRecorder = new MediaRecorder(stream, options);
+	    } catch (e1) {
+	      console.log('Unable to create MediaRecorder with options Object: ', e1);
+
+	      try {
+	        options = 'video/vp8'; // Chrome 47
+
+	        mediaRecorder = new MediaRecorder(stream, options);
+	      } catch (e2) {
+	        console.error('浏览器不支持MediaRecorder \n\n' + '请使用火狐浏览器29以上版本, 或者谷歌浏览器47以上版本。 ');
+	        console.error('Exception while creating MediaRecorder:', e2);
+	        return;
+	      }
+	    }
+	  }
+
+	  console.log('Created MediaRecorder', mediaRecorder, 'with options', options);
+	  mediaRecorder.onerror = handlerError;
+	  mediaRecorder.onstop = download;
+	  mediaRecorder.ondataavailable = handleDataAvailable;
+
+	  try {
+	    mediaRecorder.start(100); // collect 100ms of data
+	  } catch (e) {
+	    console.error('录制失败:', e.message);
+	  }
+
+	  console.log('MediaRecorder started', mediaRecorder);
+	}
+	function stopRecording() {
+	  mediaRecorder.stop();
+	  console.log('Recorded Blobs: ', recordedBlobs);
+	}
+
+	function recordMixin(YunliVjsPlayer) {
+	  var recordTime = 0;
+	  var recordTimer = null; //录像状态提示
+
+	  var recordFlag = document.createElement('div');
+	  recordFlag.innerHTML = "<div class=\"vjs-recording-text\">REC:</div>\n    <div class=\"vjs-recording-count\">00:00</div>\n    <div class=\"vjs-recording-dot\"></div>";
+	  recordFlag.classList.add('vjs-recording-flag'); //控制按钮对象
+
+	  var recordBtn;
+	  /**
+	   * 控制条中添加录制按钮
+	   */
+
+	  YunliVjsPlayer.prototype._addRecordButton = function () {
+	    var this_ = this;
+	    this_.recording = false;
+	    var Button = videojs.getComponent('Button');
+	    recordBtn = videojs.extend(Button, {
+	      constructor: function constructor() {
+	        Button.apply(this, arguments);
+	        this.controlText('Record');
+	      },
+	      handleClick: function handleClick() {
+	        console.log('el', this.el_.querySelector('.vjs-control-text'));
+
+	        if (this_.recording) {
+	          this_.stopRecording();
+	        } else {
+	          this_.startRecording();
+	        }
+	      },
+	      buildCSSClass: function buildCSSClass() {
+	        return 'vjs-yunli-record vjs-control vjs-button';
+	      }
+	    });
+	    videojs.registerComponent('recordButton', recordBtn);
+	  };
+
+	  YunliVjsPlayer.prototype._updateRecordTime = function () {
+	    var _this = this;
+
+	    if (!this.recording) {
+	      clearTimeout(recordTimer);
+	      return;
+	    }
+
+	    recordTime += 200;
+	    recordFlag.querySelector('.vjs-recording-count').innerHTML = formatTime(recordTime / 1000);
+	    recordTimer = setTimeout$1(function () {
+	      _this._updateRecordTime();
+	    }, 200);
+	  };
+	  /**
+	   * 开始录像，仅支持保存为webm格式
+	   */
+
+
+	  YunliVjsPlayer.prototype.startRecording = function () {
+	    this.recording = true;
+
+	    this._updateRecordTime(); //获取video标签的视频流
+
+
+	    var stream = this.el_.captureStream();
+	    recordBtn.el_ && recordBtn.el_.classList.add('recording');
+	    recordBtn.el_ && (recordBtn.el_.querySelector('.vjs-control-text').title = '录制');
+	    this.player_.el_.appendChild(recordFlag);
+	    startRecording(stream);
+	  };
+	  /**
+	   * 停止录像，同时弹出保存框
+	   */
+
+
+	  YunliVjsPlayer.prototype.stopRecording = function () {
+	    this.recording = false;
+	    recordTime = 0;
+	    recordBtn.el_ && recordBtn.el_.classList.remove('recording');
+	    recordBtn.el_ && (recordBtn.el_.querySelector('.vjs-control-text').title = '停止录制');
+	    this.player_.el_.removeChild(recordFlag);
+	    stopRecording();
+	  };
+	}
+
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.19";
+	var version$1 = "0.0.23";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
+	var copyright = "Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>";
 	var scripts = {
 		publish: "npm publish --registry=http://172.22.0.60:4873/",
 		start: "rollup -c rollup/dev.js -w",
@@ -4315,6 +4506,7 @@
 		description: description,
 		uimodule: uimodule,
 		main: main,
+		copyright: copyright,
 		scripts: scripts,
 		author: author,
 		license: license,
@@ -4412,11 +4604,19 @@
 
 
 	  YunliVjsPlayer.prototype.src = function (sources) {
+	    var _this = this;
+
 	    sources = this._parseSource(sources);
 	    this.options_.sources = sources;
 
 	    if (this.player_) {
 	      this.player_.src(sources);
+
+	      setTimeout$1(function () {
+	        if (_this.options_.playRate && _parseFloat$2(_this.options_.playRate) !== 1) {
+	          _this.changePlayRate(_this.options_.playRate);
+	        }
+	      }, 200);
 	    }
 	  };
 	  /**
@@ -4506,6 +4706,7 @@
 
 	initMixin(YunliVjsPlayer);
 	snapMixin(YunliVjsPlayer);
+	recordMixin(YunliVjsPlayer);
 	eventsMixin(YunliVjsPlayer);
 	yunliMixin(YunliVjsPlayer);
 	lifecircleMixin(YunliVjsPlayer);
@@ -4517,7 +4718,7 @@
 	  //type: 'video/x-flv',
 	  //sessionID: "21030348001320000060",
 	  //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
-	  sessionId: "http-2982781-1592561545-284",
+	  //sessionId: "http-2982781-1592561545-284",
 	  src: "http://39.98.165.66:9599/yunli/ai/video/video_his/http-2984076-1592562840-288.m3u8"
 	};
 	/*
@@ -4543,11 +4744,11 @@
 	  //duration: 10,
 	  muted: true,
 	  loop: false,
-	  autoRetry: true,
-	  waitingInterval: 5000,
+	  autoRetry: false,
+	  waitingInterval: 1000,
 	  maxRetryTime: 4,
-	  beginTime: '2020-07-05T09:20:11',
-	  endTime: '2020-07-05T09:30:11',
+	  beginTime: '2020-08-04T09:20:11',
+	  endTime: '2020-08-04T10:30:11',
 	  yunliApiRoot: 'http://localhost:3030',
 	  //yunliApiRoot: '',
 	  flvjs: {
@@ -4674,13 +4875,34 @@
 	*/
 
 	var btn1 = document.createElement('button');
-	var rate = 2;
 
 	btn1.onclick = function (e) {
 	  e && e.preventDefault();
-	  player.changePlayRate(rate);
-	  rate = rate === 2 ? 1 : 2;
+	  var video = document.getElementsByTagName('video')[0];
+	  console.group('click');
+	  console.log('video', video);
+	  var copyVideo = document.getElementById('copyvideo');
+	  console.log('copyvideo', copyVideo);
+	  var stream = null;
+	  var fps = 0;
+
+	  if (video.captureStream) {
+	    console.log('cap');
+	    stream = video.captureStream(fps);
+	  } else if (video.mozCaptureStream) {
+	    console.log('mozcap');
+	    stream = video.mozCaptureStream(fps);
+	  } else {
+	    console.log('not support');
+	    return;
+	  }
+
+	  console.log('stream', stream);
+	  copyVideo.srcObject = stream;
+	  console.groupEnd();
 	  /*
+	  player.changePlayRate(rate)
+	  rate = rate === 2 ? 1 : 2
 	  const base64 = player.getSnapShot()
 	   let snapImg: any = document.querySelector('.snap')
 	  if (!snapImg) {
@@ -4697,9 +4919,14 @@
 	var btn = document.createElement('button');
 
 	btn.onclick = function (e) {
-	  e && e.preventDefault();
-	  player.jumpVideoTime(30);
+	  if (player.recording) {
+	    player.stopRecording();
+	  } else {
+	    player.startRecording();
+	  }
 	  /*
+	  e && e.preventDefault()
+	  player.jumpVideoTime(30)
 	  const base64 = player.getSnapShot()
 	   let snapImg: any = document.querySelector('.snap')
 	  if (!snapImg) {
@@ -4709,9 +4936,10 @@
 	  }
 	  snapImg.src = base64
 	  */
+
 	};
 
-	btn.innerHTML = 'jump 30';
+	btn.innerHTML = 'start record';
 	document.body.appendChild(btn);
 
 })));

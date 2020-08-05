@@ -1,9 +1,10 @@
 {
   "name": "@yl/vjs-player-yunli",
-  "version": "0.0.22",
+  "version": "0.0.24",
   "description": "",
   "uimodule": "YunliVjsPlayerWithApi",
   "main": "esm/index.js",
+  "copyright": "Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>",
   "scripts": {
     "publish": "npm publish --registry=http://172.22.0.60:4873/",
     "start": "rollup -c rollup/dev.js -w",

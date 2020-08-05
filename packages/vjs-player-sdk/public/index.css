@@ -235,9 +235,51 @@
     cursor: pointer; }
     .vjs-yunli.video-js .vjs-yunli-snap .vjs-icon-placeholder {
       display: inline-block;
-      width: 25px;
-      height: 25px;
+      width: 1.7em;
+      height: 1.7em;
       background-image: url(img/snapshot.png);
       background-position: center center;
       background-repeat: no-repeat;
       background-size: 100% auto; }
+  .vjs-yunli.video-js .vjs-yunli-record {
+    cursor: pointer;
+    position: relative; }
+    .vjs-yunli.video-js .vjs-yunli-record.recording .vjs-icon-placeholder::before {
+      border-radius: 4px; }
+    .vjs-yunli.video-js .vjs-yunli-record .vjs-icon-placeholder::before {
+      content: "";
+      width: 0.7em;
+      height: 0.7em;
+      border-radius: 0.35em;
+      background-color: #fff;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%); }
+  .vjs-yunli.video-js .vjs-recording-flag {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center; }
+    .vjs-yunli.video-js .vjs-recording-flag .vjs-recording-text {
+      line-height: 14px;
+      font-size: 12px;
+      height: 14px;
+      margin-right: 5px; }
+    .vjs-yunli.video-js .vjs-recording-flag .vjs-recording-dot {
+      width: 14px;
+      height: 14px;
+      line-height: 14px;
+      border-radius: 7px;
+      background-color: red;
+      opacity: 1;
+      animation: recordingDot 2s linear infinite; }
+    .vjs-yunli.video-js .vjs-recording-flag .vjs-recording-count {
+      margin-right: 5px; }
+
+@keyframes recordingDot {
+  0% {
+    opacity: 1; }
+  100% {
+    opacity: 0; } }
