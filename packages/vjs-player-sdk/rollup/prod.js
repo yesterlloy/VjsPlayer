@@ -42,6 +42,7 @@ const plugins = (cssName, isMin = false) => [
   isMin && terser({
     compress: {
       drop_console: true,
+      drop_debugger: true,
     },
   }),
 ]

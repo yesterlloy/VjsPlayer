@@ -55,11 +55,40 @@ if(source){
   options.sources = [source]
 }
 
-setTimeout(() => {
-  console.log('player current', playerIn.current)
-  
 
-}, 20000)
+
+options = {
+  autoplay: true,
+  "yunliMode": "live",
+  "beginTime": "",
+  "endTime": "",
+  "duration": "",
+  "controls": true,
+  "yunliApiRoot": "",
+  "outputType": "hls",
+  "width": "618px",
+  "height": "400px",
+  "waitingInterval": 8000,
+  "autoRetry": true,
+  "muted": true,
+  "fluid": false,
+  "keepAlive": true,
+  "errorTexts": {
+    "notfound": "加载失败，请点击重试",
+    "timeout": "连接超时, 请点击重试",
+    "shutdown": "视频中断, 请点击重试"
+  },
+  "xhr": {
+    "withCredentials": true,
+    "headers": {
+      "Authorization": ""
+    }
+  },
+  "channelID": "340200000013100000041",
+  jumpVideoTime: (time, player) => {
+    console.log('jum', time, player)
+  },
+} 
 
 
 return (<div style={{

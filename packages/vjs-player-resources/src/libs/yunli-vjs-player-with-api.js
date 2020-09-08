@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player-yunli.js 0.0.24 <https://yunlizhihui.com>
+ * yunli-vjs-player-yunli.js 0.0.26 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -4220,7 +4220,7 @@
 	        }
 
 	        _this4.player.src && _this4.player.src([source]);
-	        console.log('after playing 1', _this4.player.player_.paused(), isPlaying);
+	        console.log('after playing 1', _this4.player.player_.paused());
 	      }, intervalSecond);
 	    }
 	  }, {
@@ -4326,7 +4326,7 @@
 	          while (1) {
 	            switch (_context3.prev = _context3.next) {
 	              case 0:
-	                console.log('handle mount');
+	                console.log('handle mount', this.props);
 	                data = {};
 	                sources = null;
 

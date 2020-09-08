@@ -5,7 +5,6 @@ export function eventsMixin(YunliVjsPlayer) {
   YunliVjsPlayer.prototype.errorHandler = function(
     type: 'timeout' | 'offline' | 'notfound' | 'shutdown' | 'neterror'
   ) {
-    console.log('errorhandler', this.player_.id_, this.waitingTimer, this)
     const player = this.player_
 
     window.clearTimeout(this.waitingTimer)
@@ -26,12 +25,23 @@ export function eventsMixin(YunliVjsPlayer) {
     const vjsModalContent = this.player_.el_.querySelector('.vjs-modal-dialog-content')
     player.error(type)
     if (vjsModalContent) {
-      vjsModalContent.innerHTML = `
-      <div class="vjs-yunli-error">
-        <div class="vjs-yunli-${type}"></div>
-        <div class="vjs-yunli-tip">${typeTips[type]}</div>
-      </div>
-    `
+      if (this.retryTime < this.maxRetryTime) {
+        vjsModalContent.innerHTML = `
+          <div class="vjs-loading-spinner" dir="ltr">
+            <i class="yl-spin-dot-item"></i>
+            <i class="yl-spin-dot-item"></i>
+            <i class="yl-spin-dot-item"></i>
+            <i class="yl-spin-dot-item"></i>
+          </div>`
+      } else {
+        vjsModalContent.innerHTML = `
+        <div class="vjs-yunli-error">
+          <div class="vjs-yunli-${type}"></div>
+          <div class="vjs-yunli-tip">${typeTips[type]}</div>
+        </div>
+      `
+      }
+
     }
   }
 
@@ -273,13 +283,12 @@ export function eventsMixin(YunliVjsPlayer) {
       if (e) {
         e.preventDefault()
       }
-      this.retryTime = 0
       this_.src(this_.options_.sources || player_.currentSources())
     }
 
 
     player_.on('waiting', e => {
-      console.log('waiting', player_.id_, this_.waitingTimer, this_)
+      console.log('waiting', player_.el_.classList.contains('vjs-loading-data'))
       this.isPlaying = false
       // 离线
       if (!navigator.onLine) {

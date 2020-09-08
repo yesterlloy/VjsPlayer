@@ -243,6 +243,10 @@ $yunli-color: #18caf8;
     display: none;
   }
 
+&.vjs-error .vjs-error-display .vjs-loading-spinner {
+    display: block;
+  }
+
   &.vjs-loading-data {
     .vjs-big-play-button {
       display: none;

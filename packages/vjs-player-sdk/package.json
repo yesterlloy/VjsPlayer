@@ -1,6 +1,6 @@
 {
   "name": "@yl/vjs-player-sdk",
-  "version": "0.0.24",
+  "version": "0.0.26",
   "description": "",
   "uimodule": "YunliVjsPlayer",
   "main": "esm/index.js",
@@ -11,7 +11,7 @@
     "build": "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
     "postbuild": "cp -f dist/* ../vjs-player-resources/src/libs/"
   },
-  "author": "",
+  "author": "yangyongjian",
   "license": "ISC",
   "publishConfig": {
     "access": "public"

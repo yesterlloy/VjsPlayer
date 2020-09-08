@@ -50,7 +50,7 @@ export default {
       contentBase: ['public'],
       proxy: {
         changeOrigin: true,
-        ylv: 'http://21.50.31.134:8060'
+        ylv: 'http://192.168.1.105:8060'
       }, 
     }),
     livereload({

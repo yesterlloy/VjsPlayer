@@ -4473,7 +4473,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.23";
+	var version$1 = "0.0.24";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4712,14 +4712,18 @@
 	lifecircleMixin(YunliVjsPlayer);
 
 	var source = {
-	  //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
+	  src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
 	  //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
 	  //src: 'http://localhost/index.m3u8',
 	  //type: 'video/x-flv',
 	  //sessionID: "21030348001320000060",
 	  //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
 	  //sessionId: "http-2982781-1592561545-284",
-	  src: "http://39.98.165.66:9599/yunli/ai/video/video_his/http-2984076-1592562840-288.m3u8"
+	  //src: 'https://vjs.zencdn.net/v/oceans.mp4',
+	  channelID: "34020000001310000004",
+	  sessionID: "34020000001310000004",
+	  //src: "http://192.168.1.105:8080/video/34020000001310000004.m3u8",
+	  type: "application/x-mpegURL"
 	};
 	/*
 	let source = {
@@ -4740,17 +4744,17 @@
 	  sources: [source],
 	  autoplay: true,
 	  techOrder: ['html5', 'flvjs', 'flash'],
-	  yunliMode: 'history',
-	  //duration: 10,
+	  yunliMode: 'live',
+	  //duration: 100,
 	  muted: true,
 	  loop: false,
 	  autoRetry: false,
-	  waitingInterval: 1000,
+	  waitingInterval: 3000,
 	  maxRetryTime: 4,
 	  beginTime: '2020-08-04T09:20:11',
 	  endTime: '2020-08-04T10:30:11',
-	  yunliApiRoot: 'http://localhost:3030',
-	  //yunliApiRoot: '',
+	  //yunliApiRoot: 'http://localhost:3030',
+	  yunliApiRoot: '',
 	  flvjs: {
 	    //flvjs的配置，
 	    //详情参考: https://github.com/bilibili/flv.js/blob/master/docs/api.md
@@ -4820,7 +4824,7 @@
 	*/
 
 
-	console.log('player', player); //player.changePlayRate(2)
+	console.log('player', player, player.isJumping); //player.changePlayRate(2)
 	//rtmp://58.200.131.2:1935/livetv/hunantv
 	// rtmp://21.50.31.134:1935/video/21033307001320000023
 

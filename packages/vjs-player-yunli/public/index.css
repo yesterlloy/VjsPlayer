@@ -235,9 +235,51 @@
     cursor: pointer; }
     .vjs-yunli.video-js .vjs-yunli-snap .vjs-icon-placeholder {
       display: inline-block;
-      width: 25px;
-      height: 25px;
+      width: 1.7em;
+      height: 1.7em;
       background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAKKADAAQAAAABAAAAKAAAAAB65masAAACt0lEQVRYCe2YzWoUQRDHnfhFRNaoIRCUkCAi+ya+g++wDyC+gBc9BXLK0WOughdBn8BLEMFDDoKHNVE8+BnHX43dPbMz1R+zM1nnsA3FVP+rq+rf3dWzPZudMy3P80eom7YfeE6yLDsN2FuZyPsYh6tRJwYeIintYjRYiwEknIaSrrSI9V+GDp7ghcCybGH7VrdTf7/qWMf+PfwzJcZ7sFGI4BQyDYJKoE4QOT5pAajLP4IPfouXBLXta4MNfgXd6aEoR8zsvJ0dxXti9dgT32eMuR8Z95yYDyJjnJmYa3QyR9BZ5lAI9hs3NzlPiFMIht4aqtvgt7j1jNRpli/aG9jz2hjZpWOkl92qxS67bOME+Yh8VgSoaA0SoJmxyUPzlZiTMtOs1gg4ay57EpzetRJRtRXqbGYF8ZMcxa+C6vEP/IKfHIpGa7PFq8Z7naf6e1wnJ+MFo/kmJle3KWJji8t8jSQ/JBOtt/ugxCoiEtvHqtdTTLJ1ZA95a0R0WfGzbyQKriD2DeQDUm+CbWgMwaMrqPmpGMFiBPcNs5c8x0ZEl7avBQVfKMGjgkqe71gy9HcMdmSx6jOFYJ81aN8IPyskrG5tFVOa2ifB1yblLisjh0UOx67BXqXR6TCKhLEa3GLMCVJvgsn3TaOBL64GJTsJt5ED5NiI6NsNZgbAtliCPiI+PIVgnzXo49EJb3O65EReQr4y805JFWfvT50jSNIXON6tOI/5of9e6T9Bf4hcrmB9qHIbf1oPBJ83YCN33QI4BBhXBl6B4MyHO2PkWh+72ldCJKnyKdD4t4xc8k205lYwJZQJ1AiW4jvvmMEfkiXBebfW+oVq8B2Fqr1P7lCL6pXfBm3zJIWc1uuKT/GZECJ4W3E6C+gWQW/6Ai9r0LcyqXj1Re30kDP1p9VlyCVoowaDef8CCtY9MN3DvrAAAAAASUVORK5CYII=);
       background-position: center center;
       background-repeat: no-repeat;
       background-size: 100% auto; }
+  .vjs-yunli.video-js .vjs-yunli-record {
+    cursor: pointer;
+    position: relative; }
+    .vjs-yunli.video-js .vjs-yunli-record.recording .vjs-icon-placeholder::before {
+      border-radius: 4px; }
+    .vjs-yunli.video-js .vjs-yunli-record .vjs-icon-placeholder::before {
+      content: "";
+      width: 0.7em;
+      height: 0.7em;
+      border-radius: 0.35em;
+      background-color: #fff;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%); }
+  .vjs-yunli.video-js .vjs-recording-flag {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center; }
+    .vjs-yunli.video-js .vjs-recording-flag .vjs-recording-text {
+      line-height: 14px;
+      font-size: 12px;
+      height: 14px;
+      margin-right: 5px; }
+    .vjs-yunli.video-js .vjs-recording-flag .vjs-recording-dot {
+      width: 14px;
+      height: 14px;
+      line-height: 14px;
+      border-radius: 7px;
+      background-color: red;
+      opacity: 1;
+      animation: recordingDot 2s linear infinite; }
+    .vjs-yunli.video-js .vjs-recording-flag .vjs-recording-count {
+      margin-right: 5px; }
+
+@keyframes recordingDot {
+  0% {
+    opacity: 1; }
+  100% {
+    opacity: 0; } }

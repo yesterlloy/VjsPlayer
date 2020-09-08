@@ -161,6 +161,8 @@
       display: none; }
   .vjs-yunli.video-js.vjs-error .vjs-loading-spinner {
     display: none; }
+  .vjs-yunli.video-js.vjs-error .vjs-error-display .vjs-loading-spinner {
+    display: block; }
   .vjs-yunli.video-js.vjs-loading-data .vjs-big-play-button {
     display: none; }
   .vjs-yunli.video-js.vjs-loading-data .vjs-loading-spinner {

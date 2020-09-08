@@ -190,7 +190,7 @@ export default class YunliVjsPlayerApi extends React.Component<
         console.log('after playing', JSON.stringify(source))
       }
       this.player.src && this.player.src([source])
-      console.log('after playing 1', this.player.player_.paused(), isPlaying)
+      console.log('after playing 1', this.player.player_.paused())
       
     }, intervalSecond)
   }
@@ -273,7 +273,7 @@ export default class YunliVjsPlayerApi extends React.Component<
    * 处理播放器初始化
    */
   async handleMount() {
-    console.log('handle mount')
+    console.log('handle mount', this.props)
     let data = {}
     let sources: any = null 
 

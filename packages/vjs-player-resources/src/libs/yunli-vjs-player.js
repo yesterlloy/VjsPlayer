@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player.js 0.0.24 <https://yunlizhihui.com>
+ * yunli-vjs-player.js 0.0.26 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -1287,7 +1287,6 @@
 
 	function eventsMixin(YunliVjsPlayer) {
 	  YunliVjsPlayer.prototype.errorHandler = function (type) {
-	    console.log('errorhandler', this.player_.id_, this.waitingTimer, this);
 	    var player = this.player_;
 	    window.clearTimeout(this.waitingTimer);
 
@@ -1312,9 +1311,13 @@
 	    player.error(type);
 
 	    if (vjsModalContent) {
-	      var _context;
+	      if (this.retryTime < this.maxRetryTime) {
+	        vjsModalContent.innerHTML = "\n          <div class=\"vjs-loading-spinner\" dir=\"ltr\">\n            <i class=\"yl-spin-dot-item\"></i>\n            <i class=\"yl-spin-dot-item\"></i>\n            <i class=\"yl-spin-dot-item\"></i>\n            <i class=\"yl-spin-dot-item\"></i>\n          </div>";
+	      } else {
+	        var _context;
 
-	      vjsModalContent.innerHTML = concat$2(_context = "\n      <div class=\"vjs-yunli-error\">\n        <div class=\"vjs-yunli-".concat(type, "\"></div>\n        <div class=\"vjs-yunli-tip\">")).call(_context, typeTips[type], "</div>\n      </div>\n    ");
+	        vjsModalContent.innerHTML = concat$2(_context = "\n        <div class=\"vjs-yunli-error\">\n          <div class=\"vjs-yunli-".concat(type, "\"></div>\n          <div class=\"vjs-yunli-tip\">")).call(_context, typeTips[type], "</div>\n        </div>\n      ");
+	      }
 	    }
 	  }; // 替换loading图标
 
@@ -1579,12 +1582,11 @@
 	        e.preventDefault();
 	      }
 
-	      _this3.retryTime = 0;
 	      this_.src(this_.options_.sources || player_.currentSources());
 	    };
 
 	    player_.on('waiting', function (e) {
-	      console.log('waiting', player_.id_, this_.waitingTimer, this_);
+	      console.log('waiting', player_.el_.classList.contains('vjs-loading-data'));
 	      _this3.isPlaying = false; // 离线
 
 	      if (!navigator.onLine) {
@@ -4478,7 +4480,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.24";
+	var version$1 = "0.0.26";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4489,7 +4491,7 @@
 		build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
 		postbuild: "cp -f dist/* ../vjs-player-resources/src/libs/"
 	};
-	var author = "";
+	var author = "yangyongjian";
 	var license = "ISC";
 	var publishConfig = {
 		access: "public"
