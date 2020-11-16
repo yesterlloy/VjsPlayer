@@ -1,6 +1,7 @@
 {
   "npmClient": "yarn",
   "useWorkspaces": true,
+  "parallel": false,
   "command": {
     "publish": {
       "ignoreChanges": ["ignored-file", "*.md"],
@@ -12,5 +13,5 @@
       "npmClientArgs": ["--no-package-lock"]
     }
   },
-  "version": "independent"
+  "version": "0.0.29"
 }

@@ -1,6 +1,6 @@
 {
   "name": "@yl/vjs-player-react",
-  "version": "0.0.28",
+  "version": "0.0.29",
   "description": "",
   "uimodule": "YunliVjsPlayer",
   "main": "esm/index.js",
@@ -19,5 +19,6 @@
   },
   "gitHead": "c511b1521e435c4bdf9fc7d1cfb18f2bc2f5f1e4",
   "dependencies": {
+    "@yl/vjs-player-sdk": "^0.0.28"
   }
 }

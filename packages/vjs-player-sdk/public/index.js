@@ -1282,7 +1282,6 @@
 
 	function eventsMixin(YunliVjsPlayer) {
 	  YunliVjsPlayer.prototype.errorHandler = function (type) {
-	    console.log('errorhandler', this.player_.id_, this.waitingTimer, this);
 	    var player = this.player_;
 	    window.clearTimeout(this.waitingTimer);
 
@@ -1307,9 +1306,13 @@
 	    player.error(type);
 
 	    if (vjsModalContent) {
-	      var _context;
+	      if (this.retryTime < this.maxRetryTime) {
+	        vjsModalContent.innerHTML = "\n          <div class=\"vjs-loading-spinner\" dir=\"ltr\">\n            <i class=\"yl-spin-dot-item\"></i>\n            <i class=\"yl-spin-dot-item\"></i>\n            <i class=\"yl-spin-dot-item\"></i>\n            <i class=\"yl-spin-dot-item\"></i>\n          </div>";
+	      } else {
+	        var _context;
 
-	      vjsModalContent.innerHTML = concat$2(_context = "\n      <div class=\"vjs-yunli-error\">\n        <div class=\"vjs-yunli-".concat(type, "\"></div>\n        <div class=\"vjs-yunli-tip\">")).call(_context, typeTips[type], "</div>\n      </div>\n    ");
+	        vjsModalContent.innerHTML = concat$2(_context = "\n        <div class=\"vjs-yunli-error\">\n          <div class=\"vjs-yunli-".concat(type, "\"></div>\n          <div class=\"vjs-yunli-tip\">")).call(_context, typeTips[type], "</div>\n        </div>\n      ");
+	      }
 	    }
 	  }; // 替换loading图标
 
@@ -1574,12 +1577,11 @@
 	        e.preventDefault();
 	      }
 
-	      _this3.retryTime = 0;
 	      this_.src(this_.options_.sources || player_.currentSources());
 	    };
 
 	    player_.on('waiting', function (e) {
-	      console.log('waiting', player_.id_, this_.waitingTimer, this_);
+	      console.log('waiting', player_.el_.classList.contains('vjs-loading-data'));
 	      _this3.isPlaying = false; // 离线
 
 	      if (!navigator.onLine) {
@@ -4473,7 +4475,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.24";
+	var version$1 = "0.0.26";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4484,7 +4486,7 @@
 		build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
 		postbuild: "cp -f dist/* ../vjs-player-resources/src/libs/"
 	};
-	var author = "";
+	var author = "yangyongjian";
 	var license = "ISC";
 	var publishConfig = {
 		access: "public"
@@ -4715,6 +4717,7 @@
 	  src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
 	  //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
 	  //src: 'http://localhost/index.m3u8',
+	  //src: 'http://localhost/videos/test265.m3u8',
 	  //type: 'video/x-flv',
 	  //sessionID: "21030348001320000060",
 	  //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
@@ -4743,7 +4746,7 @@
 	  fluid: true,
 	  sources: [source],
 	  autoplay: true,
-	  techOrder: ['html5', 'flvjs', 'flash'],
+	  techOrder: ['html5', 'flvjs', 'flash', 'HlsHevc'],
 	  yunliMode: 'live',
 	  //duration: 100,
 	  muted: true,
@@ -4755,6 +4758,9 @@
 	  endTime: '2020-08-04T10:30:11',
 	  //yunliApiRoot: 'http://localhost:3030',
 	  yunliApiRoot: '',
+	  hlsHevc: {
+	    libPath: 'lib/265lib/'
+	  },
 	  flvjs: {
 	    //flvjs的配置，
 	    //详情参考: https://github.com/bilibili/flv.js/blob/master/docs/api.md

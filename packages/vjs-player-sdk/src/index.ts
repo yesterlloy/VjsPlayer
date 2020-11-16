@@ -28,6 +28,7 @@ let source: any = {
   src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
   //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
   //src: 'http://localhost/index.m3u8',
+  //src: 'http://localhost/videos/test265.m3u8',
   //type: 'video/x-flv',
   //sessionID: "21030348001320000060",
   //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
@@ -60,7 +61,7 @@ let options = {
   fluid: true,
   sources: [source],
   autoplay: true,
-  techOrder: ['html5', 'flvjs', 'flash'],
+  techOrder: ['html5', 'flvjs', 'flash', 'HlsHevc'],
   yunliMode: 'live',
   //duration: 100,
   muted: true,
@@ -72,6 +73,9 @@ let options = {
   endTime: '2020-08-04T10:30:11',
   //yunliApiRoot: 'http://localhost:3030',
   yunliApiRoot: '',
+  hlsHevc: {
+    libPath: 'lib/265lib/'
+  },
   flvjs: {
     //flvjs的配置，
     //详情参考: https://github.com/bilibili/flv.js/blob/master/docs/api.md

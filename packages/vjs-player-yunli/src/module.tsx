@@ -4,6 +4,7 @@ import videojs from 'video.js'
 import { getSourceType } from './utils'
 import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
 import { transform } from '@babel/core'
+console.log('yunliPlayer', YunliVjsPlayer)
 
 interface yunliVjsState {
   playUrl: string
@@ -22,7 +23,7 @@ interface yunliVjsWithApiProps {
 
 }
 
-export default class YunliVjsPlayerApi extends React.Component<
+export default class YunliVjsPlayerWithApi extends React.Component<
   any,
   yunliVjsState
   > {

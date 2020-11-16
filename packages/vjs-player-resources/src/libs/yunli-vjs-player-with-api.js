@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player-yunli.js 0.0.28 <https://yunlizhihui.com>
+ * yunli-vjs-player-yunli.js 0.0.29 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -4019,18 +4019,19 @@
 	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = getPrototypeOf$3(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = getPrototypeOf$3(this).constructor; result = construct$3(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return possibleConstructorReturn(this, result); }; }
 
 	function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !construct$3) return false; if (construct$3.sham) return false; if (typeof Proxy === "function") return true; try { Date.prototype.toString.call(construct$3(Date, [], function () {})); return true; } catch (e) { return false; } }
+	console.log('yunliPlayer', YunliVjsPlayer);
 
-	var YunliVjsPlayerApi = /*#__PURE__*/function (_React$Component) {
-	  inherits(YunliVjsPlayerApi, _React$Component);
+	var YunliVjsPlayerWithApi = /*#__PURE__*/function (_React$Component) {
+	  inherits(YunliVjsPlayerWithApi, _React$Component);
 
-	  var _super = _createSuper(YunliVjsPlayerApi);
+	  var _super = _createSuper(YunliVjsPlayerWithApi);
 
-	  function YunliVjsPlayerApi(props) {
+	  function YunliVjsPlayerWithApi(props) {
 	    var _context, _context2;
 
 	    var _this2;
 
-	    classCallCheck(this, YunliVjsPlayerApi);
+	    classCallCheck(this, YunliVjsPlayerWithApi);
 
 	    _this2 = _super.call(this, props);
 
@@ -4070,7 +4071,7 @@
 	    return _this2;
 	  }
 
-	  createClass(YunliVjsPlayerApi, [{
+	  createClass(YunliVjsPlayerWithApi, [{
 	    key: "componentDidMount",
 	    value: function componentDidMount() {
 	      // instantiate Video.js
@@ -4886,9 +4887,9 @@
 	    }
 	  }]);
 
-	  return YunliVjsPlayerApi;
+	  return YunliVjsPlayerWithApi;
 	}(React.Component);
 
-	return YunliVjsPlayerApi;
+	return YunliVjsPlayerWithApi;
 
 })));

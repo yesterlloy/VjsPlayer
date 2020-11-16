@@ -10,7 +10,7 @@
     "prestart": "lerna bootstrap",
     "start": "lerna run start --stream --scop=@yl/vjs-player-sdk",
     "prettier": "prettier --write '**/*.{jsx,tsx,ts,sass}'",
-    "build": "lerna run build --stream",
+    "build": "lerna run build  --stream",
     "apostbuild": "cp ./vjs-player-resources.zip packages/vjs-player-template/build/",
     "zip": "zip -r ./vjs-player-resources.zip packages/vjs-player-resources"
   },

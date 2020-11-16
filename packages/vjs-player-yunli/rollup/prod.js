@@ -50,7 +50,7 @@ const plugins = (cssPath, isMin) => [
 export default [
   {
     input: "src/module.tsx",
-    external: ["video.js", "react", "react-dom"],
+    external: ["video.js", "react"],
     output: {
       file: `dist/yunli-vjs-player-with-api.js`,
       format: "umd",
@@ -60,13 +60,12 @@ export default [
       globals: {
         "video.js": "videojs",
         react: "React",
-        "react-dom": "ReactDOM"
       }
     },
     plugins: plugins("dist/vjs-yunli-skin.css")
   }, {
     input: "src/module.tsx",
-    external: ["video.js", "react", "react-dom"],
+    external: ["video.js", "react"],
     output: {
       file: `dist/yunli-vjs-player-with-api-v${pkg.version}.min.js`,
       format: "umd",
@@ -76,14 +75,13 @@ export default [
       globals: {
         "video.js": "videojs",
         react: "React",
-        "react-dom": "ReactDOM"
       }
     },
     plugins: plugins("dist/vjs-yunli-skin.min.css", true)
   },
   {
     input: "src/module.tsx",
-    external: ["video.js", "react", "react-dom"],
+    external: ["video.js", "react"],
     output: {
       file: "esm/index.js",
       format: "esm",
@@ -91,7 +89,6 @@ export default [
       globals: {
         "video.js": "videojs",
         react: "React",
-        "react-dom": "ReactDOM"
       }
     },
     plugins: plugins("esm/vjs-yunli-skin.css")
