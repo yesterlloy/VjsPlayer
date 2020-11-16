@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player.js 0.0.26 <https://yunlizhihui.com>
+ * yunli-vjs-player.js 0.0.28 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -4480,7 +4480,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.26";
+	var version$1 = "0.0.28";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";

@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player-yunli.js 0.0.26 <https://yunlizhihui.com>
+ * yunli-vjs-player-yunli.js 0.0.28 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -4589,7 +4589,7 @@
 
 	              case 26:
 	                if (!(this.player && this.player.player_)) {
-	                  _context4.next = 40;
+	                  _context4.next = 41;
 	                  break;
 	                }
 
@@ -4630,17 +4630,24 @@
 	                  _this7.keepRetry(source, 8000);
 	                }, 5000);
 
-	                _context4.next = 38;
+	                _context4.next = 39;
 	                break;
 
 	              case 37:
+	                if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+	                  this.replaceNode();
+	                  console.log('after playing', stringify$2(source));
+	                } else if (this.player.player_ && this.player.player_.techName_ === 'Flvjs') {
+	                  this.player.reset && this.player.reset();
+	                }
+
 	                this.player.src && this.player.src([source]);
 
-	              case 38:
-	                _context4.next = 44;
+	              case 39:
+	                _context4.next = 45;
 	                break;
 
-	              case 40:
+	              case 41:
 	                opts = _objectSpread({}, this.props);
 	                opts.sources = [source];
 	                this_ = this;
@@ -4651,14 +4658,14 @@
 	                  }
 	                });
 
-	              case 44:
+	              case 45:
 	                //改变播放器倍率
 	                if (this.player && playRate && !isNaN(_parseFloat$2(playRate))) {
 	                  console.log('will change playrate');
 	                  this.player.changePlayRate(_parseFloat$2(playRate));
 	                }
 
-	              case 45:
+	              case 46:
 	              case "end":
 	                return _context4.stop();
 	            }
@@ -4693,7 +4700,8 @@
 	          _this$props2$outputTy = _this$props2.outputType,
 	          outputType = _this$props2$outputTy === void 0 ? 'rtmp' : _this$props2$outputTy,
 	          playRate = _this$props2.playRate,
-	          xhr = _this$props2.xhr;
+	          xhr = _this$props2.xhr,
+	          afterFetchUrl = _this$props2.afterFetchUrl;
 	      this.setState({
 	        error: null
 	      }); //const { channelID, streamType } = this.state
@@ -4749,7 +4757,13 @@
 	          if (err) {
 	            reject(err);
 	          } else {
-	            resolve(resp.body);
+	            var dt = resp.body;
+
+	            if (afterFetchUrl && typeof afterFetchUrl === 'function') {
+	              dt = afterFetchUrl(dt);
+	            }
+
+	            resolve(dt);
 	          }
 	        });
 	      });

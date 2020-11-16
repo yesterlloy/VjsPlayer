@@ -480,6 +480,12 @@ export default class YunliVjsPlayerApi extends React.Component<
           this.keepRetry(source, 8000)
         }, 5000)
       } else {
+        if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+            this.replaceNode()
+            console.log('after playing', JSON.stringify(source))
+        } else if(this.player.player_ && this.player.player_.techName_ === 'Flvjs'){
+          this.player.reset && this.player.reset()
+        }
         this.player.src && this.player.src([source])
       }
     } else {
@@ -516,6 +522,7 @@ export default class YunliVjsPlayerApi extends React.Component<
       outputType = 'rtmp', // 'hls' | 'rtmp'  
       playRate,
       xhr,
+      afterFetchUrl,
     } = this.props
     this.setState({ error: null })
     //const { channelID, streamType } = this.state
@@ -567,7 +574,11 @@ export default class YunliVjsPlayerApi extends React.Component<
         if (err) {
           reject(err)
         } else {
-          resolve(resp.body)
+          let dt = resp.body
+          if(afterFetchUrl && typeof afterFetchUrl === 'function'){
+            dt = afterFetchUrl(dt) 
+          }
+          resolve(dt)
         }
 
       })
