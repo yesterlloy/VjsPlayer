@@ -25,19 +25,19 @@ function setNode(id) {
 //setNode('test')
 
 let source: any = {
-  src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
+  //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
   //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
-  //src: 'http://localhost/index.m3u8',
+  src: 'http://localhost/videos/kaka.m3u8',
   //src: 'http://localhost/videos/test265.m3u8',
   //type: 'video/x-flv',
   //sessionID: "21030348001320000060",
   //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
   //sessionId: "http-2982781-1592561545-284",
   //src: 'https://vjs.zencdn.net/v/oceans.mp4',
-  channelID: "34020000001310000004",
-sessionID: "34020000001310000004",
+ // channelID: "34020000001310000004",
+//sessionID: "34020000001310000004",
 //src: "http://192.168.1.105:8080/video/34020000001310000004.m3u8",
-type: "application/x-mpegURL",
+//type: "application/x-mpegURL",
 }
 
 /*
@@ -54,11 +54,14 @@ let source = {
 */
 
 let playerContainer = document.getElementById('videojs-player')
-let height = '650px'
+let height = '450px'
 let width = '800px'
 
 let options = {
-  fluid: true,
+  width,
+  height,
+  fluid: false,
+  fillScreen: true,
   sources: [source],
   autoplay: true,
   techOrder: ['html5', 'flvjs', 'flash', 'HlsHevc'],

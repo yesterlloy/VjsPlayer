@@ -20,6 +20,7 @@ export function yunliMixin(YunliVjsPlayer: any) {
 
     this._keepAliveTimer = setTimeout(() => {
       let sources = this.options_.sources || this.player_.sources
+      console.log('handleupdate keepalive', JSON.stringify(this.options_.sources))
       if (sources && sources.length > 0 && sources[0].sessionID) {
         let sessionID = sources[0].sessionID
         let opt = {
@@ -43,6 +44,12 @@ export function yunliMixin(YunliVjsPlayer: any) {
             this_._retryPlay.call(this_, sources[0].channelID)
           }
           */
+          if(error || resp.statusCode !== 200) {
+            console.log('keepalive error trigger')
+            this_.player_.trigger('keepAliveError')
+          } else {
+
+          }
           this_._keepAlive()
         })
 
@@ -162,6 +169,7 @@ export function yunliMixin(YunliVjsPlayer: any) {
       const data = JSON.parse(resp.body)
       if(data.code === 0){
         this_.src(this_.options_.sources)
+        this_.ylJumpTime = time
         
         this_.player_.one('play', function(){
           //this_.player_.currentTime(time)

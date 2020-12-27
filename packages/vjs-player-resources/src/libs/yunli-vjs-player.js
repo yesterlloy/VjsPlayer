@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player.js 0.0.29 <https://yunlizhihui.com>
+ * yunli-vjs-player.js 0.0.31 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -981,6 +981,12 @@
 	    this.player_ = videojs(this.el_, this.options_, function () {
 	      this_.replaceEvents();
 	      this_.replaceSpinner();
+	      console.log('ccccccfill', this_.options_, this_.player_);
+
+	      if (this_.options_.fillScreen && this_.player_ && this_.player_.el_) {
+	        console.log('ccccccfill');
+	        this_.player_.el_.querySelector('video').style.objectFit = 'fill';
+	      }
 
 	      if (this_.options_.yunliMode === 'history' && this_.options_.duration) {
 	        this_.replaceControlBarEvent();
@@ -3929,6 +3935,7 @@
 
 	    this._keepAliveTimer = setTimeout$1(function () {
 	      var sources = _this.options_.sources || _this.player_.sources;
+	      console.log('handleupdate keepalive', stringify$2(_this.options_.sources));
 
 	      if (sources && sources.length > 0 && sources[0].sessionID) {
 	        var _context;
@@ -3954,6 +3961,11 @@
 	            this_._retryPlay.call(this_, sources[0].channelID)
 	          }
 	          */
+
+	          if (error || resp.statusCode !== 200) {
+	            console.log('keepalive error trigger');
+	            this_.player_.trigger('keepAliveError');
+	          }
 
 	          this_._keepAlive();
 	        });
@@ -4082,6 +4094,7 @@
 
 	      if (data.code === 0) {
 	        this_.src(this_.options_.sources);
+	        this_.ylJumpTime = time;
 	        this_.player_.one('play', function () {//this_.player_.currentTime(time)
 	          //this_.updateBarAfterJump() 
 	        });
@@ -4480,7 +4493,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.29";
+	var version$1 = "0.0.31";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4614,6 +4627,7 @@
 	    var _this = this;
 
 	    sources = this._parseSource(sources);
+	    console.log('handleupdate src', stringify$2(sources));
 	    this.options_.sources = sources;
 
 	    if (this.player_) {
@@ -4681,6 +4695,20 @@
 	    if (this.player_) {
 	      this._jumpVideoTime(time);
 	    }
+	  };
+
+	  YunliVjsPlayer.prototype.currentTime = function () {
+	    var currentTime = 0;
+
+	    if (this.player_) {
+	      currentTime += this.player_.currentTime();
+	    }
+
+	    if (this.ylJumpTime) {
+	      currentTime += this.ylJumpTime;
+	    }
+
+	    return currentTime;
 	  };
 
 	  YunliVjsPlayer.prototype.onError = function (error) {};

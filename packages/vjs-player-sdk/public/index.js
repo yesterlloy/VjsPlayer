@@ -976,6 +976,12 @@
 	    this.player_ = videojs(this.el_, this.options_, function () {
 	      this_.replaceEvents();
 	      this_.replaceSpinner();
+	      console.log('ccccccfill', this_.options_, this_.player_);
+
+	      if (this_.options_.fillScreen && this_.player_ && this_.player_.el_) {
+	        console.log('ccccccfill');
+	        this_.player_.el_.querySelector('video').style.objectFit = 'fill';
+	      }
 
 	      if (this_.options_.yunliMode === 'history' && this_.options_.duration) {
 	        this_.replaceControlBarEvent();
@@ -3924,6 +3930,7 @@
 
 	    this._keepAliveTimer = setTimeout$1(function () {
 	      var sources = _this.options_.sources || _this.player_.sources;
+	      console.log('handleupdate keepalive', stringify$2(_this.options_.sources));
 
 	      if (sources && sources.length > 0 && sources[0].sessionID) {
 	        var _context;
@@ -3949,6 +3956,11 @@
 	            this_._retryPlay.call(this_, sources[0].channelID)
 	          }
 	          */
+
+	          if (error || resp.statusCode !== 200) {
+	            console.log('keepalive error trigger');
+	            this_.player_.trigger('keepAliveError');
+	          }
 
 	          this_._keepAlive();
 	        });
@@ -4077,6 +4089,7 @@
 
 	      if (data.code === 0) {
 	        this_.src(this_.options_.sources);
+	        this_.ylJumpTime = time;
 	        this_.player_.one('play', function () {//this_.player_.currentTime(time)
 	          //this_.updateBarAfterJump() 
 	        });
@@ -4475,7 +4488,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.26";
+	var version$1 = "0.0.30";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -4609,6 +4622,7 @@
 	    var _this = this;
 
 	    sources = this._parseSource(sources);
+	    console.log('handleupdate src', stringify$2(sources));
 	    this.options_.sources = sources;
 
 	    if (this.player_) {
@@ -4678,6 +4692,20 @@
 	    }
 	  };
 
+	  YunliVjsPlayer.prototype.currentTime = function () {
+	    var currentTime = 0;
+
+	    if (this.player_) {
+	      currentTime += this.player_.currentTime();
+	    }
+
+	    if (this.ylJumpTime) {
+	      currentTime += this.ylJumpTime;
+	    }
+
+	    return currentTime;
+	  };
+
 	  YunliVjsPlayer.prototype.onError = function (error) {};
 
 	  YunliVjsPlayer.prototype.onEnd = function () {};
@@ -4714,19 +4742,19 @@
 	lifecircleMixin(YunliVjsPlayer);
 
 	var source = {
-	  src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
+	  //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
 	  //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
-	  //src: 'http://localhost/index.m3u8',
-	  //src: 'http://localhost/videos/test265.m3u8',
+	  src: 'http://localhost/videos/kaka.m3u8' //src: 'http://localhost/videos/test265.m3u8',
 	  //type: 'video/x-flv',
 	  //sessionID: "21030348001320000060",
 	  //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
 	  //sessionId: "http-2982781-1592561545-284",
 	  //src: 'https://vjs.zencdn.net/v/oceans.mp4',
-	  channelID: "34020000001310000004",
-	  sessionID: "34020000001310000004",
+	  // channelID: "34020000001310000004",
+	  //sessionID: "34020000001310000004",
 	  //src: "http://192.168.1.105:8080/video/34020000001310000004.m3u8",
-	  type: "application/x-mpegURL"
+	  //type: "application/x-mpegURL",
+
 	};
 	/*
 	let source = {
@@ -4742,8 +4770,13 @@
 	*/
 
 	var playerContainer = document.getElementById('videojs-player');
+	var height = '450px';
+	var width = '800px';
 	var options = {
-	  fluid: true,
+	  width: width,
+	  height: height,
+	  fluid: false,
+	  fillScreen: true,
 	  sources: [source],
 	  autoplay: true,
 	  techOrder: ['html5', 'flvjs', 'flash', 'HlsHevc'],

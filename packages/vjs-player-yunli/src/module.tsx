@@ -81,12 +81,6 @@ export default class YunliVjsPlayerWithApi extends React.Component<
     window.clearTimeout(this.flashTimer)
     const { streamType, sessionID } = this.state
     if (this.player) {
-      if(this.props.globalControls){
-        let yunliPlayers_ = (window as any).yunliPlayers_
-        if(yunliPlayers_ && this.player.player_ && this.player.player_.id_){
-          delete yunliPlayers_[this.player.player_.id_]
-        }
-      }
       this.player.dispose && this.player.dispose()
     }
     /* 切换为心跳保活，不用手动关闭
@@ -123,7 +117,23 @@ export default class YunliVjsPlayerWithApi extends React.Component<
       }
     }
 
+
   }
+
+  currentTime () {
+    let currentTime = 0
+    if(this.player && this.player.player_ && !this.player.player_.paused() && this.state.isPlaying ) {
+      currentTime = this.player.currentTime()
+    }
+    return currentTime
+  }
+
+  jumpVideoTime(time) {
+    if(this.player && this.player.player_) {
+      this.player.jumpVideoTime(time)
+    } 
+  }
+
 
   stopAndShowError() {
     if(this.stopErrorTimer){
@@ -149,8 +159,10 @@ export default class YunliVjsPlayerWithApi extends React.Component<
   }
 
   keepRetry(source?:any, intervalSecond: number = 8000, useReset: boolean = false) {
+    return;
     source = source || this.state.source
-    //console.log('playing start')
+    console.group('keepRetry')
+    console.log('keepretry start')
     if(this.retryTimer){
       window.clearTimeout(this.retryTimer)
     }
@@ -160,6 +172,7 @@ export default class YunliVjsPlayerWithApi extends React.Component<
       }
       console.log('playing', this.player.player_.paused(), this.state.isPlaying, source)
       if (this.props.yunliMode === 'history') {
+         
           //判断播放状态
           if (this.player.player_.paused() || !this.state.isPlaying) {
             this.player.src && this.player.src([source])
@@ -194,6 +207,7 @@ export default class YunliVjsPlayerWithApi extends React.Component<
       console.log('after playing 1', this.player.player_.paused())
       
     }, intervalSecond)
+    console.groupEnd()
   }
 
   replaceNode(){
@@ -308,57 +322,8 @@ export default class YunliVjsPlayerWithApi extends React.Component<
       let opts = { ...this.props }
       opts.sources = sources
       
-      const this_ = this
-      this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
-        console.log('onPlayerReady', this)
+      this.newPlayer(opts)
 
-        //改变播放器倍率
-        let playRate = this_.props.playRate
-        if (this_.player && playRate && !isNaN(parseFloat(playRate))) {
-
-          console.log('will change playrate')
-          this_.player.changePlayRate(parseFloat(playRate))
-        }
-
-        this_.keepRetry(sources[0], 2000)
-        if(opts.autoplay){
-          console.log('autoplay play', this)
-          this_.player.play()
-        }
-
-        this_.player.player_.on('waiting', function () {
-          if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
-            console.log('waiting retry', JSON.stringify(source))
-            this.flashRetry()
-            return
-          }
-          this_.setState({ isPlaying: false })
-        })
-
-        this_.player.player_.on('playing', function () {
-          this_.setState({ isPlaying: true })
-        })
-
-        //拦截到错误，添加click事件
-        this_.player.player_.on('error', function () {
-          this_.setState({ 
-            isSetVideoError: !this.state.isSetVideoError,
-          })
-        })
-
-        if(opts.globalControls){
-          let yunliPlayers_ = window.yunliPlayers_ || {} 
-          yunliPlayers_[this.player_.id_] = this_.player
-          window.yunliPlayers_ = yunliPlayers_
-          console.log('onplay reader over', yunliPlayers_)
-        }
-
-        if(opts.autoplay){
-          this.player_.play()
-        }
-
-
-      })
       
     }
   }
@@ -423,12 +388,14 @@ export default class YunliVjsPlayerWithApi extends React.Component<
     }
 
     if (isSecond && this.props.yunliMode === 'history') {
+      
       this.player.src && this.player.src([this.state.source])
       this.keepRetry(source, 8000)
       return
     }
 
     let data = {}
+    console.log('handleupdate before', JSON.stringify(source))
     if(source){
       source = JSON.parse(source)
       this.setState({ source })
@@ -492,13 +459,7 @@ export default class YunliVjsPlayerWithApi extends React.Component<
     } else {
         let opts = { ...this.props }
         opts.sources = [source]
-        const this_ = this
-        this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
-          //console.log('onPlayerReady', this)
-          if(opts.autoplay && this_.player.player_ &&this_.player.player_.isPaused()){
-            this.play()
-          }
-        })
+        this.newPlayer(opts) 
     }
 
     //改变播放器倍率
@@ -586,48 +547,53 @@ export default class YunliVjsPlayerWithApi extends React.Component<
     })
   }
 
-  /**
-   * 关闭播放地址
-   * @param param 
-   */
-  stopSource({ sessionID, streamType }) {
-    this.setState({ error: null })
-    const { yunliApiRoot, xhr } = this.props
 
-    let type = 'realplay'
-    if (streamType === 'history') {
-      type = 'history'
-    }
+  newPlayer(opts:any){
+    const this_ = this
+    this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
+        //改变播放器倍率
+        let playRate = this_.props.playRate
+        if (this_.player && playRate && !isNaN(parseFloat(playRate))) {
 
-    let opt: any = {
-      method: 'DELETE',
-      url: `${yunliApiRoot}/ylv/v1/${type}/${sessionID}`,
-      json: true,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      data: {
-        sessionID,
-      },
-    }
-
-    if (xhr && xhr.withCredentials) {
-      opt.withCredentials = true
-    }
-    if(xhr && xhr.headers){
-      opt.headers = Object.assign(opt.headers, xhr.headers)
-    }
-
-    return new Promise((resolve, reject) => {
-      videojs.xhr(opt, function (err, resp) {
-        if (err) {
-          reject(err)
-        } else {
-          resolve(resp.body)
+          console.log('will change playrate')
+          this_.player.changePlayRate(parseFloat(playRate))
         }
-        console.log('vjs stop resp', resp)
+
+        this_.keepRetry(null, 2000)
+        if(opts.autoplay){
+          console.log('autoplay play', this)
+          this_.player.play()
+        }
+
+        this_.player.player_.on('waiting', function () {
+          if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
+            this.flashRetry()
+            return
+          }
+          this_.setState({ isPlaying: false })
+        })
+
+        this_.player.player_.on('playing', function () {
+          this_.setState({ isPlaying: true })
+        })
+
+        //拦截到错误，添加click事件
+        this_.player.player_.on('error', function () {
+          this_.setState({ 
+            isSetVideoError: !this.state.isSetVideoError,
+          })
+        })
+
+       this_.player.player_.on('keepAliveError', function() {
+         console.log('keepalive error')
+         //this_.handleUpdate({}, false)
+       }) 
+       this_.player.player_.on('play', function() {
+         console.log('keepalive play')
+       })
+
+
       })
-    })
   }
 
 

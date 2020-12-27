@@ -1,53 +1,62 @@
 import React, { useState, useRef } from 'react'
 import ReactDOM from 'react-dom'
 import YunliVjsPlayer from './module'
+import moment from 'moment'
 
 class TestCont extends React.Component<any, any> {
+  videoPlayer: any
 
-  constructor (props) {
+  constructor(props) {
     super(props)
 
     this.state = {
-  channelID: '34020000001310000004', // devCode
-  yunliMode: 'live', // 'live'实时视频，'history'历史视频
-  beginTime: '', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
-  endTime: '', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
-  duration: '', // {number} 历史视频时必传
-  //eventMode: 'monitor',
-  controls: false,
-  autoplay: true,
-  // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
-  yunliApiRoot: '',
-  outputType: 'flv',
-  width: '500px',
-  height: '400px',
-  //useCache: true,
-  globalControls: true, // 全局控制,会把实例对象挂载到window.yunliPlayers_对象下
-  waitingInterval: 3000,
-  autoRetry: true,
-  muted: true, // 禁止声音
-  fluid: false, // 是否自适应宽度
-  keepAlive: true,
-  // flash: {
-  //   swf: 'libs/video-js.swf'
-  // },
-  errorTexts: {
-    notfound: '加载失败，请点击重试',
-    timeout: '连接超时, 请点击重试',
-    shutdown: '视频中断, 请点击重试'
-  },
-  xhr: {
-    withCredentials: true,
-    headers: {
-      Authorization: localStorage.getItem('access_token') || ''
+      channelID: '34020000001310000004', // devCode
+      yunliMode: 'live', // 'live'实时视频，'history'历史视频
+      //beginTime: '2020-12-02T20:22:12', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
+      beginTime: moment('2020-12-20 01:00:00').format('YYYY-MM-DDThh:mm:ss'),
+      endTime: moment('2020-12-20 23:59:59').format('YYYY-MM-DDThh:mm:ss'),
+      //endTime: '2020-12-02T20:22:52', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
+      duration: '', // {number} 历史视频时必传
+      //eventMode: 'monitor',
+      controls: true,
+      playRate: 2,
+      autoplay: true,
+      // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
+      yunliApiRoot: '',
+      outputType: 'hls',
+      width: '800px',
+      height: '400px',
+      fillScreen: true,
+      //useCache: true,
+      globalControls: true, // 全局控制,会把实例对象挂载到window.yunliPlayers_对象下
+      waitingInterval: 3000,
+      autoRetry: false,
+      loop:false,
+      muted: true, // 禁止声音
+      fluid: false, // 是否自适应宽度
+      keepAlive: true,
+      // flash: {
+      //   swf: 'libs/video-js.swf'
+      // },
+      errorTexts: {
+        notfound: '加载失败，请点击重试',
+        timeout: '连接超时, 请点击重试',
+        shutdown: '视频中断, 请点击重试'
+      },
+      xhr: {
+        withCredentials: true,
+        headers: {
+          Authorization: localStorage.getItem('access_token') || ''
+        }
+      },
+      fivjs: {
+        mediaDataSource: {
+          hasAudio: false
+        }
+      }
     }
-  },
-  fivjs: {
-    mediaDataSource: {
-      hasAudio: false
-    }
-  }
-}
+
+    this.videoPlayer = React.createRef()
   }
 
   componentDidMount() {
@@ -64,6 +73,18 @@ class TestCont extends React.Component<any, any> {
       console.log('opp==', channelID)
       this.setState({ channelID })
     }, 10000)
+    */
+
+
+    /*
+    setTimeout(() => {
+      console.log('jump')
+      if (this.videoPlayer.current) {
+        this.videoPlayer.current.player.player_.on('timeupdate', function () {
+          console.log('keepalive', this.currentTime())
+        })
+      }
+    }, 2000)
     */
   }
 
@@ -163,7 +184,7 @@ options = {
 
 return (<div style={{
   }}>
-    <YunliVjsPlayer {...this.state} />
+    <YunliVjsPlayer ref={this.videoPlayer} {...this.state} />
   </div>)
   }
 }

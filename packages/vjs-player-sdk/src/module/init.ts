@@ -178,6 +178,11 @@ export function initMixin(YunliVjsPlayer) {
     this.player_ = videojs(this.el_, this.options_, () => {
       this_.replaceEvents()
       this_.replaceSpinner()
+        console.log('ccccccfill', this_.options_, this_.player_)
+      if(this_.options_.fillScreen && this_.player_ && this_.player_.el_) {
+        console.log('ccccccfill')
+        this_.player_.el_.querySelector('video').style.objectFit = 'fill'
+      }
 
       if (this_.options_.yunliMode === 'history' && this_.options_.duration) {
         this_.replaceControlBarEvent()

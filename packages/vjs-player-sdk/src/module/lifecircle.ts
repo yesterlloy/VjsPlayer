@@ -55,6 +55,7 @@ export function lifecircleMixin(YunliVjsPlayer) {
   YunliVjsPlayer.prototype.src = function(sources) {
     
     sources = this._parseSource(sources)
+    console.log('handleupdate src', JSON.stringify(sources))
 
     this.options_.sources = sources
     if (this.player_) {
@@ -119,6 +120,18 @@ export function lifecircleMixin(YunliVjsPlayer) {
     if(this.player_){
       this._jumpVideoTime(time)
     }
+  }
+
+  YunliVjsPlayer.prototype.currentTime = function() {
+    let currentTime = 0
+    if(this.player_){
+      currentTime += this.player_.currentTime()
+    }
+    if(this.ylJumpTime){
+      currentTime += this.ylJumpTime
+    }
+
+    return currentTime
   }
 
   YunliVjsPlayer.prototype.onError = function(error) {
