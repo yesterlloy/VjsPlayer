@@ -10,7 +10,8 @@
     },
     "bootstrap": {
       "ignore": "component-*",
-      "npmClientArgs": ["--no-package-lock"]
+      "npmClientArgs": ["--no-package-lock"],
+      "forceLocal": true
     }
   },
   "version": "0.0.29"

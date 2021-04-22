@@ -248,11 +248,14 @@ export function eventsMixin(YunliVjsPlayer) {
           }
 
           if(player_.options_.loop) {
+            /*
             let sources = player_.currentSources()
             if(sources.length === 0){
               sources = this_.options_.sources
             }
             this_.src(sources)
+            */
+           this_._refetchPlay()
           } else {
             setTimeout(() => {
               player_.el_.classList.add('vjs-paused')

@@ -27,14 +27,14 @@ function setNode(id) {
 let source: any = {
   //src: 'http://192.168.1.105:8080/video_his/http-199016-1587718264-7.m3u8',
   //src: 'http://ivi.bupt.edu.cn/hls/cctv1hd.m3u8',
-  src: 'http://localhost/videos/kaka.m3u8',
+  //src: 'http://localhost/videos/kaka.m3u8',
   //src: 'http://localhost/videos/test265.m3u8',
   //type: 'video/x-flv',
   //sessionID: "21030348001320000060",
-  //src: 'http://21.50.31.134:8080/video/21030348001320000060.flv',
+  src: 'http://218.98.16.78:8080/video/34020000001310080102.flv',
   //sessionId: "http-2982781-1592561545-284",
   //src: 'https://vjs.zencdn.net/v/oceans.mp4',
- // channelID: "34020000001310000004",
+ //channelID: "34020000001310000004",
 //sessionID: "34020000001310000004",
 //src: "http://192.168.1.105:8080/video/34020000001310000004.m3u8",
 //type: "application/x-mpegURL",
@@ -70,8 +70,8 @@ let options = {
   muted: true,
   loop: false,
   autoRetry: false,
-  waitingInterval: 3000,
-  maxRetryTime: 4,
+  waitingInterval: 50000,
+  maxRetryTime: 0,
   beginTime: '2020-08-04T09:20:11',
   endTime: '2020-08-04T10:30:11',
   //yunliApiRoot: 'http://localhost:3030',
@@ -83,7 +83,10 @@ let options = {
     //flvjs的配置，
     //详情参考: https://github.com/bilibili/flv.js/blob/master/docs/api.md
     enableWorker: false,
-    isLive: false,
+    isLive: true,
+    mediaDataSource: {
+      hasAudio: false
+    }
   },
   flash: {
     swf: 'lib/video-js.swf'

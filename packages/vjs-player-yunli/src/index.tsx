@@ -10,16 +10,16 @@ class TestCont extends React.Component<any, any> {
     super(props)
 
     this.state = {
-      channelID: '34020000001310000004', // devCode
-      yunliMode: 'live', // 'live'实时视频，'history'历史视频
-      //beginTime: '2020-12-02T20:22:12', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
-      beginTime: moment('2020-12-20 01:00:00').format('YYYY-MM-DDThh:mm:ss'),
-      endTime: moment('2020-12-20 23:59:59').format('YYYY-MM-DDThh:mm:ss'),
-      //endTime: '2020-12-02T20:22:52', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
+      channelID: '34020000001310000001', // devCode
+      yunliMode: 'history', // 'live'实时视频，'history'历史视频
+      beginTime: '2021-04-15T17:36:16', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
+      //beginTime: moment('2020-12-20 01:00:00').format('YYYY-MM-DDThh:mm:ss'),
+      //endTime: moment('2020-12-20 23:59:59').format('YYYY-MM-DDThh:mm:ss'),
+      endTime: '2021-04-15T17:36:46', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
       duration: '', // {number} 历史视频时必传
       //eventMode: 'monitor',
       controls: true,
-      playRate: 2,
+      playRate: 1,
       autoplay: true,
       // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
       yunliApiRoot: '',
@@ -31,7 +31,7 @@ class TestCont extends React.Component<any, any> {
       globalControls: true, // 全局控制,会把实例对象挂载到window.yunliPlayers_对象下
       waitingInterval: 3000,
       autoRetry: false,
-      loop:false,
+      loop:true,
       muted: true, // 禁止声音
       fluid: false, // 是否自适应宽度
       keepAlive: true,
@@ -53,7 +53,11 @@ class TestCont extends React.Component<any, any> {
         mediaDataSource: {
           hasAudio: false
         }
-      }
+      }, 
+      beforeRetry: (player) => {
+        console.log('player', player)
+        player._refetchPlay()
+      } 
     }
 
     this.videoPlayer = React.createRef()

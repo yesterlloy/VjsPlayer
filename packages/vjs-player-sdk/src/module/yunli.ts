@@ -58,21 +58,33 @@ export function yunliMixin(YunliVjsPlayer: any) {
 
   }
 
-  YunliVjsPlayer.prototype._retryPlay = function(channelID) {
+  /**
+   * 从新获取播放地址后播放
+   * 主要场景是历史视频完成后，再次播放需要重新请求播放地址和sessionId
+   */
+  YunliVjsPlayer.prototype._refetchPlay = function(channelID) {
+    channelID = channelID || this.options_.channelID
     if(this.isRetryingRequest){
       return
     }
     this.isRetryingRequest = true
     let param: any = {
-      channelID,
+      channelID, 
       outputType: this.options_.outputType,
     }
+
+    let playRate = this.options_.playRate || 1
+    if(playRate) {
+      param.speed = playRate
+    } 
+
     let playType = 'realplay'
     if(this.options_.yunliMode === 'history'){
       playType = 'history'
       param.beginTime = this.options_.beginTime
       param.endTime = this.options_.endTime
     }
+
     let opt = {
       method: 'POST',
       url: `${this.options_.yunliApiRoot}/ylv/v1/${playType}/${channelID}`,
@@ -100,7 +112,7 @@ export function yunliMixin(YunliVjsPlayer: any) {
         sessionID: resp.body.result.sessionID,
         channelID: channelID,
       }
-      this_.options_.sources = [source]
+      this_.src(source)
     })
 
   }
