@@ -10,8 +10,8 @@ class TestCont extends React.Component<any, any> {
     super(props)
 
     this.state = {
-      channelID: '34020000001310000001', // devCode
-      yunliMode: 'history', // 'live'实时视频，'history'历史视频
+      channelID: '34020000001310000002', // devCode
+      yunliMode: 'live', // 'live'实时视频，'history'历史视频
       beginTime: '2021-04-15T17:36:16', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
       //beginTime: moment('2020-12-20 01:00:00').format('YYYY-MM-DDThh:mm:ss'),
       //endTime: moment('2020-12-20 23:59:59').format('YYYY-MM-DDThh:mm:ss'),
@@ -23,7 +23,6 @@ class TestCont extends React.Component<any, any> {
       autoplay: true,
       // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
       yunliApiRoot: '',
-      outputType: 'hls',
       width: '800px',
       height: '400px',
       fillScreen: true,
@@ -49,6 +48,11 @@ class TestCont extends React.Component<any, any> {
           Authorization: localStorage.getItem('access_token') || ''
         }
       },
+      // 使用http-flv格式
+      outputType: 'hls',
+
+      // 监控视频没有音频会报错
+      // 设置没有音频，如果有音频可以打开
       fivjs: {
         mediaDataSource: {
           hasAudio: false

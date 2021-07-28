@@ -6,9 +6,9 @@
 	(global = global || self, factory(global.React, global.ReactDOM, global.videojs));
 }(this, (function (React, ReactDOM, videojs) { 'use strict';
 
-	React = React && Object.prototype.hasOwnProperty.call(React, 'default') ? React['default'] : React;
-	ReactDOM = ReactDOM && Object.prototype.hasOwnProperty.call(ReactDOM, 'default') ? ReactDOM['default'] : ReactDOM;
-	videojs = videojs && Object.prototype.hasOwnProperty.call(videojs, 'default') ? videojs['default'] : videojs;
+	React = React && React.hasOwnProperty('default') ? React['default'] : React;
+	ReactDOM = ReactDOM && ReactDOM.hasOwnProperty('default') ? ReactDOM['default'] : ReactDOM;
+	videojs = videojs && videojs.hasOwnProperty('default') ? videojs['default'] : videojs;
 
 	var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
@@ -13837,9 +13837,9 @@
 	    _defineProperty(_assertThisInitialized(_this), "videoPlayer", void 0);
 
 	    _this.state = {
-	      channelID: '34020000001310000001',
+	      channelID: '34020000001310000002',
 	      // devCode
-	      yunliMode: 'history',
+	      yunliMode: 'live',
 	      // 'live'实时视频，'history'历史视频
 	      beginTime: '2021-04-15T17:36:16',
 	      // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
@@ -13855,7 +13855,6 @@
 	      autoplay: true,
 	      // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
 	      yunliApiRoot: '',
-	      outputType: 'hls',
 	      width: '800px',
 	      height: '400px',
 	      fillScreen: true,
@@ -13884,6 +13883,10 @@
 	          Authorization: localStorage.getItem('access_token') || ''
 	        }
 	      },
+	      // 使用http-flv格式
+	      outputType: 'hls',
+	      // 监控视频没有音频会报错
+	      // 设置没有音频，如果有音频可以打开
 	      fivjs: {
 	        mediaDataSource: {
 	          hasAudio: false

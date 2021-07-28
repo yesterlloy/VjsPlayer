@@ -6,7 +6,7 @@
 	(global = global || self, factory(global.videojs));
 }(this, (function (videojs) { 'use strict';
 
-	videojs = videojs && Object.prototype.hasOwnProperty.call(videojs, 'default') ? videojs['default'] : videojs;
+	videojs = videojs && videojs.hasOwnProperty('default') ? videojs['default'] : videojs;
 
 	var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
@@ -1530,13 +1530,14 @@
 	          }
 
 	          if (player_.options_.loop) {
-	            var sources = player_.currentSources();
-
-	            if (sources.length === 0) {
-	              sources = this_.options_.sources;
+	            /*
+	            let sources = player_.currentSources()
+	            if(sources.length === 0){
+	              sources = this_.options_.sources
 	            }
-
-	            this_.src(sources);
+	            this_.src(sources)
+	            */
+	            this_._refetchPlay();
 	          } else {
 	            setTimeout$1(function () {
 	              player_.el_.classList.add('vjs-paused');
@@ -3998,9 +3999,16 @@
 	      }
 	    }, this._keepAliveInterval);
 	  };
+	  /**
+	   * 从新获取播放地址后播放
+	   * 主要场景是历史视频完成后，再次播放需要重新请求播放地址和sessionId
+	   */
 
-	  YunliVjsPlayer.prototype._retryPlay = function (channelID) {
+
+	  YunliVjsPlayer.prototype._refetchPlay = function (channelID) {
 	    var _context2, _context3;
+
+	    channelID = channelID || this.options_.channelID;
 
 	    if (this.isRetryingRequest) {
 	      return;
@@ -4011,6 +4019,12 @@
 	      channelID: channelID,
 	      outputType: this.options_.outputType
 	    };
+	    var playRate = this.options_.playRate || 1;
+
+	    if (playRate) {
+	      param.speed = playRate;
+	    }
+
 	    var playType = 'realplay';
 
 	    if (this.options_.yunliMode === 'history') {
@@ -4045,7 +4059,7 @@
 	        sessionID: resp.body.result.sessionID,
 	        channelID: channelID
 	      };
-	      this_.options_.sources = [source];
+	      this_.src(source);
 	    });
 	  };
 	  /**
@@ -6164,14 +6178,18 @@
 	  };
 	}
 
-	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.31";
-	var description = "";
+	var name = "yl-vjs-player-sdk";
+	var version$1 = "0.0.33";
+	var description = "云粒 videojs 视频播放器 SDK";
+	var keywords = [
+		"videojs",
+		"云粒",
+		"视频播放器"
+	];
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
 	var copyright = "Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>";
 	var scripts = {
-		publish: "npm publish --registry=http://172.22.0.60:4873/",
 		start: "rollup -c rollup/dev.js -w",
 		build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
 		postbuild: "cp -f dist/* ../vjs-player-resources/src/libs/"
@@ -6180,6 +6198,20 @@
 	var license = "ISC";
 	var publishConfig = {
 		access: "public"
+	};
+	var files = [
+		"package.json",
+		"dist",
+		"esm",
+		"LICENSE",
+		"README.md"
+	];
+	var peerDependencies = {
+		"flv.js": "^1.5.0",
+		"video.js": "^7.8.2",
+		"videojs-flash": "^2.2.1",
+		"videojs-flvjs": "^0.2.0",
+		"videojs-swf": "^5.4.2"
 	};
 	var dependencies = {
 		"flv.js": "^1.5.0",
@@ -6196,6 +6228,7 @@
 		name: name,
 		version: version$1,
 		description: description,
+		keywords: keywords,
 		uimodule: uimodule,
 		main: main,
 		copyright: copyright,
@@ -6203,6 +6236,8 @@
 		author: author,
 		license: license,
 		publishConfig: publishConfig,
+		files: files,
+		peerDependencies: peerDependencies,
 		dependencies: dependencies,
 		devDependencies: devDependencies
 	};
@@ -6425,7 +6460,7 @@
 	  //src: 'http://localhost/videos/test265.m3u8',
 	  //type: 'video/x-flv',
 	  //sessionID: "21030348001320000060",
-	  src: 'http://218.98.16.78:8080/video/34020000001310080102.flv' //sessionId: "http-2982781-1592561545-284",
+	  src: '34020000001310000004' //sessionId: "http-2982781-1592561545-284",
 	  //src: 'https://vjs.zencdn.net/v/oceans.mp4',
 	  //channelID: "34020000001310000004",
 	  //sessionID: "34020000001310000004",

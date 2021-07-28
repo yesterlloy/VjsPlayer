@@ -195,8 +195,25 @@ export function yunliMixin(YunliVjsPlayer: any) {
   /**
    * 调用停止视频播放接口
    */
-  YunliVjsPlayer.prototype.delHistoryVideo = function() {
-
+  YunliVjsPlayer.prototype.destroyVideo = function() {
+    let sources = this.options_.sources || this.player_.sources
+    if (sources && sources.length > 0 && sources[0].sessionID) {
+      let sessionID = sources[0].sessionID
+      let mode = this.options_.mode === 'history' ? 'history' : 'realplay'
+    
+      let opt = {
+        method: 'DELETE',
+        url: `${this.options_.yunliApiRoot}/ylv/v1/${mode}/${sessionID}`,
+        withCredentials: true,
+        json: true,
+        headers: {
+          Accept: 'application/json',
+        },
+      }
+      videojs.xhr(opt, function(resp) {
+        console.log('resp', resp)
+      })
+    }
   }
 
   /**

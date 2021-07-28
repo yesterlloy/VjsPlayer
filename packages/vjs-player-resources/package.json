@@ -1,6 +1,6 @@
 {
-  "name": "@yl/vjs-player-resources",
-  "version": "0.0.30",
+  "name": "yl-vjs-player-resources",
+  "version": "0.0.32",
   "description": "",
   "main": "index.js",
   "scripts": {
