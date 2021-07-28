@@ -80,6 +80,8 @@ export default class YunliVjsPlayerWithApi extends React.Component<
     window.clearTimeout(this.stopErrorTimer)
     window.clearTimeout(this.flashTimer)
     const { streamType, sessionID } = this.state
+      console.log('unmount 11', this.player)
+    
     if (this.player) {
       this.player.dispose && this.player.dispose()
     }

@@ -15,7 +15,10 @@ export function lifecircleMixin(YunliVjsPlayer) {
     if(this._keepAliveTimer){
       window.clearTimeout(this._keepAliveTimer)
     }
-    console.log('dispose after', this.waitingTimer, this._keepAliveTimer)
+    console.log('dispose after', this.options_)
+    if(this.options_.closeVideo) {
+      this._destroyVideo && this._destroyVideo()
+    }
     if (this.player_) {
       this.player_.dispose()
     }

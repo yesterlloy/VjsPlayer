@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player.js 0.0.32 <https://yunlizhihui.com>
+ * yunli-vjs-player.js 0.0.33 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -4151,7 +4151,28 @@
 	   */
 
 
-	  YunliVjsPlayer.prototype.delHistoryVideo = function () {};
+	  YunliVjsPlayer.prototype._destroyVideo = function () {
+	    var sources = this.options_.sources || this.player_.sources;
+
+	    if (sources && sources.length > 0 && sources[0].sessionID) {
+	      var _context6, _context7;
+
+	      var sessionID = sources[0].sessionID;
+	      var mode = this.options_.mode === 'history' ? 'history' : 'realplay';
+	      var opt = {
+	        method: 'DELETE',
+	        url: concat$2(_context6 = concat$2(_context7 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context7, mode, "/")).call(_context6, sessionID),
+	        withCredentials: true,
+	        json: true,
+	        headers: {
+	          Accept: 'application/json'
+	        }
+	      };
+	      videojs.xhr(opt, function (resp) {
+	        console.log('resp', resp);
+	      });
+	    }
+	  };
 	  /**
 	   * 更改进度条的默认事件，包括拖动和点击
 	   * 只有yunliMode='history’且duration>0的时候有效
@@ -6184,7 +6205,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1 = "0.0.32";
+	var version$1 = "0.0.33";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -6273,7 +6294,11 @@
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
 
-	    console.log('dispose after', this.waitingTimer, this._keepAliveTimer);
+	    console.log('dispose after', this.options_);
+
+	    if (this.options_.closeVideo) {
+	      this._destroyVideo && this._destroyVideo();
+	    }
 
 	    if (this.player_) {
 	      this.player_.dispose();

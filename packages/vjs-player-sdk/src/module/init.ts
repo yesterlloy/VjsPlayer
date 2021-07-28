@@ -155,7 +155,7 @@ export function initMixin(YunliVjsPlayer) {
       },
       flash: {
         swf: './lib/video-js.swf',
-      }
+      },
     }
 
     //直播

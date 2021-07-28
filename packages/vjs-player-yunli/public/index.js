@@ -2049,6 +2049,35 @@
 
 	var _defineProperty = unwrapExports(defineProperty$5);
 
+	var slice$1 = [].slice;
+	var MSIE = /MSIE .\./.test(engineUserAgent); // <- dirty ie9- check
+
+	var wrap$1 = function (scheduler) {
+	  return function (handler, timeout /* , ...arguments */) {
+	    var boundArgs = arguments.length > 2;
+	    var args = boundArgs ? slice$1.call(arguments, 2) : undefined;
+	    return scheduler(boundArgs ? function () {
+	      // eslint-disable-next-line no-new-func -- spec requirement
+	      (typeof handler == 'function' ? handler : Function(handler)).apply(this, args);
+	    } : handler, timeout);
+	  };
+	};
+
+	// ie9- setTimeout & setInterval additional parameters fix
+	// https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers
+	_export({ global: true, bind: true, forced: MSIE }, {
+	  // `setTimeout` method
+	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-settimeout
+	  setTimeout: wrap$1(global_1.setTimeout),
+	  // `setInterval` method
+	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-setinterval
+	  setInterval: wrap$1(global_1.setInterval)
+	});
+
+	var setTimeout$1 = path.setTimeout;
+
+	var setTimeout$2 = setTimeout$1;
+
 	var FAILS_ON_PRIMITIVES$1 = fails(function () { objectKeys(1); });
 
 	// `Object.keys` method
@@ -3912,35 +3941,6 @@
 	var bind$2 = bind_1;
 
 	var bind$3 = bind$2;
-
-	var slice$1 = [].slice;
-	var MSIE = /MSIE .\./.test(engineUserAgent); // <- dirty ie9- check
-
-	var wrap$1 = function (scheduler) {
-	  return function (handler, timeout /* , ...arguments */) {
-	    var boundArgs = arguments.length > 2;
-	    var args = boundArgs ? slice$1.call(arguments, 2) : undefined;
-	    return scheduler(boundArgs ? function () {
-	      // eslint-disable-next-line no-new-func -- spec requirement
-	      (typeof handler == 'function' ? handler : Function(handler)).apply(this, args);
-	    } : handler, timeout);
-	  };
-	};
-
-	// ie9- setTimeout & setInterval additional parameters fix
-	// https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timers
-	_export({ global: true, bind: true, forced: MSIE }, {
-	  // `setTimeout` method
-	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-settimeout
-	  setTimeout: wrap$1(global_1.setTimeout),
-	  // `setInterval` method
-	  // https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#dom-setinterval
-	  setInterval: wrap$1(global_1.setInterval)
-	});
-
-	var setTimeout$1 = path.setTimeout;
-
-	var setTimeout$2 = setTimeout$1;
 
 	var $stringify$1 = getBuiltIn('JSON', 'stringify');
 	var re = /[\uD800-\uDFFF]/g;
@@ -6228,7 +6228,7 @@
 
 	var _parseInt$2 = _parseInt$1;
 
-	var _context7;
+	var _context9;
 	var commonjsGlobal$1 = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
 	function unwrapExports$1(x) {
@@ -6301,9 +6301,9 @@
 	var toString$2 = {}.toString;
 
 	var classofRaw$1 = function classofRaw(it) {
-	  var _context6;
+	  var _context8;
 
-	  return slice$4(_context6 = toString$2.call(it)).call(_context6, 8, -1);
+	  return slice$4(_context8 = toString$2.call(it)).call(_context8, 8, -1);
 	};
 
 	var split$1 = ''.split; // fallback for non-array-like ES3 and non-enumerable old V8 strings
@@ -6898,7 +6898,7 @@
 
 	var nativeIndexOf$1 = indexOf$3([]);
 
-	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context7 = [1]).call(_context7, 1, -0) < 0;
+	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context9 = [1]).call(_context9, 1, -0) < 0;
 	var STRICT_METHOD$5 = arrayMethodIsStrict$1('indexOf'); // `Array.prototype.indexOf` method
 	// https://tc39.es/ecma262/#sec-array.prototype.indexof
 
@@ -7184,7 +7184,9 @@
 	      },
 	      flash: {
 	        swf: './lib/video-js.swf'
-	      }
+	      },
+	      // 播放器销毁时是否调用停止视频播放功能
+	      closeVideo: false
 	    }; //直播
 
 	    if (opt.yunliMode === 'live') {
@@ -7298,7 +7300,7 @@
 	// https://tc39.es/ecma262/#sec-object.assign
 
 	var objectAssign$1 = !nativeAssign$1 || fails$1(function () {
-	  var _context8;
+	  var _context10;
 
 	  // should have correct order of operations (Edge bug)
 	  if (descriptors$1 && nativeAssign$1({
@@ -7324,7 +7326,7 @@
 	  var alphabet = 'abcdefghijklmnopqrst';
 	  A[symbol] = 7;
 
-	  forEach$2(_context8 = alphabet.split('')).call(_context8, function (chr) {
+	  forEach$2(_context10 = alphabet.split('')).call(_context10, function (chr) {
 	    B[chr] = chr;
 	  });
 
@@ -7338,10 +7340,10 @@
 	  var propertyIsEnumerable = objectPropertyIsEnumerable$1.f;
 
 	  while (argumentsLength > index) {
-	    var _context9;
+	    var _context11;
 
 	    var S = indexedObject$1(arguments[index++]);
-	    var keys = getOwnPropertySymbols ? concat$2(_context9 = objectKeys$1(S)).call(_context9, getOwnPropertySymbols(S)) : objectKeys$1(S);
+	    var keys = getOwnPropertySymbols ? concat$2(_context11 = objectKeys$1(S)).call(_context11, getOwnPropertySymbols(S)) : objectKeys$1(S);
 	    var length = keys.length;
 	    var j = 0;
 	    var key;
@@ -8106,9 +8108,9 @@
 	var IteratorPrototype$3, PrototypeOfArrayIteratorPrototype$1, arrayIterator$1;
 
 	if (keys$6([])) {
-	  var _context10;
+	  var _context12;
 
-	  arrayIterator$1 = keys$6(_context10 = []).call(_context10); // Safari 8 has buggy iterators w/o `next`
+	  arrayIterator$1 = keys$6(_context12 = []).call(_context12); // Safari 8 has buggy iterators w/o `next`
 
 	  if (!('next' in arrayIterator$1)) BUGGY_SAFARI_ITERATORS$2 = true;else {
 	    PrototypeOfArrayIteratorPrototype$1 = objectGetPrototypeOf$1(objectGetPrototypeOf$1(arrayIterator$1));
@@ -8810,9 +8812,9 @@
 	    }
 
 	    if (node.childNodes && node.childNodes.length) {
-	      var _context11;
+	      var _context13;
 
-	      nodes = concat$2(_context11 = slice$1$1.call(node.childNodes)).call(_context11, nodes);
+	      nodes = concat$2(_context13 = slice$1$1.call(node.childNodes)).call(_context13, nodes);
 	    }
 	  }
 	}
@@ -8901,7 +8903,7 @@
 	var addEventListener_1 = addEventListener;
 
 	function addEventListener(type, listener) {
-	  var _context12;
+	  var _context14;
 
 	  var elem = this;
 
@@ -8913,7 +8915,7 @@
 	    elem.listeners[type] = [];
 	  }
 
-	  if (indexOf$3(_context12 = elem.listeners[type]).call(_context12, listener) === -1) {
+	  if (indexOf$3(_context14 = elem.listeners[type]).call(_context14, listener) === -1) {
 	    elem.listeners[type].push(listener);
 	  }
 	}
@@ -8972,9 +8974,9 @@
 	    strings.push(">");
 
 	    if (elem.childNodes.length) {
-	      var _context13;
+	      var _context15;
 
-	      strings.push.apply(strings, map$2(_context13 = elem.childNodes).call(_context13, serializeNode));
+	      strings.push.apply(strings, map$2(_context15 = elem.childNodes).call(_context15, serializeNode));
 	    } else if (elem.textContent || elem.innerText) {
 	      strings.push(escapeText(elem.textContent || elem.innerText));
 	    } else if (elem.innerHTML) {
@@ -8998,12 +9000,12 @@
 	}
 
 	function stylify(styles) {
-	  var _context14;
+	  var _context16;
 
 	  if (typeof styles === 'string') return styles;
 	  var attr = "";
 
-	  forEach$2(_context14 = keys$3(styles)).call(_context14, function (key) {
+	  forEach$2(_context16 = keys$3(styles)).call(_context16, function (key) {
 	    var value = styles[key];
 	    key = key.replace(/[A-Z]/g, function (c) {
 	      return "-" + c.toLowerCase();
@@ -9133,14 +9135,14 @@
 	};
 
 	DOMElement.prototype.replaceChild = function _Element_replaceChild(elem, needle) {
-	  var _context15;
+	  var _context17;
 
 	  // TODO: Throw NotFoundError if needle.parentNode !== this
 	  if (elem.parentNode) {
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = indexOf$3(_context15 = this.childNodes).call(_context15, needle);
+	  var index = indexOf$3(_context17 = this.childNodes).call(_context17, needle);
 
 	  needle.parentNode = null;
 	  this.childNodes[index] = elem;
@@ -9149,19 +9151,19 @@
 	};
 
 	DOMElement.prototype.removeChild = function _Element_removeChild(elem) {
-	  var _context16, _context17;
+	  var _context18, _context19;
 
 	  // TODO: Throw NotFoundError if elem.parentNode !== this
-	  var index = indexOf$3(_context16 = this.childNodes).call(_context16, elem);
+	  var index = indexOf$3(_context18 = this.childNodes).call(_context18, elem);
 
-	  splice$2(_context17 = this.childNodes).call(_context17, index, 1);
+	  splice$2(_context19 = this.childNodes).call(_context19, index, 1);
 
 	  elem.parentNode = null;
 	  return elem;
 	};
 
 	DOMElement.prototype.insertBefore = function _Element_insertBefore(elem, needle) {
-	  var _context18;
+	  var _context20;
 
 	  // TODO: Throw NotFoundError if referenceElement is a dom node
 	  // and parentNode !== this
@@ -9169,12 +9171,12 @@
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context18 = this.childNodes).call(_context18, needle);
+	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context20 = this.childNodes).call(_context20, needle);
 
 	  if (index > -1) {
-	    var _context19;
+	    var _context21;
 
-	    splice$2(_context19 = this.childNodes).call(_context19, index, 0, elem);
+	    splice$2(_context21 = this.childNodes).call(_context21, index, 0, elem);
 	  } else {
 	    this.childNodes.push(elem);
 	  }
@@ -9316,9 +9318,9 @@
 	DocumentFragment.prototype.removeChild = domElement.prototype.removeChild;
 
 	DocumentFragment.prototype.toString = function _DocumentFragment_toString() {
-	  var _context20;
+	  var _context22;
 
-	  return map$2(_context20 = this.childNodes).call(_context20, function (node) {
+	  return map$2(_context22 = this.childNodes).call(_context22, function (node) {
 	    return String(node);
 	  }).join("");
 	};
@@ -9816,12 +9818,12 @@
 	};
 
 	var $defineProperties$1 = function defineProperties(O, Properties) {
-	  var _context21;
+	  var _context23;
 
 	  anObject$1(O);
 	  var properties = toIndexedObject$1(Properties);
 
-	  var keys = concat$2(_context21 = objectKeys$1(properties)).call(_context21, $getOwnPropertySymbols$1(properties));
+	  var keys = concat$2(_context23 = objectKeys$1(properties)).call(_context23, $getOwnPropertySymbols$1(properties));
 
 	  $forEach$1$1(keys, function (key) {
 	    if (!descriptors$1 || $propertyIsEnumerable$1.call(properties, key)) $defineProperty$1(O, key, properties[key]);
@@ -10556,7 +10558,28 @@
 	   */
 
 
-	  YunliVjsPlayer.prototype.delHistoryVideo = function () {};
+	  YunliVjsPlayer.prototype._destroyVideo = function () {
+	    var sources = this.options_.sources || this.player_.sources;
+
+	    if (sources && sources.length > 0 && sources[0].sessionID) {
+	      var _context6, _context7;
+
+	      var sessionID = sources[0].sessionID;
+	      var mode = this.options_.mode === 'history' ? 'history' : 'realplay';
+	      var opt = {
+	        method: 'DELETE',
+	        url: concat$2$1(_context6 = concat$2$1(_context7 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context7, mode, "/")).call(_context6, sessionID),
+	        withCredentials: true,
+	        json: true,
+	        headers: {
+	          Accept: 'application/json'
+	        }
+	      };
+	      videojs.xhr(opt, function (resp) {
+	        console.log('resp', resp);
+	      });
+	    }
+	  };
 	  /**
 	   * 更改进度条的默认事件，包括拖动和点击
 	   * 只有yunliMode='history’且duration>0的时候有效
@@ -11925,10 +11948,10 @@
 	        if (!base || base.cannotBeABaseURL && _char3 != '#') return INVALID_SCHEME$1;
 
 	        if (base.cannotBeABaseURL && _char3 == '#') {
-	          var _context22;
+	          var _context24;
 
 	          url.scheme = base.scheme;
-	          url.path = slice$4(_context22 = base.path).call(_context22);
+	          url.path = slice$4(_context24 = base.path).call(_context24);
 	          url.query = base.query;
 	          url.fragment = '';
 	          url.cannotBeABaseURL = true;
@@ -11963,27 +11986,6 @@
 	        url.scheme = base.scheme;
 
 	        if (_char3 == EOF$1) {
-	          var _context23;
-
-	          url.username = base.username;
-	          url.password = base.password;
-	          url.host = base.host;
-	          url.port = base.port;
-	          url.path = slice$4(_context23 = base.path).call(_context23);
-	          url.query = base.query;
-	        } else if (_char3 == '/' || _char3 == '\\' && isSpecial$1(url)) {
-	          state = RELATIVE_SLASH$1;
-	        } else if (_char3 == '?') {
-	          var _context24;
-
-	          url.username = base.username;
-	          url.password = base.password;
-	          url.host = base.host;
-	          url.port = base.port;
-	          url.path = slice$4(_context24 = base.path).call(_context24);
-	          url.query = '';
-	          state = QUERY$1;
-	        } else if (_char3 == '#') {
 	          var _context25;
 
 	          url.username = base.username;
@@ -11992,9 +11994,9 @@
 	          url.port = base.port;
 	          url.path = slice$4(_context25 = base.path).call(_context25);
 	          url.query = base.query;
-	          url.fragment = '';
-	          state = FRAGMENT$1;
-	        } else {
+	        } else if (_char3 == '/' || _char3 == '\\' && isSpecial$1(url)) {
+	          state = RELATIVE_SLASH$1;
+	        } else if (_char3 == '?') {
 	          var _context26;
 
 	          url.username = base.username;
@@ -12002,6 +12004,27 @@
 	          url.host = base.host;
 	          url.port = base.port;
 	          url.path = slice$4(_context26 = base.path).call(_context26);
+	          url.query = '';
+	          state = QUERY$1;
+	        } else if (_char3 == '#') {
+	          var _context27;
+
+	          url.username = base.username;
+	          url.password = base.password;
+	          url.host = base.host;
+	          url.port = base.port;
+	          url.path = slice$4(_context27 = base.path).call(_context27);
+	          url.query = base.query;
+	          url.fragment = '';
+	          state = FRAGMENT$1;
+	        } else {
+	          var _context28;
+
+	          url.username = base.username;
+	          url.password = base.password;
+	          url.host = base.host;
+	          url.port = base.port;
+	          url.path = slice$4(_context28 = base.path).call(_context28);
 	          url.path.pop();
 	          state = PATH$1;
 	          continue;
@@ -12118,32 +12141,32 @@
 	        url.scheme = 'file';
 	        if (_char3 == '/' || _char3 == '\\') state = FILE_SLASH$1;else if (base && base.scheme == 'file') {
 	          if (_char3 == EOF$1) {
-	            var _context27;
-
-	            url.host = base.host;
-	            url.path = slice$4(_context27 = base.path).call(_context27);
-	            url.query = base.query;
-	          } else if (_char3 == '?') {
-	            var _context28;
-
-	            url.host = base.host;
-	            url.path = slice$4(_context28 = base.path).call(_context28);
-	            url.query = '';
-	            state = QUERY$1;
-	          } else if (_char3 == '#') {
 	            var _context29;
 
 	            url.host = base.host;
 	            url.path = slice$4(_context29 = base.path).call(_context29);
 	            url.query = base.query;
+	          } else if (_char3 == '?') {
+	            var _context30;
+
+	            url.host = base.host;
+	            url.path = slice$4(_context30 = base.path).call(_context30);
+	            url.query = '';
+	            state = QUERY$1;
+	          } else if (_char3 == '#') {
+	            var _context31;
+
+	            url.host = base.host;
+	            url.path = slice$4(_context31 = base.path).call(_context31);
+	            url.query = base.query;
 	            url.fragment = '';
 	            state = FRAGMENT$1;
 	          } else {
 	            if (!startsWithWindowsDriveLetter$1(slice$4(codePoints).call(codePoints, pointer).join(''))) {
-	              var _context30;
+	              var _context32;
 
 	              url.host = base.host;
-	              url.path = slice$4(_context30 = base.path).call(_context30);
+	              url.path = slice$4(_context32 = base.path).call(_context32);
 	              shortenURLsPath$1(url);
 	            }
 
@@ -12855,6 +12878,10 @@
 
 	    console.log('dispose after', this.waitingTimer, this._keepAliveTimer);
 
+	    if (this.options_.closeVideo) {
+	      this._destroyVideo && this._destroyVideo();
+	    }
+
 	    if (this.player_) {
 	      this.player_.dispose();
 	    }
@@ -13131,6 +13158,7 @@
 	      var _this$state = this.state,
 	          streamType = _this$state.streamType,
 	          sessionID = _this$state.sessionID;
+	      console.log('unmount 11', this.player);
 
 	      if (this.player) {
 	        this.player.dispose && this.player.dispose();
@@ -13837,63 +13865,7 @@
 	    _defineProperty(_assertThisInitialized(_this), "videoPlayer", void 0);
 
 	    _this.state = {
-	      channelID: '34020000001310000001',
-	      // devCode
-	      yunliMode: 'history',
-	      // 'live'实时视频，'history'历史视频
-	      beginTime: '2021-04-15T17:36:16',
-	      // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
-	      //beginTime: moment('2020-12-20 01:00:00').format('YYYY-MM-DDThh:mm:ss'),
-	      //endTime: moment('2020-12-20 23:59:59').format('YYYY-MM-DDThh:mm:ss'),
-	      endTime: '2021-04-15T17:36:46',
-	      // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
-	      duration: '',
-	      // {number} 历史视频时必传
-	      //eventMode: 'monitor',
-	      controls: true,
-	      playRate: 1,
-	      autoplay: true,
-	      // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
-	      yunliApiRoot: '',
-	      outputType: 'hls',
-	      width: '800px',
-	      height: '400px',
-	      fillScreen: true,
-	      //useCache: true,
-	      globalControls: true,
-	      // 全局控制,会把实例对象挂载到window.yunliPlayers_对象下
-	      waitingInterval: 3000,
-	      autoRetry: false,
-	      loop: true,
-	      muted: true,
-	      // 禁止声音
-	      fluid: false,
-	      // 是否自适应宽度
-	      keepAlive: true,
-	      // flash: {
-	      //   swf: 'libs/video-js.swf'
-	      // },
-	      errorTexts: {
-	        notfound: '加载失败，请点击重试',
-	        timeout: '连接超时, 请点击重试',
-	        shutdown: '视频中断, 请点击重试'
-	      },
-	      xhr: {
-	        withCredentials: true,
-	        headers: {
-	          Authorization: localStorage.getItem('access_token') || ''
-	        }
-	      },
-	      fivjs: {
-	        mediaDataSource: {
-	          hasAudio: false
-	        }
-	      },
-	      beforeRetry: function beforeRetry(player) {
-	        console.log('player', player);
-
-	        player._refetchPlay();
-	      }
+	      showVideo: true
 	    };
 	    _this.videoPlayer = /*#__PURE__*/React.createRef();
 	    return _this;
@@ -13902,6 +13874,13 @@
 	  _createClass(TestCont, [{
 	    key: "componentDidMount",
 	    value: function componentDidMount() {
+	      var _this2 = this;
+
+	      setTimeout$2(function () {
+	        _this2.setState({
+	          showVideo: false
+	        });
+	      }, 15000);
 	      /*
 	      setInterval(() => {
 	        let { channelID  } = this.state
@@ -13927,97 +13906,76 @@
 	        }
 	      }, 2000)
 	      */
+
 	    }
 	  }, {
 	    key: "render",
 	    value: function render() {
-	      /*
-	      let options: any = {
-	        //sources: [source],
-	        autoplay: true,
-	        controls: true,
-	        width: '600px',
-	        height: '800px',
-	        techOrder: ['html5', 'flvjs', 'flash'],
+	      var options = {
+	        channelID: '34020000001310000001',
+	        // devCode
 	        yunliMode: 'live',
-	        fluid: false,
-	        //yunliMode: 'history',
-	        //duration: 600,
-	        yunliApiRoot: 'http://localhost:3030',
-	        //yunliApiRoot: '',
-	        beginTime: '2020-07-15T08:22:11',
-	        endTime: '2020-07-15T09:22:11',
-	        channelID: '34020000001310000004',
-	        outputType: 'hls',
-	        //playRate: 2,
-	        globalControls: true,
-	        xhr: {
-	          //withCredentials: true,
-	        },
-	      
-	        //请求超时时间
-	        timeout: 10000,
-	        
-	        flvjs: {
-	          enableWorker: false,
-	        },
-	        flash: {
-	          swf: 'lib/video-js.swf',
-	        },
-	        afterFetchUrl: (data) => {
-	          console.log('after data', data)
-	          return data
-	        }
-	      
-	      }
-	      if(source){
-	        options.sources = [source]
-	      }
-	      
-	      
-	      
-	      options = {
+	        // 'live'实时视频，'history'历史视频
+	        beginTime: '2021-04-15T17:36:16',
+	        // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
+	        //beginTime: moment('2020-12-20 01:00:00').format('YYYY-MM-DDThh:mm:ss'),
+	        //endTime: moment('2020-12-20 23:59:59').format('YYYY-MM-DDThh:mm:ss'),
+	        endTime: '2021-04-15T17:36:46',
+	        // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
+	        duration: '',
+	        // {number} 历史视频时必传
+	        //eventMode: 'monitor',
+	        controls: true,
+	        claseVideo: true,
+	        playRate: 1,
 	        autoplay: true,
-	        "yunliMode": "live",
-	        "beginTime": "",
-	        "endTime": "",
-	        "duration": "",
-	        "controls": true,
-	        "yunliApiRoot": "",
-	        "outputType": "hls",
-	        "width": "618px",
-	        "height": "400px",
-	        "waitingInterval": 8000,
-	        "autoRetry": true,
-	        "muted": true,
-	        "fluid": false,
-	        "keepAlive": true,
-	        "errorTexts": {
-	          "notfound": "加载失败，请点击重试",
-	          "timeout": "连接超时, 请点击重试",
-	          "shutdown": "视频中断, 请点击重试"
+	        // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
+	        yunliApiRoot: '',
+	        outputType: 'hls',
+	        width: '800px',
+	        height: '400px',
+	        fillScreen: true,
+	        //useCache: true,
+	        globalControls: true,
+	        // 全局控制,会把实例对象挂载到window.yunliPlayers_对象下
+	        waitingInterval: 3000,
+	        autoRetry: false,
+	        loop: true,
+	        muted: true,
+	        // 禁止声音
+	        fluid: false,
+	        // 是否自适应宽度
+	        keepAlive: true,
+	        // flash: {
+	        //   swf: 'libs/video-js.swf'
+	        // },
+	        errorTexts: {
+	          notfound: '加载失败，请点击重试',
+	          timeout: '连接超时, 请点击重试',
+	          shutdown: '视频中断, 请点击重试'
 	        },
-	        "xhr": {
-	          "withCredentials": true,
-	          "headers": {
-	            "Authorization": ""
+	        xhr: {
+	          withCredentials: true,
+	          headers: {
+	            Authorization: localStorage.getItem('access_token') || ''
 	          }
 	        },
-	        "channelID": "34020000001310000004",
-	        jumpVideoTime: (time, player) => {
-	          console.log('jum', time, player)
+	        fivjs: {
+	          mediaDataSource: {
+	            hasAudio: false
+	          }
 	        },
-	        afterFetchUrl: (data) => {
-	          console.log('after data', data)
-	          return data
-	        },
-	      } 
-	      */
+	        beforeRetry: function beforeRetry(player) {
+	          console.log('player', player);
+
+	          player._refetchPlay();
+	        }
+	      };
 	      return /*#__PURE__*/React.createElement("div", {
 	        style: {}
-	      }, /*#__PURE__*/React.createElement(YunliVjsPlayerWithApi, _extends({
+	      }, this.state.showVideo ? /*#__PURE__*/React.createElement(YunliVjsPlayerWithApi, _extends({
 	        ref: this.videoPlayer
-	      }, this.state)));
+	      }, options)) : null);
 	    }
 	  }]);
 
