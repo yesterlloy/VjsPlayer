@@ -138,11 +138,15 @@ export function lifecircleMixin(YunliVjsPlayer) {
   }
 
   YunliVjsPlayer.prototype.onError = function(error) {
-
+    if( this.options_ && this.options_.onError) {
+      this.options_.onError.call(this, error, this.player_)
+    }
   }
 
   YunliVjsPlayer.prototype.onEnd = function() {
-
+    if( this.options_ && this.options_.onEnd) {
+      this.options_.onEnd.call(this, this.player_)
+    }
   }
 
 

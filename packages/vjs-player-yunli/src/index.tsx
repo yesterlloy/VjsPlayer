@@ -17,11 +17,33 @@ class TestCont extends React.Component<any, any> {
   }
 
   componentDidMount() {
+    /*
+    setTimeout(() => {
+
+    if(this.videoPlayer.current) {
+      console.log('mount video', this.videoPlayer.current)
+      const player = this.videoPlayer.current.player
+      console.log('mount player', player.player_)
+      if(player.player_) {
+        console.log('mount has player_')
+        player.onError = function(err) {
+          console.log('mount video err', err)
+        }
+        player.onEnd = function(){
+          console.log('mount end')
+        }
+      }
+    }
+    }, 1000)
+    */
+
+    /*
     setTimeout(() => {
       this.setState({
         showVideo: false
       })
     }, 15000)
+    */
     /*
     setInterval(() => {
       let { channelID  } = this.state
@@ -55,7 +77,8 @@ class TestCont extends React.Component<any, any> {
 
 
 let options = {
-      channelID: '34020000001310000001', // devCode
+      channelID: '34020000001310000004', // devCode
+
       yunliMode: 'live', // 'live'实时视频，'history'历史视频
       beginTime: '2021-04-15T17:36:16', // {string} 历史视频时必传 "YYYY-MM-DDTHH:MM:SS"
       //beginTime: moment('2020-12-20 01:00:00').format('YYYY-MM-DDThh:mm:ss'),
@@ -64,7 +87,7 @@ let options = {
       duration: '', // {number} 历史视频时必传
       //eventMode: 'monitor',
       controls: true,
-      claseVideo: true,
+      closeVideo: true,
       playRate: 1,
       autoplay: true,
       // yunliApiRoot: `http://${process.env.SERVER_IP_PORT}`,
@@ -72,7 +95,7 @@ let options = {
       outputType: 'hls',
       width: '800px',
       height: '400px',
-      fillScreen: true,
+      //fillScreen: true,
       //useCache: true,
       globalControls: true, // 全局控制,会把实例对象挂载到window.yunliPlayers_对象下
       waitingInterval: 3000,
@@ -93,8 +116,10 @@ let options = {
         withCredentials: true,
         headers: {
           Authorization: localStorage.getItem('access_token') || ''
-        }
+        },
+        
       },
+
       fivjs: {
         mediaDataSource: {
           hasAudio: false
@@ -103,7 +128,11 @@ let options = {
       beforeRetry: (player) => {
         console.log('player', player)
         player._refetchPlay()
-      } 
+      }, 
+
+      onError: (err) => {
+        console.log('player err', err)
+      }
     }
 
 

@@ -4,7 +4,6 @@ import videojs from 'video.js'
 import { getSourceType } from './utils'
 import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
 import { transform } from '@babel/core'
-console.log('yunliPlayer', YunliVjsPlayer)
 
 interface yunliVjsState {
   playUrl: string
@@ -308,6 +307,9 @@ export default class YunliVjsPlayerWithApi extends React.Component<
           })
         }
       } catch (err) {
+        if(this.props.onError) {
+          this.props.onError(err)
+        }
         /*
         this.setState({
           error: err.toString().indexOf('timeout') > -1 ? '请求超时' : '网络错误',
@@ -317,10 +319,13 @@ export default class YunliVjsPlayerWithApi extends React.Component<
         //this.player && this.player.errorHandler('neterror')
       }
       if(data){
-        sources = [this.getSouceByData(data)]
+        let s = this.getSouceByData(data)
+        if(s) {
+          sources = [s]
+        }
       }
     }
-    if (sources) {
+    if (sources && sources.length > 0) {
       let opts = { ...this.props }
       opts.sources = sources
       
@@ -366,6 +371,10 @@ export default class YunliVjsPlayerWithApi extends React.Component<
       })
       return source
     } else {
+      if(this.props.onError) {
+        this.props.onError(data)
+      }
+
       this.setState({
         error: data.msg,
       })
@@ -412,8 +421,11 @@ export default class YunliVjsPlayerWithApi extends React.Component<
         })
         return
         */
+       if(this.props.onError) {
+         this.props.onError(err)
+       }
 
-        this.player.errorHandler && this.player.errorHandler('neterror')
+       this.player.errorHandler && this.player.errorHandler('neterror')
       }
       if(data){
         source = this.getSouceByData(data)
@@ -551,8 +563,10 @@ export default class YunliVjsPlayerWithApi extends React.Component<
 
 
   newPlayer(opts:any){
+    console.log('new player')
     const this_ = this
-    this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
+    this.player = new YunliVjsPlayer(this.videoNode, opts, function (p) {
+      console.log('init player', p)
         //改变播放器倍率
         let playRate = this_.props.playRate
         if (this_.player && playRate && !isNaN(parseFloat(playRate))) {
@@ -593,9 +607,14 @@ export default class YunliVjsPlayerWithApi extends React.Component<
        this_.player.player_.on('play', function() {
          console.log('keepalive play')
        })
-
+       
 
       })
+    if (this_.props.onError && this.player.player_) {
+      this_.player.player_.on('error', function(err) {
+        this_.props.onError(err, this_.player)
+      })
+    }
   }
 
 

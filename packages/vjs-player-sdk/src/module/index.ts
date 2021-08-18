@@ -5,11 +5,13 @@ import { snapMixin } from './snap'
 import { recordMixin } from './record'
 import { lifecircleMixin } from './lifecircle'
 import './index.scss'
+import pkg from '../../package.json'
 
 function YunliVjsPlayer(el: any, options: any, readyCallback?: any) {
   if(typeof el === 'string'){
     el = document.getElementById(el)
   }
+  this.version = pkg.version
   this._init(el, options, readyCallback)
 }
 
