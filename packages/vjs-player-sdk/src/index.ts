@@ -31,7 +31,7 @@ let source: any = {
   //src: 'http://localhost/videos/test265.m3u8',
   //type: 'video/x-flv',
   //sessionID: "21030348001320000060",
-  src: '34020000001310000004',
+  src: 'http://218.98.16.78:8080/video/34020000001310080102.m3u8',
   //sessionId: "http-2982781-1592561545-284",
   //src: 'https://vjs.zencdn.net/v/oceans.mp4',
  //channelID: "34020000001310000004",
@@ -69,11 +69,13 @@ let options = {
   //duration: 100,
   muted: true,
   loop: false,
+  /*
   autoRetry: false,
-  waitingInterval: 50000,
-  maxRetryTime: 0,
+  waitingInterval: 3000,
+  maxRetryTime: 3,
   beginTime: '2020-08-04T09:20:11',
   endTime: '2020-08-04T10:30:11',
+  */
   //yunliApiRoot: 'http://localhost:3030',
   yunliApiRoot: '',
   hlsHevc: {
@@ -131,7 +133,10 @@ let options = {
   },
   */
 }
-let player: any = new YunliVjs(playerContainer, options)
+let player: any = new YunliVjs(playerContainer, options, (p) => {
+  console.log('after', p)
+})
+console.log('player', player)
 player.onError = function(error){
   console.log('ooooo error', error)
 }

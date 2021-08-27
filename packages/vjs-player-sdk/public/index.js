@@ -6,7 +6,7 @@
 	(global = global || self, factory(global.videojs));
 }(this, (function (videojs) { 'use strict';
 
-	videojs = videojs && videojs.hasOwnProperty('default') ? videojs['default'] : videojs;
+	videojs = videojs && Object.prototype.hasOwnProperty.call(videojs, 'default') ? videojs['default'] : videojs;
 
 	var commonjsGlobal = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
@@ -958,7 +958,7 @@
 
 	  YunliVjsPlayer.prototype.initPlayer = function () {
 	    var this_ = this;
-	    this.player_ = videojs(this.el_, this.options_, function () {
+	    this.player_ = videojs(this.el_, this.options_, function (p) {
 	      this_.replaceEvents();
 	      this_.replaceSpinner();
 	      console.log('ccccccfill', this_.options_, this_.player_);
@@ -974,7 +974,7 @@
 
 
 	      if (this_.readyCallback_ && typeof this_.readyCallback_ === 'function') {
-	        this_.readyCallback_();
+	        this_.readyCallback_(p);
 	      }
 
 	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.keepAlive) {
@@ -988,13 +988,14 @@
 	      console.log('on error', error);
 
 	      setTimeout$1(function () {
-	        this_.player_.el_.classList.remove('vjs-loading-data');
+	        var _this_$player_, _this_$player_$el_, _this_$player_$el_$cl;
+
+	        (_this_$player_ = this_.player_) === null || _this_$player_ === void 0 ? void 0 : (_this_$player_$el_ = _this_$player_.el_) === null || _this_$player_$el_ === void 0 ? void 0 : (_this_$player_$el_$cl = _this_$player_$el_.classList) === null || _this_$player_$el_$cl === void 0 ? void 0 : _this_$player_$el_$cl.remove('vjs-loading-data');
 	      }, 100);
 
 	      if (error && indexOf$2(_context = ['timeout', 'offline', 'notfound', 'shutdown', 'neterror']).call(_context, error.message) > -1) {
-	        if (this_.onError && typeof this_.onError === 'function') {
-	          this_.onError.call(this_, error);
-	        }
+	        //if(this_.onError && typeof this_.onError === 'function'){
+	        this_.onError.call(this_, error); //}
 
 	        return;
 	      }
@@ -3962,40 +3963,43 @@
 
 	    this._keepAliveTimer = setTimeout$1(function () {
 	      var sources = _this.options_.sources || _this.player_.sources;
-	      console.log('handleupdate keepalive', stringify$2(_this.options_.sources));
 
-	      if (sources && sources.length > 0 && sources[0].sessionID) {
-	        var _context;
+	      try {
+	        if (sources && sources.length > 0 && sources[0].sessionID) {
+	          var _context;
 
-	        var sessionID = sources[0].sessionID;
-	        var opt = {
-	          method: 'PUT',
-	          url: concat$2(_context = "".concat(_this.options_.yunliApiRoot, "/ylv/v1/realplay/")).call(_context, sessionID),
-	          withCredentials: true,
-	          json: true,
-	          headers: {
-	            Accept: 'application/json'
-	          },
-	          body: {
-	            sessionID: sessionID
-	          }
-	        };
-	        var this_ = _this;
-	        videojs.xhr(opt, function (error, resp) {
-	          console.log('keepalive', error, resp);
-	          /*
-	          if((error || resp.body.code !== 0) && sources[0].channelID){
-	            this_._retryPlay.call(this_, sources[0].channelID)
-	          }
-	          */
+	          var sessionID = sources[0].sessionID;
+	          var opt = {
+	            method: 'PUT',
+	            url: concat$2(_context = "".concat(_this.options_.yunliApiRoot, "/ylv/v1/realplay/")).call(_context, sessionID),
+	            withCredentials: true,
+	            json: true,
+	            headers: {
+	              Accept: 'application/json'
+	            },
+	            body: {
+	              sessionID: sessionID
+	            }
+	          };
+	          var this_ = _this;
+	          videojs.xhr(opt, function (error, resp) {
+	            console.log('keepalive', error, resp);
+	            /*
+	            if((error || resp.body.code !== 0) && sources[0].channelID){
+	              this_._retryPlay.call(this_, sources[0].channelID)
+	            }
+	            */
 
-	          if (error || resp.statusCode !== 200) {
-	            console.log('keepalive error trigger');
-	            this_.player_.trigger('keepAliveError');
-	          }
+	            if (error || resp.statusCode !== 200) {
+	              console.log('keepalive error trigger');
+	              this_.player_.trigger('keepAliveError');
+	            } else {}
 
-	          this_._keepAlive();
-	        });
+	            this_._keepAlive();
+	          });
+	        }
+	      } catch (err) {
+	        console.error(err);
 	      }
 	    }, this._keepAliveInterval);
 	  };
@@ -4069,8 +4073,6 @@
 
 
 	  YunliVjsPlayer.prototype._changePlayRate = function () {
-	    var _context4;
-
 	    var rate = this.player_.playbackRate() || 1; // 如果options传入了changePlayRate函数，替换现有函数
 
 	    if (this.options_.changePlayRate) {
@@ -4078,23 +4080,29 @@
 	      return;
 	    }
 
-	    var params = {
-	      ctrlType: 'play',
-	      param: "".concat(rate)
-	    };
-	    var opt = {
-	      method: 'PUT',
-	      url: concat$2(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
-	      withCredentials: true,
-	      json: true,
-	      headers: {
-	        Accept: 'application/json'
-	      },
-	      body: params
-	    };
-	    videojs.xhr(opt, function (resp) {
-	      console.log('resp', resp);
-	    });
+	    try {
+	      var _context4;
+
+	      var params = {
+	        ctrlType: 'play',
+	        param: "".concat(rate)
+	      };
+	      var opt = {
+	        method: 'PUT',
+	        url: concat$2(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
+	        withCredentials: true,
+	        json: true,
+	        headers: {
+	          Accept: 'application/json'
+	        },
+	        body: params
+	      };
+	      videojs.xhr(opt, function (resp) {
+	        console.log('resp', resp);
+	      });
+	    } catch (err) {
+	      console.error(err);
+	    }
 	  };
 	  /**
 	   * 视频跳转到指定时间
@@ -4103,8 +4111,6 @@
 
 
 	  YunliVjsPlayer.prototype._jumpVideoTime = function (time) {
-	    var _context5;
-
 	    //this.player_.pause()
 	    // 如果options传入了jumpVideoTime函数，替换现有函数
 	    if (this.options_.jumpVideoTime) {
@@ -4112,41 +4118,72 @@
 	      return;
 	    }
 
-	    var params = {
-	      ctrlType: 'jump',
-	      param: "".concat(time || 1)
-	    };
-	    var opt = {
-	      method: 'PUT',
-	      url: concat$2(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
-	      withCredentials: true,
-	      headers: {
-	        Accept: 'application/json'
-	      },
-	      body: stringify$2(params)
-	    };
-	    console.log('jum in sdk', params);
-	    var this_ = this; //this_.player_.currentTime(time)
+	    try {
+	      var _context5;
 
-	    videojs.xhr(opt, function (err, resp) {
-	      console.log('resp', err, resp, this_);
-	      var data = JSON.parse(resp.body);
+	      var params = {
+	        ctrlType: 'jump',
+	        param: "".concat(time || 1)
+	      };
+	      var opt = {
+	        method: 'PUT',
+	        url: concat$2(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
+	        withCredentials: true,
+	        headers: {
+	          Accept: 'application/json'
+	        },
+	        body: stringify$2(params)
+	      };
+	      console.log('jum in sdk', params);
+	      var this_ = this; //this_.player_.currentTime(time)
 
-	      if (data.code === 0) {
-	        this_.src(this_.options_.sources);
-	        this_.ylJumpTime = time;
-	        this_.player_.one('play', function () {//this_.player_.currentTime(time)
-	          //this_.updateBarAfterJump() 
-	        });
-	      }
-	    });
+	      videojs.xhr(opt, function (err, resp) {
+	        console.log('resp', err, resp, this_);
+	        var data = JSON.parse(resp.body);
+
+	        if (data.code === 0) {
+	          this_.src(this_.options_.sources);
+	          this_.ylJumpTime = time;
+	          this_.player_.one('play', function () {//this_.player_.currentTime(time)
+	            //this_.updateBarAfterJump() 
+	          });
+	        }
+	      });
+	    } catch (err) {
+	      console.error(err);
+	    }
 	  };
 	  /**
 	   * 调用停止视频播放接口
 	   */
 
 
-	  YunliVjsPlayer.prototype.delHistoryVideo = function () {};
+	  YunliVjsPlayer.prototype._destroyVideo = function () {
+	    var sources = this.options_.sources || this.player_.sources;
+
+	    try {
+	      if (sources && sources.length > 0 && sources[0].sessionID) {
+	        var _context6, _context7;
+
+	        var sessionID = sources[0].sessionID;
+	        var mode = this.options_.mode === 'history' ? 'history' : 'realplay';
+	        var opt = {
+	          method: 'DELETE',
+	          url: concat$2(_context6 = concat$2(_context7 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context7, mode, "/")).call(_context6, sessionID),
+	          withCredentials: true,
+	          json: true,
+	          headers: {
+	            Accept: 'application/json'
+	          }
+	        };
+	        videojs.xhr(opt, function (resp) {
+	          console.log('resp', resp);
+	        });
+	      }
+	    } catch (err) {
+	      console.error(err);
+	    }
+	  };
 	  /**
 	   * 更改进度条的默认事件，包括拖动和点击
 	   * 只有yunliMode='history’且duration>0的时候有效
@@ -6178,18 +6215,14 @@
 	  };
 	}
 
-	var name = "yl-vjs-player-sdk";
-	var version$1 = "0.0.33";
-	var description = "云粒 videojs 视频播放器 SDK";
-	var keywords = [
-		"videojs",
-		"云粒",
-		"视频播放器"
-	];
+	var name = "@yl/vjs-player-sdk";
+	var version$1 = "0.0.36";
+	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
 	var copyright = "Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>";
 	var scripts = {
+		publish: "npm publish --registry=http://172.22.0.60:4873/",
 		start: "rollup -c rollup/dev.js -w",
 		build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
 		postbuild: "cp -f dist/* ../vjs-player-resources/src/libs/"
@@ -6198,20 +6231,6 @@
 	var license = "ISC";
 	var publishConfig = {
 		access: "public"
-	};
-	var files = [
-		"package.json",
-		"dist",
-		"esm",
-		"LICENSE",
-		"README.md"
-	];
-	var peerDependencies = {
-		"flv.js": "^1.5.0",
-		"video.js": "^7.8.2",
-		"videojs-flash": "^2.2.1",
-		"videojs-flvjs": "^0.2.0",
-		"videojs-swf": "^5.4.2"
 	};
 	var dependencies = {
 		"flv.js": "^1.5.0",
@@ -6228,7 +6247,6 @@
 		name: name,
 		version: version$1,
 		description: description,
-		keywords: keywords,
 		uimodule: uimodule,
 		main: main,
 		copyright: copyright,
@@ -6236,8 +6254,6 @@
 		author: author,
 		license: license,
 		publishConfig: publishConfig,
-		files: files,
-		peerDependencies: peerDependencies,
 		dependencies: dependencies,
 		devDependencies: devDependencies
 	};
@@ -6289,7 +6305,11 @@
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
 
-	    console.log('dispose after', this.waitingTimer, this._keepAliveTimer);
+	    console.log('dispose after', this.options_);
+
+	    if (this.options_.closeVideo) {
+	      this._destroyVideo && this._destroyVideo();
+	    }
 
 	    if (this.player_) {
 	      this.player_.dispose();
@@ -6418,9 +6438,17 @@
 	    return currentTime;
 	  };
 
-	  YunliVjsPlayer.prototype.onError = function (error) {};
+	  YunliVjsPlayer.prototype.onError = function (error) {
+	    if (this.options_ && this.options_.onError) {
+	      this.options_.onError.call(this, error, this.player_);
+	    }
+	  };
 
-	  YunliVjsPlayer.prototype.onEnd = function () {};
+	  YunliVjsPlayer.prototype.onEnd = function () {
+	    if (this.options_ && this.options_.onEnd) {
+	      this.options_.onEnd.call(this, this.player_);
+	    }
+	  };
 	  /**
 	   * 获取videojs的实例对象
 	   */
@@ -6443,6 +6471,8 @@
 	    el = document.getElementById(el);
 	  }
 
+	  this.version = pkg.version;
+
 	  this._init(el, options, readyCallback);
 	}
 
@@ -6460,7 +6490,7 @@
 	  //src: 'http://localhost/videos/test265.m3u8',
 	  //type: 'video/x-flv',
 	  //sessionID: "21030348001320000060",
-	  src: '34020000001310000004' //sessionId: "http-2982781-1592561545-284",
+	  src: 'http://218.98.16.78:8080/video/34020000001310080102.m3u8' //sessionId: "http-2982781-1592561545-284",
 	  //src: 'https://vjs.zencdn.net/v/oceans.mp4',
 	  //channelID: "34020000001310000004",
 	  //sessionID: "34020000001310000004",
@@ -6496,11 +6526,14 @@
 	  //duration: 100,
 	  muted: true,
 	  loop: false,
+
+	  /*
 	  autoRetry: false,
-	  waitingInterval: 50000,
-	  maxRetryTime: 0,
+	  waitingInterval: 3000,
+	  maxRetryTime: 3,
 	  beginTime: '2020-08-04T09:20:11',
 	  endTime: '2020-08-04T10:30:11',
+	  */
 	  //yunliApiRoot: 'http://localhost:3030',
 	  yunliApiRoot: '',
 	  hlsHevc: {
@@ -6559,7 +6592,10 @@
 	  */
 
 	};
-	var player = new YunliVjsPlayer(playerContainer, options);
+	var player = new YunliVjsPlayer(playerContainer, options, function (p) {
+	  console.log('after', p);
+	});
+	console.log('player', player);
 
 	player.onError = function (error) {
 	  console.log('ooooo error', error);

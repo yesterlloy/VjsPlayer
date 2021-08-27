@@ -1,12 +1,12 @@
 {
   "name": "yl-vjs-player-sdk",
-  "version": "0.0.33",
-  "description": "云粒 videojs 视频播放器 SDK",
+  "version": "0.0.36",
   "keywords": [
     "videojs",
     "云粒",
     "视频播放器"
   ],
+  "description": "云粒 videojs 视频播放器 SDK",
   "uimodule": "YunliVjsPlayer",
   "main": "esm/index.js",
   "copyright": "Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>",

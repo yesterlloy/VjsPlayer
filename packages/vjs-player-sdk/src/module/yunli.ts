@@ -20,7 +20,7 @@ export function yunliMixin(YunliVjsPlayer: any) {
 
     this._keepAliveTimer = setTimeout(() => {
       let sources = this.options_.sources || this.player_.sources
-      console.log('handleupdate keepalive', JSON.stringify(this.options_.sources))
+      try {
       if (sources && sources.length > 0 && sources[0].sessionID) {
         let sessionID = sources[0].sessionID
         let opt = {
@@ -53,6 +53,9 @@ export function yunliMixin(YunliVjsPlayer: any) {
           this_._keepAlive()
         })
 
+      }
+      } catch (err) {
+        console.error(err)
       }
     }, this._keepAliveInterval)
 
@@ -128,6 +131,8 @@ export function yunliMixin(YunliVjsPlayer: any) {
       this.options_.changePlayRate.call(this, rate, this.player_)
       return
     }
+    try {
+
     let params = {
       ctrlType: 'play',
       param: `${rate}`,
@@ -146,6 +151,9 @@ export function yunliMixin(YunliVjsPlayer: any) {
     videojs.xhr(opt, function(resp) {
       console.log('resp', resp)
     })
+    } catch (err) {
+      console.error(err)
+    }
   }
 
   /**
@@ -159,6 +167,8 @@ export function yunliMixin(YunliVjsPlayer: any) {
       this.options_.jumpVideoTime.call(this, time, this.player_)
       return
     }
+    try {
+
     let params = {
       ctrlType: 'jump',
       param: `${time || 1}`,
@@ -189,30 +199,37 @@ export function yunliMixin(YunliVjsPlayer: any) {
         })
       }
     })
+    } catch(err) {
+      console.error(err)
+    }
 
   }
 
   /**
    * 调用停止视频播放接口
    */
-  YunliVjsPlayer.prototype.destroyVideo = function() {
+  YunliVjsPlayer.prototype._destroyVideo = function() {
     let sources = this.options_.sources || this.player_.sources
-    if (sources && sources.length > 0 && sources[0].sessionID) {
-      let sessionID = sources[0].sessionID
-      let mode = this.options_.mode === 'history' ? 'history' : 'realplay'
-    
-      let opt = {
-        method: 'DELETE',
-        url: `${this.options_.yunliApiRoot}/ylv/v1/${mode}/${sessionID}`,
-        withCredentials: true,
-        json: true,
-        headers: {
-          Accept: 'application/json',
-        },
+    try {
+      if (sources && sources.length > 0 && sources[0].sessionID) {
+        let sessionID = sources[0].sessionID
+        let mode = this.options_.mode === 'history' ? 'history' : 'realplay'
+      
+        let opt = {
+          method: 'DELETE',
+          url: `${this.options_.yunliApiRoot}/ylv/v1/${mode}/${sessionID}`,
+          withCredentials: true,
+          json: true,
+          headers: {
+            Accept: 'application/json',
+          },
+        }
+        videojs.xhr(opt, function(resp) {
+          console.log('resp', resp)
+        })
       }
-      videojs.xhr(opt, function(resp) {
-        console.log('resp', resp)
-      })
+    } catch(err) {
+      console.error(err)
     }
   }
 

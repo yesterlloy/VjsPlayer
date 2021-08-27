@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player-yunli.js 0.0.32 <https://yunlizhihui.com>
+ * yunli-vjs-player-yunli.js 0.0.36 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -6232,7 +6232,7 @@
 
 	var _parseInt$2 = _parseInt$1;
 
-	var _context7;
+	var _context9;
 	var commonjsGlobal$1 = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
 	function unwrapExports$1(x) {
@@ -6305,9 +6305,9 @@
 	var toString$2 = {}.toString;
 
 	var classofRaw$1 = function classofRaw(it) {
-	  var _context6;
+	  var _context8;
 
-	  return slice$4(_context6 = toString$2.call(it)).call(_context6, 8, -1);
+	  return slice$4(_context8 = toString$2.call(it)).call(_context8, 8, -1);
 	};
 
 	var split$1 = ''.split; // fallback for non-array-like ES3 and non-enumerable old V8 strings
@@ -6902,7 +6902,7 @@
 
 	var nativeIndexOf$1 = indexOf$3([]);
 
-	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context7 = [1]).call(_context7, 1, -0) < 0;
+	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context9 = [1]).call(_context9, 1, -0) < 0;
 	var STRICT_METHOD$5 = arrayMethodIsStrict$1('indexOf'); // `Array.prototype.indexOf` method
 	// https://tc39.es/ecma262/#sec-array.prototype.indexof
 
@@ -7206,7 +7206,7 @@
 
 	  YunliVjsPlayer.prototype.initPlayer = function () {
 	    var this_ = this;
-	    this.player_ = videojs(this.el_, this.options_, function () {
+	    this.player_ = videojs(this.el_, this.options_, function (p) {
 	      this_.replaceEvents();
 	      this_.replaceSpinner();
 	      console.log('ccccccfill', this_.options_, this_.player_);
@@ -7222,7 +7222,7 @@
 
 
 	      if (this_.readyCallback_ && typeof this_.readyCallback_ === 'function') {
-	        this_.readyCallback_();
+	        this_.readyCallback_(p);
 	      }
 
 	      if ((this_.options_.yunliMode === 'live' || this_.options_.yunliMode === 'history') && this_.keepAlive) {
@@ -7235,13 +7235,14 @@
 	      var error = this_.player_.error();
 	      console.log('on error', error);
 	      setTimeout$1$1(function () {
-	        this_.player_.el_.classList.remove('vjs-loading-data');
+	        var _this_$player_, _this_$player_$el_, _this_$player_$el_$cl;
+
+	        (_this_$player_ = this_.player_) === null || _this_$player_ === void 0 ? void 0 : (_this_$player_$el_ = _this_$player_.el_) === null || _this_$player_$el_ === void 0 ? void 0 : (_this_$player_$el_$cl = _this_$player_$el_.classList) === null || _this_$player_$el_$cl === void 0 ? void 0 : _this_$player_$el_$cl.remove('vjs-loading-data');
 	      }, 100);
 
 	      if (error && indexOf$2$1(_context = ['timeout', 'offline', 'notfound', 'shutdown', 'neterror']).call(_context, error.message) > -1) {
-	        if (this_.onError && typeof this_.onError === 'function') {
-	          this_.onError.call(this_, error);
-	        }
+	        //if(this_.onError && typeof this_.onError === 'function'){
+	        this_.onError.call(this_, error); //}
 
 	        return;
 	      }
@@ -7302,7 +7303,7 @@
 	// https://tc39.es/ecma262/#sec-object.assign
 
 	var objectAssign$1 = !nativeAssign$1 || fails$1(function () {
-	  var _context8;
+	  var _context10;
 
 	  // should have correct order of operations (Edge bug)
 	  if (descriptors$1 && nativeAssign$1({
@@ -7328,7 +7329,7 @@
 	  var alphabet = 'abcdefghijklmnopqrst';
 	  A[symbol] = 7;
 
-	  forEach$2(_context8 = alphabet.split('')).call(_context8, function (chr) {
+	  forEach$2(_context10 = alphabet.split('')).call(_context10, function (chr) {
 	    B[chr] = chr;
 	  });
 
@@ -7342,10 +7343,10 @@
 	  var propertyIsEnumerable = objectPropertyIsEnumerable$1.f;
 
 	  while (argumentsLength > index) {
-	    var _context9;
+	    var _context11;
 
 	    var S = indexedObject$1(arguments[index++]);
-	    var keys = getOwnPropertySymbols ? concat$2(_context9 = objectKeys$1(S)).call(_context9, getOwnPropertySymbols(S)) : objectKeys$1(S);
+	    var keys = getOwnPropertySymbols ? concat$2(_context11 = objectKeys$1(S)).call(_context11, getOwnPropertySymbols(S)) : objectKeys$1(S);
 	    var length = keys.length;
 	    var j = 0;
 	    var key;
@@ -8110,9 +8111,9 @@
 	var IteratorPrototype$3, PrototypeOfArrayIteratorPrototype$1, arrayIterator$1;
 
 	if (keys$6([])) {
-	  var _context10;
+	  var _context12;
 
-	  arrayIterator$1 = keys$6(_context10 = []).call(_context10); // Safari 8 has buggy iterators w/o `next`
+	  arrayIterator$1 = keys$6(_context12 = []).call(_context12); // Safari 8 has buggy iterators w/o `next`
 
 	  if (!('next' in arrayIterator$1)) BUGGY_SAFARI_ITERATORS$2 = true;else {
 	    PrototypeOfArrayIteratorPrototype$1 = objectGetPrototypeOf$1(objectGetPrototypeOf$1(arrayIterator$1));
@@ -8814,9 +8815,9 @@
 	    }
 
 	    if (node.childNodes && node.childNodes.length) {
-	      var _context11;
+	      var _context13;
 
-	      nodes = concat$2(_context11 = slice$1$1.call(node.childNodes)).call(_context11, nodes);
+	      nodes = concat$2(_context13 = slice$1$1.call(node.childNodes)).call(_context13, nodes);
 	    }
 	  }
 	}
@@ -8905,7 +8906,7 @@
 	var addEventListener_1 = addEventListener;
 
 	function addEventListener(type, listener) {
-	  var _context12;
+	  var _context14;
 
 	  var elem = this;
 
@@ -8917,7 +8918,7 @@
 	    elem.listeners[type] = [];
 	  }
 
-	  if (indexOf$3(_context12 = elem.listeners[type]).call(_context12, listener) === -1) {
+	  if (indexOf$3(_context14 = elem.listeners[type]).call(_context14, listener) === -1) {
 	    elem.listeners[type].push(listener);
 	  }
 	}
@@ -8976,9 +8977,9 @@
 	    strings.push(">");
 
 	    if (elem.childNodes.length) {
-	      var _context13;
+	      var _context15;
 
-	      strings.push.apply(strings, map$2(_context13 = elem.childNodes).call(_context13, serializeNode));
+	      strings.push.apply(strings, map$2(_context15 = elem.childNodes).call(_context15, serializeNode));
 	    } else if (elem.textContent || elem.innerText) {
 	      strings.push(escapeText(elem.textContent || elem.innerText));
 	    } else if (elem.innerHTML) {
@@ -9002,12 +9003,12 @@
 	}
 
 	function stylify(styles) {
-	  var _context14;
+	  var _context16;
 
 	  if (typeof styles === 'string') return styles;
 	  var attr = "";
 
-	  forEach$2(_context14 = keys$3(styles)).call(_context14, function (key) {
+	  forEach$2(_context16 = keys$3(styles)).call(_context16, function (key) {
 	    var value = styles[key];
 	    key = key.replace(/[A-Z]/g, function (c) {
 	      return "-" + c.toLowerCase();
@@ -9137,14 +9138,14 @@
 	};
 
 	DOMElement.prototype.replaceChild = function _Element_replaceChild(elem, needle) {
-	  var _context15;
+	  var _context17;
 
 	  // TODO: Throw NotFoundError if needle.parentNode !== this
 	  if (elem.parentNode) {
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = indexOf$3(_context15 = this.childNodes).call(_context15, needle);
+	  var index = indexOf$3(_context17 = this.childNodes).call(_context17, needle);
 
 	  needle.parentNode = null;
 	  this.childNodes[index] = elem;
@@ -9153,19 +9154,19 @@
 	};
 
 	DOMElement.prototype.removeChild = function _Element_removeChild(elem) {
-	  var _context16, _context17;
+	  var _context18, _context19;
 
 	  // TODO: Throw NotFoundError if elem.parentNode !== this
-	  var index = indexOf$3(_context16 = this.childNodes).call(_context16, elem);
+	  var index = indexOf$3(_context18 = this.childNodes).call(_context18, elem);
 
-	  splice$2(_context17 = this.childNodes).call(_context17, index, 1);
+	  splice$2(_context19 = this.childNodes).call(_context19, index, 1);
 
 	  elem.parentNode = null;
 	  return elem;
 	};
 
 	DOMElement.prototype.insertBefore = function _Element_insertBefore(elem, needle) {
-	  var _context18;
+	  var _context20;
 
 	  // TODO: Throw NotFoundError if referenceElement is a dom node
 	  // and parentNode !== this
@@ -9173,12 +9174,12 @@
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context18 = this.childNodes).call(_context18, needle);
+	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context20 = this.childNodes).call(_context20, needle);
 
 	  if (index > -1) {
-	    var _context19;
+	    var _context21;
 
-	    splice$2(_context19 = this.childNodes).call(_context19, index, 0, elem);
+	    splice$2(_context21 = this.childNodes).call(_context21, index, 0, elem);
 	  } else {
 	    this.childNodes.push(elem);
 	  }
@@ -9320,9 +9321,9 @@
 	DocumentFragment.prototype.removeChild = domElement.prototype.removeChild;
 
 	DocumentFragment.prototype.toString = function _DocumentFragment_toString() {
-	  var _context20;
+	  var _context22;
 
-	  return map$2(_context20 = this.childNodes).call(_context20, function (node) {
+	  return map$2(_context22 = this.childNodes).call(_context22, function (node) {
 	    return String(node);
 	  }).join("");
 	};
@@ -9820,12 +9821,12 @@
 	};
 
 	var $defineProperties$1 = function defineProperties(O, Properties) {
-	  var _context21;
+	  var _context23;
 
 	  anObject$1(O);
 	  var properties = toIndexedObject$1(Properties);
 
-	  var keys = concat$2(_context21 = objectKeys$1(properties)).call(_context21, $getOwnPropertySymbols$1(properties));
+	  var keys = concat$2(_context23 = objectKeys$1(properties)).call(_context23, $getOwnPropertySymbols$1(properties));
 
 	  $forEach$1$1(keys, function (key) {
 	    if (!descriptors$1 || $propertyIsEnumerable$1.call(properties, key)) $defineProperty$1(O, key, properties[key]);
@@ -10376,40 +10377,43 @@
 
 	    this._keepAliveTimer = setTimeout$1$1(function () {
 	      var sources = _this.options_.sources || _this.player_.sources;
-	      console.log('handleupdate keepalive', stringify$2$1(_this.options_.sources));
 
-	      if (sources && sources.length > 0 && sources[0].sessionID) {
-	        var _context;
+	      try {
+	        if (sources && sources.length > 0 && sources[0].sessionID) {
+	          var _context;
 
-	        var sessionID = sources[0].sessionID;
-	        var opt = {
-	          method: 'PUT',
-	          url: concat$2$1(_context = "".concat(_this.options_.yunliApiRoot, "/ylv/v1/realplay/")).call(_context, sessionID),
-	          withCredentials: true,
-	          json: true,
-	          headers: {
-	            Accept: 'application/json'
-	          },
-	          body: {
-	            sessionID: sessionID
-	          }
-	        };
-	        var this_ = _this;
-	        videojs.xhr(opt, function (error, resp) {
-	          console.log('keepalive', error, resp);
-	          /*
-	          if((error || resp.body.code !== 0) && sources[0].channelID){
-	            this_._retryPlay.call(this_, sources[0].channelID)
-	          }
-	          */
+	          var sessionID = sources[0].sessionID;
+	          var opt = {
+	            method: 'PUT',
+	            url: concat$2$1(_context = "".concat(_this.options_.yunliApiRoot, "/ylv/v1/realplay/")).call(_context, sessionID),
+	            withCredentials: true,
+	            json: true,
+	            headers: {
+	              Accept: 'application/json'
+	            },
+	            body: {
+	              sessionID: sessionID
+	            }
+	          };
+	          var this_ = _this;
+	          videojs.xhr(opt, function (error, resp) {
+	            console.log('keepalive', error, resp);
+	            /*
+	            if((error || resp.body.code !== 0) && sources[0].channelID){
+	              this_._retryPlay.call(this_, sources[0].channelID)
+	            }
+	            */
 
-	          if (error || resp.statusCode !== 200) {
-	            console.log('keepalive error trigger');
-	            this_.player_.trigger('keepAliveError');
-	          }
+	            if (error || resp.statusCode !== 200) {
+	              console.log('keepalive error trigger');
+	              this_.player_.trigger('keepAliveError');
+	            } else {}
 
-	          this_._keepAlive();
-	        });
+	            this_._keepAlive();
+	          });
+	        }
+	      } catch (err) {
+	        console.error(err);
 	      }
 	    }, this._keepAliveInterval);
 	  };
@@ -10483,8 +10487,6 @@
 
 
 	  YunliVjsPlayer.prototype._changePlayRate = function () {
-	    var _context4;
-
 	    var rate = this.player_.playbackRate() || 1; // 如果options传入了changePlayRate函数，替换现有函数
 
 	    if (this.options_.changePlayRate) {
@@ -10492,23 +10494,29 @@
 	      return;
 	    }
 
-	    var params = {
-	      ctrlType: 'play',
-	      param: "".concat(rate)
-	    };
-	    var opt = {
-	      method: 'PUT',
-	      url: concat$2$1(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
-	      withCredentials: true,
-	      json: true,
-	      headers: {
-	        Accept: 'application/json'
-	      },
-	      body: params
-	    };
-	    videojs.xhr(opt, function (resp) {
-	      console.log('resp', resp);
-	    });
+	    try {
+	      var _context4;
+
+	      var params = {
+	        ctrlType: 'play',
+	        param: "".concat(rate)
+	      };
+	      var opt = {
+	        method: 'PUT',
+	        url: concat$2$1(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
+	        withCredentials: true,
+	        json: true,
+	        headers: {
+	          Accept: 'application/json'
+	        },
+	        body: params
+	      };
+	      videojs.xhr(opt, function (resp) {
+	        console.log('resp', resp);
+	      });
+	    } catch (err) {
+	      console.error(err);
+	    }
 	  };
 	  /**
 	   * 视频跳转到指定时间
@@ -10517,50 +10525,79 @@
 
 
 	  YunliVjsPlayer.prototype._jumpVideoTime = function (time) {
-	    var _context5; //this.player_.pause()
+	    //this.player_.pause()
 	    // 如果options传入了jumpVideoTime函数，替换现有函数
-
-
 	    if (this.options_.jumpVideoTime) {
 	      this.options_.jumpVideoTime.call(this, time, this.player_);
 	      return;
 	    }
 
-	    var params = {
-	      ctrlType: 'jump',
-	      param: "".concat(time || 1)
-	    };
-	    var opt = {
-	      method: 'PUT',
-	      url: concat$2$1(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
-	      withCredentials: true,
-	      headers: {
-	        Accept: 'application/json'
-	      },
-	      body: stringify$2$1(params)
-	    };
-	    console.log('jum in sdk', params);
-	    var this_ = this; //this_.player_.currentTime(time)
+	    try {
+	      var _context5;
 
-	    videojs.xhr(opt, function (err, resp) {
-	      console.log('resp', err, resp, this_);
-	      var data = JSON.parse(resp.body);
+	      var params = {
+	        ctrlType: 'jump',
+	        param: "".concat(time || 1)
+	      };
+	      var opt = {
+	        method: 'PUT',
+	        url: concat$2$1(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
+	        withCredentials: true,
+	        headers: {
+	          Accept: 'application/json'
+	        },
+	        body: stringify$2$1(params)
+	      };
+	      console.log('jum in sdk', params);
+	      var this_ = this; //this_.player_.currentTime(time)
 
-	      if (data.code === 0) {
-	        this_.src(this_.options_.sources);
-	        this_.ylJumpTime = time;
-	        this_.player_.one('play', function () {//this_.player_.currentTime(time)
-	          //this_.updateBarAfterJump() 
-	        });
-	      }
-	    });
+	      videojs.xhr(opt, function (err, resp) {
+	        console.log('resp', err, resp, this_);
+	        var data = JSON.parse(resp.body);
+
+	        if (data.code === 0) {
+	          this_.src(this_.options_.sources);
+	          this_.ylJumpTime = time;
+	          this_.player_.one('play', function () {//this_.player_.currentTime(time)
+	            //this_.updateBarAfterJump() 
+	          });
+	        }
+	      });
+	    } catch (err) {
+	      console.error(err);
+	    }
 	  };
 	  /**
 	   * 调用停止视频播放接口
 	   */
 
 
-	  YunliVjsPlayer.prototype.delHistoryVideo = function () {};
+	  YunliVjsPlayer.prototype._destroyVideo = function () {
+	    var sources = this.options_.sources || this.player_.sources;
+
+	    try {
+	      if (sources && sources.length > 0 && sources[0].sessionID) {
+	        var _context6, _context7;
+
+	        var sessionID = sources[0].sessionID;
+	        var mode = this.options_.mode === 'history' ? 'history' : 'realplay';
+	        var opt = {
+	          method: 'DELETE',
+	          url: concat$2$1(_context6 = concat$2$1(_context7 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context7, mode, "/")).call(_context6, sessionID),
+	          withCredentials: true,
+	          json: true,
+	          headers: {
+	            Accept: 'application/json'
+	          }
+	        };
+	        videojs.xhr(opt, function (resp) {
+	          console.log('resp', resp);
+	        });
+	      }
+	    } catch (err) {
+	      console.error(err);
+	    }
+	  };
 	  /**
 	   * 更改进度条的默认事件，包括拖动和点击
 	   * 只有yunliMode='history’且duration>0的时候有效
@@ -11929,10 +11966,10 @@
 	        if (!base || base.cannotBeABaseURL && _char3 != '#') return INVALID_SCHEME$1;
 
 	        if (base.cannotBeABaseURL && _char3 == '#') {
-	          var _context22;
+	          var _context24;
 
 	          url.scheme = base.scheme;
-	          url.path = slice$4(_context22 = base.path).call(_context22);
+	          url.path = slice$4(_context24 = base.path).call(_context24);
 	          url.query = base.query;
 	          url.fragment = '';
 	          url.cannotBeABaseURL = true;
@@ -11967,27 +12004,6 @@
 	        url.scheme = base.scheme;
 
 	        if (_char3 == EOF$1) {
-	          var _context23;
-
-	          url.username = base.username;
-	          url.password = base.password;
-	          url.host = base.host;
-	          url.port = base.port;
-	          url.path = slice$4(_context23 = base.path).call(_context23);
-	          url.query = base.query;
-	        } else if (_char3 == '/' || _char3 == '\\' && isSpecial$1(url)) {
-	          state = RELATIVE_SLASH$1;
-	        } else if (_char3 == '?') {
-	          var _context24;
-
-	          url.username = base.username;
-	          url.password = base.password;
-	          url.host = base.host;
-	          url.port = base.port;
-	          url.path = slice$4(_context24 = base.path).call(_context24);
-	          url.query = '';
-	          state = QUERY$1;
-	        } else if (_char3 == '#') {
 	          var _context25;
 
 	          url.username = base.username;
@@ -11996,9 +12012,9 @@
 	          url.port = base.port;
 	          url.path = slice$4(_context25 = base.path).call(_context25);
 	          url.query = base.query;
-	          url.fragment = '';
-	          state = FRAGMENT$1;
-	        } else {
+	        } else if (_char3 == '/' || _char3 == '\\' && isSpecial$1(url)) {
+	          state = RELATIVE_SLASH$1;
+	        } else if (_char3 == '?') {
 	          var _context26;
 
 	          url.username = base.username;
@@ -12006,6 +12022,27 @@
 	          url.host = base.host;
 	          url.port = base.port;
 	          url.path = slice$4(_context26 = base.path).call(_context26);
+	          url.query = '';
+	          state = QUERY$1;
+	        } else if (_char3 == '#') {
+	          var _context27;
+
+	          url.username = base.username;
+	          url.password = base.password;
+	          url.host = base.host;
+	          url.port = base.port;
+	          url.path = slice$4(_context27 = base.path).call(_context27);
+	          url.query = base.query;
+	          url.fragment = '';
+	          state = FRAGMENT$1;
+	        } else {
+	          var _context28;
+
+	          url.username = base.username;
+	          url.password = base.password;
+	          url.host = base.host;
+	          url.port = base.port;
+	          url.path = slice$4(_context28 = base.path).call(_context28);
 	          url.path.pop();
 	          state = PATH$1;
 	          continue;
@@ -12122,32 +12159,32 @@
 	        url.scheme = 'file';
 	        if (_char3 == '/' || _char3 == '\\') state = FILE_SLASH$1;else if (base && base.scheme == 'file') {
 	          if (_char3 == EOF$1) {
-	            var _context27;
-
-	            url.host = base.host;
-	            url.path = slice$4(_context27 = base.path).call(_context27);
-	            url.query = base.query;
-	          } else if (_char3 == '?') {
-	            var _context28;
-
-	            url.host = base.host;
-	            url.path = slice$4(_context28 = base.path).call(_context28);
-	            url.query = '';
-	            state = QUERY$1;
-	          } else if (_char3 == '#') {
 	            var _context29;
 
 	            url.host = base.host;
 	            url.path = slice$4(_context29 = base.path).call(_context29);
 	            url.query = base.query;
+	          } else if (_char3 == '?') {
+	            var _context30;
+
+	            url.host = base.host;
+	            url.path = slice$4(_context30 = base.path).call(_context30);
+	            url.query = '';
+	            state = QUERY$1;
+	          } else if (_char3 == '#') {
+	            var _context31;
+
+	            url.host = base.host;
+	            url.path = slice$4(_context31 = base.path).call(_context31);
+	            url.query = base.query;
 	            url.fragment = '';
 	            state = FRAGMENT$1;
 	          } else {
 	            if (!startsWithWindowsDriveLetter$1(slice$4(codePoints).call(codePoints, pointer).join(''))) {
-	              var _context30;
+	              var _context32;
 
 	              url.host = base.host;
-	              url.path = slice$4(_context30 = base.path).call(_context30);
+	              url.path = slice$4(_context32 = base.path).call(_context32);
 	              shortenURLsPath$1(url);
 	            }
 
@@ -12767,7 +12804,7 @@
 	}
 
 	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.32";
+	var version$1$1 = "0.0.36";
 	var description = "";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
@@ -12857,7 +12894,11 @@
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
 
-	    console.log('dispose after', this.waitingTimer, this._keepAliveTimer);
+	    console.log('dispose after', this.options_);
+
+	    if (this.options_.closeVideo) {
+	      this._destroyVideo && this._destroyVideo();
+	    }
 
 	    if (this.player_) {
 	      this.player_.dispose();
@@ -12984,9 +13025,17 @@
 	    return currentTime;
 	  };
 
-	  YunliVjsPlayer.prototype.onError = function (error) {};
+	  YunliVjsPlayer.prototype.onError = function (error) {
+	    if (this.options_ && this.options_.onError) {
+	      this.options_.onError.call(this, error, this.player_);
+	    }
+	  };
 
-	  YunliVjsPlayer.prototype.onEnd = function () {};
+	  YunliVjsPlayer.prototype.onEnd = function () {
+	    if (this.options_ && this.options_.onEnd) {
+	      this.options_.onEnd.call(this, this.player_);
+	    }
+	  };
 	  /**
 	   * 获取videojs的实例对象
 	   */
@@ -13008,6 +13057,8 @@
 	  if (typeof el === 'string') {
 	    el = document.getElementById(el);
 	  }
+
+	  this.version = pkg.version;
 
 	  this._init(el, options, readyCallback);
 	}
@@ -13062,7 +13113,6 @@
 	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = construct$3(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
 
 	function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !construct$3) return false; if (construct$3.sham) return false; if (typeof Proxy === "function") return true; try { Boolean.prototype.valueOf.call(construct$3(Boolean, [], function () {})); return true; } catch (e) { return false; } }
-	console.log('yunliPlayer', YunliVjsPlayer);
 
 	var YunliVjsPlayerWithApi = /*#__PURE__*/function (_React$Component) {
 	  _inherits(YunliVjsPlayerWithApi, _React$Component);
@@ -13135,6 +13185,7 @@
 	      var _this$state = this.state,
 	          streamType = _this$state.streamType,
 	          sessionID = _this$state.sessionID;
+	      console.log('unmount 11', this.player);
 
 	      if (this.player) {
 	        this.player.dispose && this.player.dispose();
@@ -13318,7 +13369,7 @@
 	    key: "handleMount",
 	    value: function () {
 	      var _handleMount = _asyncToGenerator( /*#__PURE__*/regenerator.mark(function _callee() {
-	        var data, sources, a, opts;
+	        var data, sources, a, s, opts;
 	        return regenerator.wrap(function _callee$(_context3) {
 	          while (1) {
 	            switch (_context3.prev = _context3.next) {
@@ -13333,7 +13384,7 @@
 	                }
 
 	                sources = this.props.sources;
-	                _context3.next = 20;
+	                _context3.next = 21;
 	                break;
 
 	              case 7:
@@ -13360,26 +13411,42 @@
 	                a = _context3.sent;
 
 	              case 15:
-	                _context3.next = 19;
+	                _context3.next = 20;
 	                break;
 
 	              case 17:
 	                _context3.prev = 17;
 	                _context3.t0 = _context3["catch"](7);
 
-	              case 19:
-	                if (data) {
-	                  sources = [this.getSouceByData(data)];
+	                if (this.props.onError) {
+	                  this.props.onError(_context3.t0);
 	                }
+	                /*
+	                this.setState({
+	                  error: err.toString().indexOf('timeout') > -1 ? '请求超时' : '网络错误',
+	                })
+	                return
+	                */
+	                //this.player && this.player.errorHandler('neterror')
+
 
 	              case 20:
-	                if (sources) {
+	                if (data) {
+	                  s = this.getSouceByData(data);
+
+	                  if (s) {
+	                    sources = [s];
+	                  }
+	                }
+
+	              case 21:
+	                if (sources && sources.length > 0) {
 	                  opts = _objectSpread({}, this.props);
 	                  opts.sources = sources;
 	                  this.newPlayer(opts);
 	                }
 
-	              case 21:
+	              case 22:
 	              case "end":
 	                return _context3.stop();
 	            }
@@ -13434,6 +13501,10 @@
 	        });
 	        return source;
 	      } else {
+	        if (this.props.onError) {
+	          this.props.onError(data);
+	        }
+
 	        this.setState({
 	          error: data.msg
 	        });
@@ -13503,7 +13574,7 @@
 	                this.setState({
 	                  source: source
 	                });
-	                _context4.next = 27;
+	                _context4.next = 28;
 	                break;
 
 	              case 17:
@@ -13513,7 +13584,7 @@
 
 	              case 20:
 	                data = _context4.sent;
-	                _context4.next = 26;
+	                _context4.next = 27;
 	                break;
 
 	              case 23:
@@ -13526,26 +13597,30 @@
 	                })
 	                return
 	                */
+	                if (this.props.onError) {
+	                  this.props.onError(_context4.t0);
+	                }
+
 	                this.player.errorHandler && this.player.errorHandler('neterror');
 
-	              case 26:
+	              case 27:
 	                if (data) {
 	                  source = this.getSouceByData(data);
 	                }
 
-	              case 27:
+	              case 28:
 	                if (!(this.player && this.player.player_)) {
-	                  _context4.next = 42;
+	                  _context4.next = 43;
 	                  break;
 	                }
 
 	                if (!(this.props.eventMode === 'monitor')) {
-	                  _context4.next = 38;
+	                  _context4.next = 39;
 	                  break;
 	                }
 
 	                if (!isSecond) {
-	                  _context4.next = 34;
+	                  _context4.next = 35;
 	                  break;
 	                }
 
@@ -13557,7 +13632,7 @@
 	                this.keepRetry(source, 8000);
 	                return _context4.abrupt("return");
 
-	              case 34:
+	              case 35:
 	                if (this.props.globalModal) {
 	                  this.showModal(5000);
 	                }
@@ -13576,10 +13651,10 @@
 	                  _this7.keepRetry(source, 8000);
 	                }, 5000);
 
-	                _context4.next = 40;
+	                _context4.next = 41;
 	                break;
 
-	              case 38:
+	              case 39:
 	                if (this.player.player_ && this.player.player_.techName_ === 'Flash') {
 	                  this.replaceNode();
 	                  console.log('after playing', stringify$2(source));
@@ -13589,23 +13664,23 @@
 
 	                this.player.src && this.player.src([source]);
 
-	              case 40:
-	                _context4.next = 45;
+	              case 41:
+	                _context4.next = 46;
 	                break;
 
-	              case 42:
+	              case 43:
 	                opts = _objectSpread({}, this.props);
 	                opts.sources = [source];
 	                this.newPlayer(opts);
 
-	              case 45:
+	              case 46:
 	                //改变播放器倍率
 	                if (this.player && playRate && !isNaN(_parseFloat$2(playRate))) {
 	                  console.log('will change playrate');
 	                  this.player.changePlayRate(_parseFloat$2(playRate));
 	                }
 
-	              case 46:
+	              case 47:
 	              case "end":
 	                return _context4.stop();
 	            }
@@ -13711,9 +13786,11 @@
 	  }, {
 	    key: "newPlayer",
 	    value: function newPlayer(opts) {
+	      console.log('new player');
 	      var this_ = this;
-	      this.player = new YunliVjsPlayer(this.videoNode, opts, function () {
-	        //改变播放器倍率
+	      this.player = new YunliVjsPlayer(this.videoNode, opts, function (p) {
+	        console.log('init player', p); //改变播放器倍率
+
 	        var playRate = this_.props.playRate;
 
 	        if (this_.player && playRate && !isNaN(_parseFloat$2(playRate))) {
@@ -13756,6 +13833,12 @@
 	          console.log('keepalive play');
 	        });
 	      });
+
+	      if (this_.props.onError && this.player.player_) {
+	        this_.player.player_.on('error', function (err) {
+	          this_.props.onError(err, this_.player);
+	        });
+	      }
 	    } // wrap the player in a div with a `data-vjs-player` attribute
 	    // so videojs won't create additional wrapper in the DOM
 	    // see https://github.com/videojs/video.js/pull/3856

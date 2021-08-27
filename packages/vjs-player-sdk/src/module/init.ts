@@ -155,7 +155,7 @@ export function initMixin(YunliVjsPlayer) {
       },
       flash: {
         swf: './lib/video-js.swf',
-      }
+      },
     }
 
     //直播
@@ -175,7 +175,7 @@ export function initMixin(YunliVjsPlayer) {
 
   YunliVjsPlayer.prototype.initPlayer = function() {
     let this_ = this
-    this.player_ = videojs(this.el_, this.options_, () => {
+    this.player_ = videojs(this.el_, this.options_, (p) => {
       this_.replaceEvents()
       this_.replaceSpinner()
         console.log('ccccccfill', this_.options_, this_.player_)
@@ -190,7 +190,7 @@ export function initMixin(YunliVjsPlayer) {
 
       // player reader callback
       if (this_.readyCallback_ && typeof this_.readyCallback_ === 'function') {
-        this_.readyCallback_()
+        this_.readyCallback_(p)
       }
       if(
         (
@@ -208,16 +208,16 @@ export function initMixin(YunliVjsPlayer) {
       console.log('on error', error)
 
       setTimeout(() => {
-        this_.player_.el_.classList.remove('vjs-loading-data')
+        this_.player_?.el_?.classList?.remove('vjs-loading-data')
       }, 100)
       if (
         error &&
         ['timeout', 'offline', 'notfound', 'shutdown', 'neterror'].indexOf(error.message) >
           -1
       ) {
-        if(this_.onError && typeof this_.onError === 'function'){
+        //if(this_.onError && typeof this_.onError === 'function'){
           this_.onError.call(this_, error)
-        }
+        //}
         return
       }
       if (!navigator.onLine) {
