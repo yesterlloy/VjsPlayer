@@ -1,5 +1,5 @@
 import React, { CSSProperties } from 'react'
-import YunliVjsPlayer from '@yl/vjs-player-sdk'
+import YunliVjsPlayer from 'yl-vjs-player-sdk'
 import videojs from 'video.js'
 import { getSourceType } from './utils'
 import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
