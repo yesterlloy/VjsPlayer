@@ -5,6 +5,16 @@ import { getSourceType } from './utils'
 import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
 import { transform } from '@babel/core'
 
+const dfApiSettings = {
+  getRealplayUrl: {
+    url: '/ylv/v1/realplay/${channelID}',
+    method: 'POST'
+  },
+  getHistoryUrl: {
+      url: '/ylv/v1/history/${channelID}',
+      method: 'POST'
+  },
+}
 interface yunliVjsState {
   playUrl: string
   sessionID: string
@@ -485,6 +495,35 @@ export default class YunliVjsPlayerWithApi extends React.Component<
   }
 
   /**
+   * @description: 支持接口地址可配置，根据类型获取接口地址
+   * url中的参数仅支持${sessionID}和${channelID}两个，
+   * 分别对应options中的channelID和source中的sessionID（接口中获取）
+   * 
+   * 
+   * @param {string} type
+   * realplayKeepAlive:
+   * changePlayRate:
+   * jumpPlayTime:
+   * stopVideoPlay:
+   * 
+   * @return {string} apiUrl
+   */
+  getApiUrl (type: string) {
+    const apiSettings = this.props.apiSettings || dfApiSettings
+    const channelID = this.props.channelID
+
+      let apiUrl = apiSettings[type]
+
+      if(channelID) {
+        apiUrl.url = apiUrl.url.replace(/\$\{channelID\}/g, channelID)
+      }
+      if(apiUrl.url.startsWith('/')) {
+        apiUrl.url = this.props.yunliApiRoot + apiUrl.url
+      }
+      return apiUrl
+  }
+
+  /**
    * 获取播放地址
    */
   fetchSource() {
@@ -525,16 +564,19 @@ export default class YunliVjsPlayerWithApi extends React.Component<
         params.speed = parseFloat(playRate)
       }
     }
+    const apiPlayType = type === 'realplay' ? 'getRealplayUrl' : 'getHistoryUrl'
+    let api = this.getApiUrl(apiPlayType)
 
     let opt: any = {
-      method: 'POST',
-      url: `${yunliApiRoot}/ylv/v1/${type}/${channelID}`,
+      // method: 'POST',
+      // url: `${yunliApiRoot}/ylv/v1/${type}/${channelID}`,
       json: true,
       headers: {
         'Content-Type': 'application/json',
       },
       data: params,
       timeout,
+      ...api,
     }
     if(xhr && xhr.withCredentials){
       opt.withCredentials = true
@@ -542,11 +584,17 @@ export default class YunliVjsPlayerWithApi extends React.Component<
     if(xhr && xhr.headers){
       opt.headers = Object.assign(opt.headers, xhr.headers)
     }
+    if(xhr && xhr.beforeFetch) {
+      opt = xhr.beforeFetch(opt, apiPlayType)
+    }
 
     const _this = this
     return new Promise((resolve, reject) => {
       videojs.xhr(opt, function (err, resp) {
         console.log('resp', resp)
+        if(xhr.afterFetch) {
+          resp = xhr.afterFetch(resp, apiPlayType)
+        }
         if (err) {
           reject(err)
         } else {

@@ -1,13 +1,13 @@
 /**
  * @license
- * yunli-vjs-player-yunli.js 0.0.36 <https://yunlizhihui.com>
+ * yunli-vjs-player-yunli.js 0.0.37 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
 
 (function (global, factory) {
-	typeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory(require('react'), require('video.js')) :
-	typeof define === 'function' && define.amd ? define(['react', 'video.js'], factory) :
+	typeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory(require('react'), require('video.js'), require('@yl/vjs-player-sdk/dist/yunli-vjs-skin.css')) :
+	typeof define === 'function' && define.amd ? define(['react', 'video.js', '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'], factory) :
 	(global = global || self, global.YunliVjsPlayerWithApi = factory(global.React, global.videojs));
 }(this, (function (React, videojs) { 'use strict';
 
@@ -30,9 +30,10 @@
 
 	// https://github.com/zloirock/core-js/issues/86#issuecomment-115759028
 	var global_1 =
-	  /* global globalThis -- safe */
+	  // eslint-disable-next-line es/no-global-this -- safe
 	  check(typeof globalThis == 'object' && globalThis) ||
 	  check(typeof window == 'object' && window) ||
+	  // eslint-disable-next-line no-restricted-globals -- safe
 	  check(typeof self == 'object' && self) ||
 	  check(typeof commonjsGlobal == 'object' && commonjsGlobal) ||
 	  // eslint-disable-next-line no-new-func -- fallback
@@ -48,21 +49,23 @@
 
 	// Detect IE8's incomplete defineProperty implementation
 	var descriptors = !fails(function () {
+	  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
 	  return Object.defineProperty({}, 1, { get: function () { return 7; } })[1] != 7;
 	});
 
-	var nativePropertyIsEnumerable = {}.propertyIsEnumerable;
+	var $propertyIsEnumerable = {}.propertyIsEnumerable;
+	// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
 	var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
 
 	// Nashorn ~ JDK8 bug
-	var NASHORN_BUG = getOwnPropertyDescriptor && !nativePropertyIsEnumerable.call({ 1: 2 }, 1);
+	var NASHORN_BUG = getOwnPropertyDescriptor && !$propertyIsEnumerable.call({ 1: 2 }, 1);
 
 	// `Object.prototype.propertyIsEnumerable` method implementation
 	// https://tc39.es/ecma262/#sec-object.prototype.propertyisenumerable
 	var f = NASHORN_BUG ? function propertyIsEnumerable(V) {
 	  var descriptor = getOwnPropertyDescriptor(this, V);
 	  return !!descriptor && descriptor.enumerable;
-	} : nativePropertyIsEnumerable;
+	} : $propertyIsEnumerable;
 
 	var objectPropertyIsEnumerable = {
 		f: f
@@ -113,23 +116,158 @@
 	  return typeof it === 'object' ? it !== null : typeof it === 'function';
 	};
 
-	// `ToPrimitive` abstract operation
-	// https://tc39.es/ecma262/#sec-toprimitive
-	// instead of the ES6 spec version, we didn't implement @@toPrimitive case
-	// and the second argument - flag - preferred type is a string
-	var toPrimitive = function (input, PREFERRED_STRING) {
-	  if (!isObject(input)) return input;
+	var path = {};
+
+	var aFunction = function (variable) {
+	  return typeof variable == 'function' ? variable : undefined;
+	};
+
+	var getBuiltIn = function (namespace, method) {
+	  return arguments.length < 2 ? aFunction(path[namespace]) || aFunction(global_1[namespace])
+	    : path[namespace] && path[namespace][method] || global_1[namespace] && global_1[namespace][method];
+	};
+
+	var engineUserAgent = getBuiltIn('navigator', 'userAgent') || '';
+
+	var process = global_1.process;
+	var Deno = global_1.Deno;
+	var versions = process && process.versions || Deno && Deno.version;
+	var v8 = versions && versions.v8;
+	var match, version;
+
+	if (v8) {
+	  match = v8.split('.');
+	  version = match[0] < 4 ? 1 : match[0] + match[1];
+	} else if (engineUserAgent) {
+	  match = engineUserAgent.match(/Edge\/(\d+)/);
+	  if (!match || match[1] >= 74) {
+	    match = engineUserAgent.match(/Chrome\/(\d+)/);
+	    if (match) version = match[1];
+	  }
+	}
+
+	var engineV8Version = version && +version;
+
+	/* eslint-disable es/no-symbol -- required for testing */
+
+
+
+	// eslint-disable-next-line es/no-object-getownpropertysymbols -- required for testing
+	var nativeSymbol = !!Object.getOwnPropertySymbols && !fails(function () {
+	  var symbol = Symbol();
+	  // Chrome 38 Symbol has incorrect toString conversion
+	  // `get-own-property-symbols` polyfill symbols converted to object are not Symbol instances
+	  return !String(symbol) || !(Object(symbol) instanceof Symbol) ||
+	    // Chrome 38-40 symbols are not inherited from DOM collections prototypes to instances
+	    !Symbol.sham && engineV8Version && engineV8Version < 41;
+	});
+
+	/* eslint-disable es/no-symbol -- required for testing */
+
+
+	var useSymbolAsUid = nativeSymbol
+	  && !Symbol.sham
+	  && typeof Symbol.iterator == 'symbol';
+
+	var isSymbol = useSymbolAsUid ? function (it) {
+	  return typeof it == 'symbol';
+	} : function (it) {
+	  var $Symbol = getBuiltIn('Symbol');
+	  return typeof $Symbol == 'function' && Object(it) instanceof $Symbol;
+	};
+
+	// `OrdinaryToPrimitive` abstract operation
+	// https://tc39.es/ecma262/#sec-ordinarytoprimitive
+	var ordinaryToPrimitive = function (input, pref) {
 	  var fn, val;
-	  if (PREFERRED_STRING && typeof (fn = input.toString) == 'function' && !isObject(val = fn.call(input))) return val;
+	  if (pref === 'string' && typeof (fn = input.toString) == 'function' && !isObject(val = fn.call(input))) return val;
 	  if (typeof (fn = input.valueOf) == 'function' && !isObject(val = fn.call(input))) return val;
-	  if (!PREFERRED_STRING && typeof (fn = input.toString) == 'function' && !isObject(val = fn.call(input))) return val;
+	  if (pref !== 'string' && typeof (fn = input.toString) == 'function' && !isObject(val = fn.call(input))) return val;
 	  throw TypeError("Can't convert object to primitive value");
+	};
+
+	var isPure = true;
+
+	var setGlobal = function (key, value) {
+	  try {
+	    // eslint-disable-next-line es/no-object-defineproperty -- safe
+	    Object.defineProperty(global_1, key, { value: value, configurable: true, writable: true });
+	  } catch (error) {
+	    global_1[key] = value;
+	  } return value;
+	};
+
+	var SHARED = '__core-js_shared__';
+	var store = global_1[SHARED] || setGlobal(SHARED, {});
+
+	var sharedStore = store;
+
+	var shared = createCommonjsModule(function (module) {
+	(module.exports = function (key, value) {
+	  return sharedStore[key] || (sharedStore[key] = value !== undefined ? value : {});
+	})('versions', []).push({
+	  version: '3.16.3',
+	  mode:  'pure' ,
+	  copyright: '© 2021 Denis Pushkarev (zloirock.ru)'
+	});
+	});
+
+	// `ToObject` abstract operation
+	// https://tc39.es/ecma262/#sec-toobject
+	var toObject = function (argument) {
+	  return Object(requireObjectCoercible(argument));
 	};
 
 	var hasOwnProperty = {}.hasOwnProperty;
 
-	var has = function (it, key) {
-	  return hasOwnProperty.call(it, key);
+	var has = Object.hasOwn || function hasOwn(it, key) {
+	  return hasOwnProperty.call(toObject(it), key);
+	};
+
+	var id = 0;
+	var postfix = Math.random();
+
+	var uid = function (key) {
+	  return 'Symbol(' + String(key === undefined ? '' : key) + ')_' + (++id + postfix).toString(36);
+	};
+
+	var WellKnownSymbolsStore = shared('wks');
+	var Symbol$1 = global_1.Symbol;
+	var createWellKnownSymbol = useSymbolAsUid ? Symbol$1 : Symbol$1 && Symbol$1.withoutSetter || uid;
+
+	var wellKnownSymbol = function (name) {
+	  if (!has(WellKnownSymbolsStore, name) || !(nativeSymbol || typeof WellKnownSymbolsStore[name] == 'string')) {
+	    if (nativeSymbol && has(Symbol$1, name)) {
+	      WellKnownSymbolsStore[name] = Symbol$1[name];
+	    } else {
+	      WellKnownSymbolsStore[name] = createWellKnownSymbol('Symbol.' + name);
+	    }
+	  } return WellKnownSymbolsStore[name];
+	};
+
+	var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
+
+	// `ToPrimitive` abstract operation
+	// https://tc39.es/ecma262/#sec-toprimitive
+	var toPrimitive = function (input, pref) {
+	  if (!isObject(input) || isSymbol(input)) return input;
+	  var exoticToPrim = input[TO_PRIMITIVE];
+	  var result;
+	  if (exoticToPrim !== undefined) {
+	    if (pref === undefined) pref = 'default';
+	    result = exoticToPrim.call(input, pref);
+	    if (!isObject(result) || isSymbol(result)) return result;
+	    throw TypeError("Can't convert object to primitive value");
+	  }
+	  if (pref === undefined) pref = 'number';
+	  return ordinaryToPrimitive(input, pref);
+	};
+
+	// `ToPropertyKey` abstract operation
+	// https://tc39.es/ecma262/#sec-topropertykey
+	var toPropertyKey = function (argument) {
+	  var key = toPrimitive(argument, 'string');
+	  return isSymbol(key) ? key : String(key);
 	};
 
 	var document$1 = global_1.document;
@@ -142,20 +280,22 @@
 
 	// Thank's IE8 for his funny defineProperty
 	var ie8DomDefine = !descriptors && !fails(function () {
+	  // eslint-disable-next-line es/no-object-defineproperty -- requied for testing
 	  return Object.defineProperty(documentCreateElement('div'), 'a', {
 	    get: function () { return 7; }
 	  }).a != 7;
 	});
 
-	var nativeGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
+	// eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+	var $getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
 
 	// `Object.getOwnPropertyDescriptor` method
 	// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
-	var f$1 = descriptors ? nativeGetOwnPropertyDescriptor : function getOwnPropertyDescriptor(O, P) {
+	var f$1 = descriptors ? $getOwnPropertyDescriptor : function getOwnPropertyDescriptor(O, P) {
 	  O = toIndexedObject(O);
-	  P = toPrimitive(P, true);
+	  P = toPropertyKey(P);
 	  if (ie8DomDefine) try {
-	    return nativeGetOwnPropertyDescriptor(O, P);
+	    return $getOwnPropertyDescriptor(O, P);
 	  } catch (error) { /* empty */ }
 	  if (has(O, P)) return createPropertyDescriptor(!objectPropertyIsEnumerable.f.call(O, P), O[P]);
 	};
@@ -184,9 +324,7 @@
 
 	var isForced_1 = isForced;
 
-	var path = {};
-
-	var aFunction = function (it) {
+	var aFunction$1 = function (it) {
 	  if (typeof it != 'function') {
 	    throw TypeError(String(it) + ' is not a function');
 	  } return it;
@@ -194,7 +332,7 @@
 
 	// optional / simple context binding
 	var functionBindContext = function (fn, that, length) {
-	  aFunction(fn);
+	  aFunction$1(fn);
 	  if (that === undefined) return fn;
 	  switch (length) {
 	    case 0: return function () {
@@ -221,16 +359,17 @@
 	  } return it;
 	};
 
-	var nativeDefineProperty = Object.defineProperty;
+	// eslint-disable-next-line es/no-object-defineproperty -- safe
+	var $defineProperty = Object.defineProperty;
 
 	// `Object.defineProperty` method
 	// https://tc39.es/ecma262/#sec-object.defineproperty
-	var f$2 = descriptors ? nativeDefineProperty : function defineProperty(O, P, Attributes) {
+	var f$2 = descriptors ? $defineProperty : function defineProperty(O, P, Attributes) {
 	  anObject(O);
-	  P = toPrimitive(P, true);
+	  P = toPropertyKey(P);
 	  anObject(Attributes);
 	  if (ie8DomDefine) try {
-	    return nativeDefineProperty(O, P, Attributes);
+	    return $defineProperty(O, P, Attributes);
 	  } catch (error) { /* empty */ }
 	  if ('get' in Attributes || 'set' in Attributes) throw TypeError('Accessors not supported');
 	  if ('value' in Attributes) O[P] = Attributes.value;
@@ -291,7 +430,7 @@
 
 	  var nativeSource = GLOBAL ? global_1 : STATIC ? global_1[TARGET] : (global_1[TARGET] || {}).prototype;
 
-	  var target = GLOBAL ? path : path[TARGET] || (path[TARGET] = {});
+	  var target = GLOBAL ? path : path[TARGET] || createNonEnumerableProperty(path, TARGET, {})[TARGET];
 	  var targetPrototype = target.prototype;
 
 	  var FORCED, USE_NATIVE, VIRTUAL_PROTOTYPE;
@@ -328,7 +467,7 @@
 	      createNonEnumerableProperty(resultProperty, 'sham', true);
 	    }
 
-	    target[key] = resultProperty;
+	    createNonEnumerableProperty(target, key, resultProperty);
 
 	    if (PROTO) {
 	      VIRTUAL_PROTOTYPE = TARGET + 'Prototype';
@@ -336,22 +475,13 @@
 	        createNonEnumerableProperty(path, VIRTUAL_PROTOTYPE, {});
 	      }
 	      // export virtual prototype methods
-	      path[VIRTUAL_PROTOTYPE][key] = sourceProperty;
+	      createNonEnumerableProperty(path[VIRTUAL_PROTOTYPE], key, sourceProperty);
 	      // export real prototype methods
 	      if (options.real && targetPrototype && !targetPrototype[key]) {
 	        createNonEnumerableProperty(targetPrototype, key, sourceProperty);
 	      }
 	    }
 	  }
-	};
-
-	var aFunction$1 = function (variable) {
-	  return typeof variable == 'function' ? variable : undefined;
-	};
-
-	var getBuiltIn = function (namespace, method) {
-	  return arguments.length < 2 ? aFunction$1(path[namespace]) || aFunction$1(global_1[namespace])
-	    : path[namespace] && path[namespace][method] || global_1[namespace] && global_1[namespace][method];
 	};
 
 	var ceil = Math.ceil;
@@ -442,12 +572,14 @@
 
 	// `Object.keys` method
 	// https://tc39.es/ecma262/#sec-object.keys
+	// eslint-disable-next-line es/no-object-keys -- safe
 	var objectKeys = Object.keys || function keys(O) {
 	  return objectKeysInternal(O, enumBugKeys);
 	};
 
 	// `Object.defineProperties` method
 	// https://tc39.es/ecma262/#sec-object.defineproperties
+	// eslint-disable-next-line es/no-object-defineproperties -- safe
 	var objectDefineProperties = descriptors ? Object.defineProperties : function defineProperties(O, Properties) {
 	  anObject(O);
 	  var keys = objectKeys(Properties);
@@ -460,43 +592,20 @@
 
 	var html = getBuiltIn('document', 'documentElement');
 
-	var isPure = true;
-
-	var setGlobal = function (key, value) {
-	  try {
-	    createNonEnumerableProperty(global_1, key, value);
-	  } catch (error) {
-	    global_1[key] = value;
-	  } return value;
-	};
-
-	var SHARED = '__core-js_shared__';
-	var store = global_1[SHARED] || setGlobal(SHARED, {});
-
-	var sharedStore = store;
-
-	var shared = createCommonjsModule(function (module) {
-	(module.exports = function (key, value) {
-	  return sharedStore[key] || (sharedStore[key] = value !== undefined ? value : {});
-	})('versions', []).push({
-	  version: '3.9.1',
-	  mode:  'pure' ,
-	  copyright: '© 2021 Denis Pushkarev (zloirock.ru)'
-	});
-	});
-
-	var id = 0;
-	var postfix = Math.random();
-
-	var uid = function (key) {
-	  return 'Symbol(' + String(key === undefined ? '' : key) + ')_' + (++id + postfix).toString(36);
-	};
-
 	var keys = shared('keys');
 
 	var sharedKey = function (key) {
 	  return keys[key] || (keys[key] = uid(key));
 	};
+
+	/* global ActiveXObject -- old IE, WSH */
+
+
+
+
+
+
+
 
 	var GT = '>';
 	var LT = '<';
@@ -544,10 +653,13 @@
 	var activeXDocument;
 	var NullProtoObject = function () {
 	  try {
-	    /* global ActiveXObject -- old IE */
-	    activeXDocument = document.domain && new ActiveXObject('htmlfile');
+	    activeXDocument = new ActiveXObject('htmlfile');
 	  } catch (error) { /* ignore */ }
-	  NullProtoObject = activeXDocument ? NullProtoObjectViaActiveX(activeXDocument) : NullProtoObjectViaIFrame();
+	  NullProtoObject = typeof document != 'undefined'
+	    ? document.domain && activeXDocument
+	      ? NullProtoObjectViaActiveX(activeXDocument) // old IE
+	      : NullProtoObjectViaIFrame()
+	    : NullProtoObjectViaActiveX(activeXDocument); // WSH
 	  var length = enumBugKeys.length;
 	  while (length--) delete NullProtoObject[PROTOTYPE][enumBugKeys[length]];
 	  return NullProtoObject();
@@ -583,7 +695,7 @@
 	// `Function.prototype.bind` method implementation
 	// https://tc39.es/ecma262/#sec-function.prototype.bind
 	var functionBind = Function.bind || function bind(that /* , ...args */) {
-	  var fn = aFunction(this);
+	  var fn = aFunction$1(this);
 	  var partArgs = slice.call(arguments, 1);
 	  var boundFunction = function bound(/* args... */) {
 	    var args = partArgs.concat(slice.call(arguments));
@@ -610,9 +722,9 @@
 
 	_export({ target: 'Reflect', stat: true, forced: FORCED, sham: FORCED }, {
 	  construct: function construct(Target, args /* , newTarget */) {
-	    aFunction(Target);
+	    aFunction$1(Target);
 	    anObject(args);
-	    var newTarget = arguments.length < 3 ? Target : aFunction(arguments[2]);
+	    var newTarget = arguments.length < 3 ? Target : aFunction$1(arguments[2]);
 	    if (ARGS_BUG && !NEW_TARGET_BUG) return nativeConstruct(Target, args, newTarget);
 	    if (Target == newTarget) {
 	      // w/o altered newTarget, optimization for 0-4 arguments
@@ -642,12 +754,6 @@
 
 	var construct$3 = construct$2;
 
-	// `ToObject` abstract operation
-	// https://tc39.es/ecma262/#sec-toobject
-	var toObject = function (argument) {
-	  return Object(requireObjectCoercible(argument));
-	};
-
 	var FAILS_ON_PRIMITIVES = fails(function () { objectKeys(1); });
 
 	// `Object.keys` method
@@ -664,51 +770,23 @@
 
 	var keys$3 = keys$2;
 
-	var engineIsNode = classofRaw(global_1.process) == 'process';
-
-	var engineUserAgent = getBuiltIn('navigator', 'userAgent') || '';
-
-	var process = global_1.process;
-	var versions = process && process.versions;
-	var v8 = versions && versions.v8;
-	var match, version;
-
-	if (v8) {
-	  match = v8.split('.');
-	  version = match[0] + match[1];
-	} else if (engineUserAgent) {
-	  match = engineUserAgent.match(/Edge\/(\d+)/);
-	  if (!match || match[1] >= 74) {
-	    match = engineUserAgent.match(/Chrome\/(\d+)/);
-	    if (match) version = match[1];
-	  }
-	}
-
-	var engineV8Version = version && +version;
-
-	var nativeSymbol = !!Object.getOwnPropertySymbols && !fails(function () {
-	  /* global Symbol -- required for testing */
-	  return !Symbol.sham &&
-	    // Chrome 38 Symbol has incorrect toString conversion
-	    // Chrome 38-40 symbols are not inherited from DOM collections prototypes to instances
-	    (engineIsNode ? engineV8Version === 38 : engineV8Version > 37 && engineV8Version < 41);
-	});
-
-	var useSymbolAsUid = nativeSymbol
-	  /* global Symbol -- safe */
-	  && !Symbol.sham
-	  && typeof Symbol.iterator == 'symbol';
-
 	// `IsArray` abstract operation
 	// https://tc39.es/ecma262/#sec-isarray
+	// eslint-disable-next-line es/no-array-isarray -- safe
 	var isArray = Array.isArray || function isArray(arg) {
 	  return classofRaw(arg) == 'Array';
+	};
+
+	var toString_1 = function (argument) {
+	  if (isSymbol(argument)) throw TypeError('Cannot convert a Symbol value to a string');
+	  return String(argument);
 	};
 
 	var hiddenKeys$1 = enumBugKeys.concat('length', 'prototype');
 
 	// `Object.getOwnPropertyNames` method
 	// https://tc39.es/ecma262/#sec-object.getownpropertynames
+	// eslint-disable-next-line es/no-object-getownpropertynames -- safe
 	var f$3 = Object.getOwnPropertyNames || function getOwnPropertyNames(O) {
 	  return objectKeysInternal(O, hiddenKeys$1);
 	};
@@ -717,7 +795,9 @@
 		f: f$3
 	};
 
-	var nativeGetOwnPropertyNames = objectGetOwnPropertyNames.f;
+	/* eslint-disable es/no-object-getownpropertynames -- safe */
+
+	var $getOwnPropertyNames = objectGetOwnPropertyNames.f;
 
 	var toString$1 = {}.toString;
 
@@ -726,7 +806,7 @@
 
 	var getWindowNames = function (it) {
 	  try {
-	    return nativeGetOwnPropertyNames(it);
+	    return $getOwnPropertyNames(it);
 	  } catch (error) {
 	    return windowNames.slice();
 	  }
@@ -736,13 +816,14 @@
 	var f$4 = function getOwnPropertyNames(it) {
 	  return windowNames && toString$1.call(it) == '[object Window]'
 	    ? getWindowNames(it)
-	    : nativeGetOwnPropertyNames(toIndexedObject(it));
+	    : $getOwnPropertyNames(toIndexedObject(it));
 	};
 
 	var objectGetOwnPropertyNamesExternal = {
 		f: f$4
 	};
 
+	// eslint-disable-next-line es/no-object-getownpropertysymbols -- safe
 	var f$5 = Object.getOwnPropertySymbols;
 
 	var objectGetOwnPropertySymbols = {
@@ -752,20 +833,6 @@
 	var redefine = function (target, key, value, options) {
 	  if (options && options.enumerable) target[key] = value;
 	  else createNonEnumerableProperty(target, key, value);
-	};
-
-	var WellKnownSymbolsStore = shared('wks');
-	var Symbol$1 = global_1.Symbol;
-	var createWellKnownSymbol = useSymbolAsUid ? Symbol$1 : Symbol$1 && Symbol$1.withoutSetter || uid;
-
-	var wellKnownSymbol = function (name) {
-	  if (!has(WellKnownSymbolsStore, name) || !(nativeSymbol || typeof WellKnownSymbolsStore[name] == 'string')) {
-	    if (nativeSymbol && has(Symbol$1, name)) {
-	      WellKnownSymbolsStore[name] = Symbol$1[name];
-	    } else {
-	      WellKnownSymbolsStore[name] = createWellKnownSymbol('Symbol.' + name);
-	    }
-	  } return WellKnownSymbolsStore[name];
 	};
 
 	var f$6 = wellKnownSymbol;
@@ -841,7 +908,7 @@
 
 	var functionToString = Function.toString;
 
-	// this helper broken in `3.4.1-3.4.4`, so we can't use `shared` helper
+	// this helper broken in `core-js@3.4.1-3.4.4`, so we can't use `shared` helper
 	if (typeof sharedStore.inspectSource != 'function') {
 	  sharedStore.inspectSource = function (it) {
 	    return functionToString.call(it);
@@ -854,6 +921,7 @@
 
 	var nativeWeakMap = typeof WeakMap === 'function' && /native code/.test(inspectSource(WeakMap));
 
+	var OBJECT_ALREADY_INITIALIZED = 'Object already initialized';
 	var WeakMap$1 = global_1.WeakMap;
 	var set, get, has$1;
 
@@ -870,12 +938,13 @@
 	  };
 	};
 
-	if (nativeWeakMap) {
+	if (nativeWeakMap || sharedStore.state) {
 	  var store$1 = sharedStore.state || (sharedStore.state = new WeakMap$1());
 	  var wmget = store$1.get;
 	  var wmhas = store$1.has;
 	  var wmset = store$1.set;
 	  set = function (it, metadata) {
+	    if (wmhas.call(store$1, it)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
 	    metadata.facade = it;
 	    wmset.call(store$1, it, metadata);
 	    return metadata;
@@ -890,6 +959,7 @@
 	  var STATE = sharedKey('state');
 	  hiddenKeys[STATE] = true;
 	  set = function (it, metadata) {
+	    if (has(it, STATE)) throw new TypeError(OBJECT_ALREADY_INITIALIZED);
 	    metadata.facade = it;
 	    createNonEnumerableProperty(it, STATE, metadata);
 	    return metadata;
@@ -912,9 +982,9 @@
 
 	var SPECIES = wellKnownSymbol('species');
 
-	// `ArraySpeciesCreate` abstract operation
+	// a part of `ArraySpeciesCreate` abstract operation
 	// https://tc39.es/ecma262/#sec-arrayspeciescreate
-	var arraySpeciesCreate = function (originalArray, length) {
+	var arraySpeciesConstructor = function (originalArray) {
 	  var C;
 	  if (isArray(originalArray)) {
 	    C = originalArray.constructor;
@@ -924,19 +994,25 @@
 	      C = C[SPECIES];
 	      if (C === null) C = undefined;
 	    }
-	  } return new (C === undefined ? Array : C)(length === 0 ? 0 : length);
+	  } return C === undefined ? Array : C;
+	};
+
+	// `ArraySpeciesCreate` abstract operation
+	// https://tc39.es/ecma262/#sec-arrayspeciescreate
+	var arraySpeciesCreate = function (originalArray, length) {
+	  return new (arraySpeciesConstructor(originalArray))(length === 0 ? 0 : length);
 	};
 
 	var push = [].push;
 
-	// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterOut }` methods implementation
+	// `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
 	var createMethod$1 = function (TYPE) {
 	  var IS_MAP = TYPE == 1;
 	  var IS_FILTER = TYPE == 2;
 	  var IS_SOME = TYPE == 3;
 	  var IS_EVERY = TYPE == 4;
 	  var IS_FIND_INDEX = TYPE == 6;
-	  var IS_FILTER_OUT = TYPE == 7;
+	  var IS_FILTER_REJECT = TYPE == 7;
 	  var NO_HOLES = TYPE == 5 || IS_FIND_INDEX;
 	  return function ($this, callbackfn, that, specificCreate) {
 	    var O = toObject($this);
@@ -945,7 +1021,7 @@
 	    var length = toLength(self.length);
 	    var index = 0;
 	    var create = specificCreate || arraySpeciesCreate;
-	    var target = IS_MAP ? create($this, length) : IS_FILTER || IS_FILTER_OUT ? create($this, 0) : undefined;
+	    var target = IS_MAP ? create($this, length) : IS_FILTER || IS_FILTER_REJECT ? create($this, 0) : undefined;
 	    var value, result;
 	    for (;length > index; index++) if (NO_HOLES || index in self) {
 	      value = self[index];
@@ -959,7 +1035,7 @@
 	          case 2: push.call(target, value); // filter
 	        } else switch (TYPE) {
 	          case 4: return false;             // every
-	          case 7: push.call(target, value); // filterOut
+	          case 7: push.call(target, value); // filterReject
 	        }
 	      }
 	    }
@@ -989,9 +1065,9 @@
 	  // `Array.prototype.findIndex` method
 	  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
 	  findIndex: createMethod$1(6),
-	  // `Array.prototype.filterOut` method
+	  // `Array.prototype.filterReject` method
 	  // https://github.com/tc39/proposal-array-filtering
-	  filterOut: createMethod$1(7)
+	  filterReject: createMethod$1(7)
 	};
 
 	var $forEach = arrayIteration.forEach;
@@ -999,16 +1075,16 @@
 	var HIDDEN = sharedKey('hidden');
 	var SYMBOL = 'Symbol';
 	var PROTOTYPE$1 = 'prototype';
-	var TO_PRIMITIVE = wellKnownSymbol('toPrimitive');
+	var TO_PRIMITIVE$1 = wellKnownSymbol('toPrimitive');
 	var setInternalState = internalState.set;
 	var getInternalState = internalState.getterFor(SYMBOL);
 	var ObjectPrototype = Object[PROTOTYPE$1];
 	var $Symbol = global_1.Symbol;
 	var $stringify = getBuiltIn('JSON', 'stringify');
-	var nativeGetOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
-	var nativeDefineProperty$1 = objectDefineProperty.f;
-	var nativeGetOwnPropertyNames$1 = objectGetOwnPropertyNamesExternal.f;
-	var nativePropertyIsEnumerable$1 = objectPropertyIsEnumerable.f;
+	var nativeGetOwnPropertyDescriptor = objectGetOwnPropertyDescriptor.f;
+	var nativeDefineProperty = objectDefineProperty.f;
+	var nativeGetOwnPropertyNames = objectGetOwnPropertyNamesExternal.f;
+	var nativePropertyIsEnumerable = objectPropertyIsEnumerable.f;
 	var AllSymbols = shared('symbols');
 	var ObjectPrototypeSymbols = shared('op-symbols');
 	var StringToSymbolRegistry = shared('string-to-symbol-registry');
@@ -1020,17 +1096,17 @@
 
 	// fallback for old Android, https://code.google.com/p/v8/issues/detail?id=687
 	var setSymbolDescriptor = descriptors && fails(function () {
-	  return objectCreate(nativeDefineProperty$1({}, 'a', {
-	    get: function () { return nativeDefineProperty$1(this, 'a', { value: 7 }).a; }
+	  return objectCreate(nativeDefineProperty({}, 'a', {
+	    get: function () { return nativeDefineProperty(this, 'a', { value: 7 }).a; }
 	  })).a != 7;
 	}) ? function (O, P, Attributes) {
-	  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor$1(ObjectPrototype, P);
+	  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor(ObjectPrototype, P);
 	  if (ObjectPrototypeDescriptor) delete ObjectPrototype[P];
-	  nativeDefineProperty$1(O, P, Attributes);
+	  nativeDefineProperty(O, P, Attributes);
 	  if (ObjectPrototypeDescriptor && O !== ObjectPrototype) {
-	    nativeDefineProperty$1(ObjectPrototype, P, ObjectPrototypeDescriptor);
+	    nativeDefineProperty(ObjectPrototype, P, ObjectPrototypeDescriptor);
 	  }
-	} : nativeDefineProperty$1;
+	} : nativeDefineProperty;
 
 	var wrap = function (tag, description) {
 	  var symbol = AllSymbols[tag] = objectCreate($Symbol[PROTOTYPE$1]);
@@ -1043,26 +1119,20 @@
 	  return symbol;
 	};
 
-	var isSymbol = useSymbolAsUid ? function (it) {
-	  return typeof it == 'symbol';
-	} : function (it) {
-	  return Object(it) instanceof $Symbol;
-	};
-
-	var $defineProperty = function defineProperty(O, P, Attributes) {
-	  if (O === ObjectPrototype) $defineProperty(ObjectPrototypeSymbols, P, Attributes);
+	var $defineProperty$1 = function defineProperty(O, P, Attributes) {
+	  if (O === ObjectPrototype) $defineProperty$1(ObjectPrototypeSymbols, P, Attributes);
 	  anObject(O);
-	  var key = toPrimitive(P, true);
+	  var key = toPropertyKey(P);
 	  anObject(Attributes);
 	  if (has(AllSymbols, key)) {
 	    if (!Attributes.enumerable) {
-	      if (!has(O, HIDDEN)) nativeDefineProperty$1(O, HIDDEN, createPropertyDescriptor(1, {}));
+	      if (!has(O, HIDDEN)) nativeDefineProperty(O, HIDDEN, createPropertyDescriptor(1, {}));
 	      O[HIDDEN][key] = true;
 	    } else {
 	      if (has(O, HIDDEN) && O[HIDDEN][key]) O[HIDDEN][key] = false;
 	      Attributes = objectCreate(Attributes, { enumerable: createPropertyDescriptor(0, false) });
 	    } return setSymbolDescriptor(O, key, Attributes);
-	  } return nativeDefineProperty$1(O, key, Attributes);
+	  } return nativeDefineProperty(O, key, Attributes);
 	};
 
 	var $defineProperties = function defineProperties(O, Properties) {
@@ -1070,7 +1140,7 @@
 	  var properties = toIndexedObject(Properties);
 	  var keys = objectKeys(properties).concat($getOwnPropertySymbols(properties));
 	  $forEach(keys, function (key) {
-	    if (!descriptors || $propertyIsEnumerable.call(properties, key)) $defineProperty(O, key, properties[key]);
+	    if (!descriptors || $propertyIsEnumerable$1.call(properties, key)) $defineProperty$1(O, key, properties[key]);
 	  });
 	  return O;
 	};
@@ -1079,26 +1149,26 @@
 	  return Properties === undefined ? objectCreate(O) : $defineProperties(objectCreate(O), Properties);
 	};
 
-	var $propertyIsEnumerable = function propertyIsEnumerable(V) {
-	  var P = toPrimitive(V, true);
-	  var enumerable = nativePropertyIsEnumerable$1.call(this, P);
+	var $propertyIsEnumerable$1 = function propertyIsEnumerable(V) {
+	  var P = toPropertyKey(V);
+	  var enumerable = nativePropertyIsEnumerable.call(this, P);
 	  if (this === ObjectPrototype && has(AllSymbols, P) && !has(ObjectPrototypeSymbols, P)) return false;
 	  return enumerable || !has(this, P) || !has(AllSymbols, P) || has(this, HIDDEN) && this[HIDDEN][P] ? enumerable : true;
 	};
 
-	var $getOwnPropertyDescriptor = function getOwnPropertyDescriptor(O, P) {
+	var $getOwnPropertyDescriptor$1 = function getOwnPropertyDescriptor(O, P) {
 	  var it = toIndexedObject(O);
-	  var key = toPrimitive(P, true);
+	  var key = toPropertyKey(P);
 	  if (it === ObjectPrototype && has(AllSymbols, key) && !has(ObjectPrototypeSymbols, key)) return;
-	  var descriptor = nativeGetOwnPropertyDescriptor$1(it, key);
+	  var descriptor = nativeGetOwnPropertyDescriptor(it, key);
 	  if (descriptor && has(AllSymbols, key) && !(has(it, HIDDEN) && it[HIDDEN][key])) {
 	    descriptor.enumerable = true;
 	  }
 	  return descriptor;
 	};
 
-	var $getOwnPropertyNames = function getOwnPropertyNames(O) {
-	  var names = nativeGetOwnPropertyNames$1(toIndexedObject(O));
+	var $getOwnPropertyNames$1 = function getOwnPropertyNames(O) {
+	  var names = nativeGetOwnPropertyNames(toIndexedObject(O));
 	  var result = [];
 	  $forEach(names, function (key) {
 	    if (!has(AllSymbols, key) && !has(hiddenKeys, key)) result.push(key);
@@ -1108,7 +1178,7 @@
 
 	var $getOwnPropertySymbols = function getOwnPropertySymbols(O) {
 	  var IS_OBJECT_PROTOTYPE = O === ObjectPrototype;
-	  var names = nativeGetOwnPropertyNames$1(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols : toIndexedObject(O));
+	  var names = nativeGetOwnPropertyNames(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols : toIndexedObject(O));
 	  var result = [];
 	  $forEach(names, function (key) {
 	    if (has(AllSymbols, key) && (!IS_OBJECT_PROTOTYPE || has(ObjectPrototype, key))) {
@@ -1123,7 +1193,7 @@
 	if (!nativeSymbol) {
 	  $Symbol = function Symbol() {
 	    if (this instanceof $Symbol) throw TypeError('Symbol is not a constructor');
-	    var description = !arguments.length || arguments[0] === undefined ? undefined : String(arguments[0]);
+	    var description = !arguments.length || arguments[0] === undefined ? undefined : toString_1(arguments[0]);
 	    var tag = uid(description);
 	    var setter = function (value) {
 	      if (this === ObjectPrototype) setter.call(ObjectPrototypeSymbols, value);
@@ -1142,10 +1212,10 @@
 	    return wrap(uid(description), description);
 	  });
 
-	  objectPropertyIsEnumerable.f = $propertyIsEnumerable;
-	  objectDefineProperty.f = $defineProperty;
-	  objectGetOwnPropertyDescriptor.f = $getOwnPropertyDescriptor;
-	  objectGetOwnPropertyNames.f = objectGetOwnPropertyNamesExternal.f = $getOwnPropertyNames;
+	  objectPropertyIsEnumerable.f = $propertyIsEnumerable$1;
+	  objectDefineProperty.f = $defineProperty$1;
+	  objectGetOwnPropertyDescriptor.f = $getOwnPropertyDescriptor$1;
+	  objectGetOwnPropertyNames.f = objectGetOwnPropertyNamesExternal.f = $getOwnPropertyNames$1;
 	  objectGetOwnPropertySymbols.f = $getOwnPropertySymbols;
 
 	  wellKnownSymbolWrapped.f = function (name) {
@@ -1154,7 +1224,7 @@
 
 	  if (descriptors) {
 	    // https://github.com/tc39/proposal-Symbol-description
-	    nativeDefineProperty$1($Symbol[PROTOTYPE$1], 'description', {
+	    nativeDefineProperty($Symbol[PROTOTYPE$1], 'description', {
 	      configurable: true,
 	      get: function description() {
 	        return getInternalState(this).description;
@@ -1175,7 +1245,7 @@
 	  // `Symbol.for` method
 	  // https://tc39.es/ecma262/#sec-symbol.for
 	  'for': function (key) {
-	    var string = String(key);
+	    var string = toString_1(key);
 	    if (has(StringToSymbolRegistry, string)) return StringToSymbolRegistry[string];
 	    var symbol = $Symbol(string);
 	    StringToSymbolRegistry[string] = symbol;
@@ -1198,19 +1268,19 @@
 	  create: $create,
 	  // `Object.defineProperty` method
 	  // https://tc39.es/ecma262/#sec-object.defineproperty
-	  defineProperty: $defineProperty,
+	  defineProperty: $defineProperty$1,
 	  // `Object.defineProperties` method
 	  // https://tc39.es/ecma262/#sec-object.defineproperties
 	  defineProperties: $defineProperties,
 	  // `Object.getOwnPropertyDescriptor` method
 	  // https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
-	  getOwnPropertyDescriptor: $getOwnPropertyDescriptor
+	  getOwnPropertyDescriptor: $getOwnPropertyDescriptor$1
 	});
 
 	_export({ target: 'Object', stat: true, forced: !nativeSymbol }, {
 	  // `Object.getOwnPropertyNames` method
 	  // https://tc39.es/ecma262/#sec-object.getownpropertynames
-	  getOwnPropertyNames: $getOwnPropertyNames,
+	  getOwnPropertyNames: $getOwnPropertyNames$1,
 	  // `Object.getOwnPropertySymbols` method
 	  // https://tc39.es/ecma262/#sec-object.getownpropertysymbols
 	  getOwnPropertySymbols: $getOwnPropertySymbols
@@ -1258,8 +1328,8 @@
 
 	// `Symbol.prototype[@@toPrimitive]` method
 	// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
-	if (!$Symbol[PROTOTYPE$1][TO_PRIMITIVE]) {
-	  createNonEnumerableProperty($Symbol[PROTOTYPE$1], TO_PRIMITIVE, $Symbol[PROTOTYPE$1].valueOf);
+	if (!$Symbol[PROTOTYPE$1][TO_PRIMITIVE$1]) {
+	  createNonEnumerableProperty($Symbol[PROTOTYPE$1], TO_PRIMITIVE$1, $Symbol[PROTOTYPE$1].valueOf);
 	}
 	// `Symbol.prototype[@@toStringTag]` property
 	// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
@@ -1320,17 +1390,17 @@
 
 	var filter$2 = filter$1;
 
-	var nativeGetOwnPropertyDescriptor$2 = objectGetOwnPropertyDescriptor.f;
+	var nativeGetOwnPropertyDescriptor$1 = objectGetOwnPropertyDescriptor.f;
 
 
-	var FAILS_ON_PRIMITIVES$1 = fails(function () { nativeGetOwnPropertyDescriptor$2(1); });
+	var FAILS_ON_PRIMITIVES$1 = fails(function () { nativeGetOwnPropertyDescriptor$1(1); });
 	var FORCED$1 = !descriptors || FAILS_ON_PRIMITIVES$1;
 
 	// `Object.getOwnPropertyDescriptor` method
 	// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
 	_export({ target: 'Object', stat: true, forced: FORCED$1, sham: !descriptors }, {
 	  getOwnPropertyDescriptor: function getOwnPropertyDescriptor(it, key) {
-	    return nativeGetOwnPropertyDescriptor$2(toIndexedObject(it), key);
+	    return nativeGetOwnPropertyDescriptor$1(toIndexedObject(it), key);
 	  }
 	});
 
@@ -1353,6 +1423,7 @@
 	var correctPrototypeGetter = !fails(function () {
 	  function F() { /* empty */ }
 	  F.prototype.constructor = null;
+	  // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
 	  return Object.getPrototypeOf(new F()) !== F.prototype;
 	});
 
@@ -1361,6 +1432,7 @@
 
 	// `Object.getPrototypeOf` method
 	// https://tc39.es/ecma262/#sec-object.getprototypeof
+	// eslint-disable-next-line es/no-object-getprototypeof -- safe
 	var objectGetPrototypeOf = correctPrototypeGetter ? Object.getPrototypeOf : function (O) {
 	  O = toObject(O);
 	  if (has(O, IE_PROTO$1)) return O[IE_PROTO$1];
@@ -1378,6 +1450,7 @@
 	// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
 	var IteratorPrototype, PrototypeOfArrayIteratorPrototype, arrayIterator;
 
+	/* eslint-disable es/no-array-prototype-keys -- safe */
 	if ([].keys) {
 	  arrayIterator = [].keys();
 	  // Safari 8 has buggy iterators w/o `next`
@@ -1396,7 +1469,8 @@
 
 	if (NEW_ITERATOR_PROTOTYPE) IteratorPrototype = {};
 
-	// 25.1.2.1.1 %IteratorPrototype%[@@iterator]()
+	// `%IteratorPrototype%[@@iterator]()` method
+	// https://tc39.es/ecma262/#sec-%iteratorprototype%-@@iterator
 	if (( NEW_ITERATOR_PROTOTYPE) && !has(IteratorPrototype, ITERATOR)) {
 	  createNonEnumerableProperty(IteratorPrototype, ITERATOR, returnThis);
 	}
@@ -1435,11 +1509,13 @@
 	// `Object.setPrototypeOf` method
 	// https://tc39.es/ecma262/#sec-object.setprototypeof
 	// Works with __proto__ only. Old v8 can't work with null proto objects.
+	// eslint-disable-next-line es/no-object-setprototypeof -- safe
 	var objectSetPrototypeOf = Object.setPrototypeOf || ('__proto__' in {} ? function () {
 	  var CORRECT_SETTER = false;
 	  var test = {};
 	  var setter;
 	  try {
+	    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
 	    setter = Object.getOwnPropertyDescriptor(Object.prototype, '__proto__').set;
 	    setter.call(test, []);
 	    CORRECT_SETTER = test instanceof Array;
@@ -1495,7 +1571,7 @@
 	    }
 	  }
 
-	  // fix Array#{values, @@iterator}.name in V8 / FF
+	  // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
 	  if (DEFAULT == VALUES && nativeIterator && nativeIterator.name !== VALUES) {
 	    INCORRECT_VALUES_NAME = true;
 	    defaultIterator = function values() { return nativeIterator.call(this); };
@@ -1630,10 +1706,12 @@
 	// https://tc39.es/ecma262/#sec-array.prototype.foreach
 	var arrayForEach = !STRICT_METHOD ? function forEach(callbackfn /* , thisArg */) {
 	  return $forEach$1(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+	// eslint-disable-next-line es/no-array-prototype-foreach -- safe
 	} : [].forEach;
 
 	// `Array.prototype.forEach` method
 	// https://tc39.es/ecma262/#sec-array.prototype.foreach
+	// eslint-disable-next-line es/no-array-prototype-foreach -- safe
 	_export({ target: 'Array', proto: true, forced: [].forEach != arrayForEach }, {
 	  forEach: arrayForEach
 	});
@@ -1666,7 +1744,7 @@
 	};
 
 	var createProperty = function (object, key, value) {
-	  var propertyKey = toPrimitive(key);
+	  var propertyKey = toPropertyKey(key);
 	  if (propertyKey in object) objectDefineProperty.f(object, propertyKey, createPropertyDescriptor(0, value));
 	  else object[propertyKey] = value;
 	};
@@ -1735,14 +1813,16 @@
 
 	var defineProperty$3 = defineProperty$2;
 
-	var nativeAssign = Object.assign;
+	// eslint-disable-next-line es/no-object-assign -- safe
+	var $assign = Object.assign;
+	// eslint-disable-next-line es/no-object-defineproperty -- required for testing
 	var defineProperty$4 = Object.defineProperty;
 
 	// `Object.assign` method
 	// https://tc39.es/ecma262/#sec-object.assign
-	var objectAssign = !nativeAssign || fails(function () {
+	var objectAssign = !$assign || fails(function () {
 	  // should have correct order of operations (Edge bug)
-	  if (descriptors && nativeAssign({ b: 1 }, nativeAssign(defineProperty$4({}, 'a', {
+	  if (descriptors && $assign({ b: 1 }, $assign(defineProperty$4({}, 'a', {
 	    enumerable: true,
 	    get: function () {
 	      defineProperty$4(this, 'b', {
@@ -1754,12 +1834,12 @@
 	  // should work with symbols and should have deterministic property order (V8 bug)
 	  var A = {};
 	  var B = {};
-	  /* global Symbol -- required for testing */
+	  // eslint-disable-next-line es/no-symbol -- safe
 	  var symbol = Symbol();
 	  var alphabet = 'abcdefghijklmnopqrst';
 	  A[symbol] = 7;
 	  alphabet.split('').forEach(function (chr) { B[chr] = chr; });
-	  return nativeAssign({}, A)[symbol] != 7 || objectKeys(nativeAssign({}, B)).join('') != alphabet;
+	  return $assign({}, A)[symbol] != 7 || objectKeys($assign({}, B)).join('') != alphabet;
 	}) ? function assign(target, source) { // eslint-disable-line no-unused-vars -- required for `.length`
 	  var T = toObject(target);
 	  var argumentsLength = arguments.length;
@@ -1777,10 +1857,11 @@
 	      if (!descriptors || propertyIsEnumerable.call(S, key)) T[key] = S[key];
 	    }
 	  } return T;
-	} : nativeAssign;
+	} : $assign;
 
 	// `Object.assign` method
 	// https://tc39.es/ecma262/#sec-object.assign
+	// eslint-disable-next-line es/no-object-assign -- required for testing
 	_export({ target: 'Object', stat: true, forced: Object.assign !== objectAssign }, {
 	  assign: objectAssign
 	});
@@ -1791,9 +1872,11 @@
 
 	var assign$2 = assign$1;
 
+	var assign$3 = assign$2;
+
 	var _extends_1 = createCommonjsModule(function (module) {
 	function _extends() {
-	  module.exports = _extends = assign$2 || function (target) {
+	  module.exports = _extends = assign$3 || function (target) {
 	    for (var i = 1; i < arguments.length; i++) {
 	      var source = arguments[i];
 
@@ -1899,7 +1982,7 @@
 	    // eslint-disable-next-line unicorn/error-message -- expected
 	    that = objectSetPrototypeOf(new Error(undefined), objectGetPrototypeOf(that));
 	  }
-	  if (message !== undefined) createNonEnumerableProperty(that, 'message', String(message));
+	  if (message !== undefined) createNonEnumerableProperty(that, 'message', toString_1(message));
 	  var errorsArray = [];
 	  iterate(errors, errorsArray.push, { that: errorsArray });
 	  createNonEnumerableProperty(that, 'errors', errorsArray);
@@ -1963,7 +2046,7 @@
 	  iteratorWithReturn[ITERATOR$4] = function () {
 	    return this;
 	  };
-	  // eslint-disable-next-line no-throw-literal -- required for testing
+	  // eslint-disable-next-line es/no-array-from, no-throw-literal -- required for testing
 	  Array.from(iteratorWithReturn, function () { throw 2; });
 	} catch (error) { /* empty */ }
 
@@ -1991,12 +2074,13 @@
 	var speciesConstructor = function (O, defaultConstructor) {
 	  var C = anObject(O).constructor;
 	  var S;
-	  return C === undefined || (S = anObject(C)[SPECIES$3]) == undefined ? defaultConstructor : aFunction(S);
+	  return C === undefined || (S = anObject(C)[SPECIES$3]) == undefined ? defaultConstructor : aFunction$1(S);
 	};
 
-	var engineIsIos = /(iphone|ipod|ipad).*applewebkit/i.test(engineUserAgent);
+	var engineIsIos = /(?:ipad|iphone|ipod).*applewebkit/i.test(engineUserAgent);
 
-	var location = global_1.location;
+	var engineIsNode = classofRaw(global_1.process) == 'process';
+
 	var set$1 = global_1.setImmediate;
 	var clear = global_1.clearImmediate;
 	var process$1 = global_1.process;
@@ -2005,7 +2089,12 @@
 	var counter = 0;
 	var queue = {};
 	var ONREADYSTATECHANGE = 'onreadystatechange';
-	var defer, channel, port;
+	var location, defer, channel, port;
+
+	try {
+	  // Deno throws a ReferenceError on `location` access without `--location` flag
+	  location = global_1.location;
+	} catch (error) { /* empty */ }
 
 	var run = function (id) {
 	  // eslint-disable-next-line no-prototype-builtins -- safe
@@ -2028,15 +2117,16 @@
 
 	var post = function (id) {
 	  // old engines have not location.origin
-	  global_1.postMessage(id + '', location.protocol + '//' + location.host);
+	  global_1.postMessage(String(id), location.protocol + '//' + location.host);
 	};
 
 	// Node.js 0.9+ & IE10+ has setImmediate, otherwise:
 	if (!set$1 || !clear) {
 	  set$1 = function setImmediate(fn) {
 	    var args = [];
+	    var argumentsLength = arguments.length;
 	    var i = 1;
-	    while (arguments.length > i) args.push(arguments[i++]);
+	    while (argumentsLength > i) args.push(arguments[i++]);
 	    queue[++counter] = function () {
 	      // eslint-disable-next-line no-new-func -- spec requirement
 	      (typeof fn == 'function' ? fn : Function(fn)).apply(undefined, args);
@@ -2096,10 +2186,13 @@
 	  clear: clear
 	};
 
+	var engineIsIosPebble = /ipad|iphone|ipod/i.test(engineUserAgent) && global_1.Pebble !== undefined;
+
 	var engineIsWebosWebkit = /web0s(?!.*chrome)/i.test(engineUserAgent);
 
 	var getOwnPropertyDescriptor$4 = objectGetOwnPropertyDescriptor.f;
 	var macrotask = task.set;
+
 
 
 
@@ -2143,9 +2236,11 @@
 	      node.data = toggle = !toggle;
 	    };
 	  // environments with maybe non-completely correct, but existent Promise
-	  } else if (Promise$1 && Promise$1.resolve) {
+	  } else if (!engineIsIosPebble && Promise$1 && Promise$1.resolve) {
 	    // Promise.resolve without an argument throws an error in LG WebOS 2
 	    promise = Promise$1.resolve(undefined);
+	    // workaround of WebKit ~ iOS Safari 10.1 bug
+	    promise.constructor = Promise$1;
 	    then = promise.then;
 	    notify = function () {
 	      then.call(promise, flush);
@@ -2185,11 +2280,12 @@
 	    resolve = $$resolve;
 	    reject = $$reject;
 	  });
-	  this.resolve = aFunction(resolve);
-	  this.reject = aFunction(reject);
+	  this.resolve = aFunction$1(resolve);
+	  this.reject = aFunction$1(reject);
 	};
 
-	// 25.4.1.5 NewPromiseCapability(C)
+	// `NewPromiseCapability` abstract operation
+	// https://tc39.es/ecma262/#sec-newpromisecapability
 	var f$7 = function (C) {
 	  return new PromiseCapability(C);
 	};
@@ -2222,7 +2318,10 @@
 	  }
 	};
 
+	var engineIsBrowser = typeof window == 'object';
+
 	var task$1 = task.set;
+
 
 
 
@@ -2239,11 +2338,12 @@
 	var getInternalState$2 = internalState.get;
 	var setInternalState$2 = internalState.set;
 	var getInternalPromiseState = internalState.getterFor(PROMISE);
+	var NativePromisePrototype = nativePromiseConstructor && nativePromiseConstructor.prototype;
 	var PromiseConstructor = nativePromiseConstructor;
+	var PromiseConstructorPrototype = NativePromisePrototype;
 	var TypeError$1 = global_1.TypeError;
 	var document$3 = global_1.document;
 	var process$3 = global_1.process;
-	var $fetch = getBuiltIn('fetch');
 	var newPromiseCapability$1 = newPromiseCapability.f;
 	var newGenericPromiseCapability = newPromiseCapability$1;
 	var DISPATCH_EVENT = !!(document$3 && document$3.createEvent && global_1.dispatchEvent);
@@ -2255,32 +2355,33 @@
 	var REJECTED = 2;
 	var HANDLED = 1;
 	var UNHANDLED = 2;
+	var SUBCLASSING = false;
 	var Internal, OwnPromiseCapability, PromiseWrapper;
 
 	var FORCED$2 = isForced_1(PROMISE, function () {
-	  var GLOBAL_CORE_JS_PROMISE = inspectSource(PromiseConstructor) !== String(PromiseConstructor);
-	  if (!GLOBAL_CORE_JS_PROMISE) {
-	    // V8 6.6 (Node 10 and Chrome 66) have a bug with resolving custom thenables
-	    // https://bugs.chromium.org/p/chromium/issues/detail?id=830565
-	    // We can't detect it synchronously, so just check versions
-	    if (engineV8Version === 66) return true;
-	    // Unhandled rejections tracking support, NodeJS Promise without it fails @@species test
-	    if (!engineIsNode && !NATIVE_REJECTION_EVENT) return true;
-	  }
+	  var PROMISE_CONSTRUCTOR_SOURCE = inspectSource(PromiseConstructor);
+	  var GLOBAL_CORE_JS_PROMISE = PROMISE_CONSTRUCTOR_SOURCE !== String(PromiseConstructor);
+	  // V8 6.6 (Node 10 and Chrome 66) have a bug with resolving custom thenables
+	  // https://bugs.chromium.org/p/chromium/issues/detail?id=830565
+	  // We can't detect it synchronously, so just check versions
+	  if (!GLOBAL_CORE_JS_PROMISE && engineV8Version === 66) return true;
 	  // We need Promise#finally in the pure version for preventing prototype pollution
-	  if ( !PromiseConstructor.prototype['finally']) return true;
+	  if ( !PromiseConstructorPrototype['finally']) return true;
 	  // We can't use @@species feature detection in V8 since it causes
 	  // deoptimization and performance degradation
 	  // https://github.com/zloirock/core-js/issues/679
-	  if (engineV8Version >= 51 && /native code/.test(PromiseConstructor)) return false;
+	  if (engineV8Version >= 51 && /native code/.test(PROMISE_CONSTRUCTOR_SOURCE)) return false;
 	  // Detect correctness of subclassing with @@species support
-	  var promise = PromiseConstructor.resolve(1);
+	  var promise = new PromiseConstructor(function (resolve) { resolve(1); });
 	  var FakePromise = function (exec) {
 	    exec(function () { /* empty */ }, function () { /* empty */ });
 	  };
 	  var constructor = promise.constructor = {};
 	  constructor[SPECIES$4] = FakePromise;
-	  return !(promise.then(function () { /* empty */ }) instanceof FakePromise);
+	  SUBCLASSING = promise.then(function () { /* empty */ }) instanceof FakePromise;
+	  if (!SUBCLASSING) return true;
+	  // Unhandled rejections tracking support, NodeJS Promise without it fails @@species test
+	  return !GLOBAL_CORE_JS_PROMISE && engineIsBrowser && !NATIVE_REJECTION_EVENT;
 	});
 
 	var INCORRECT_ITERATION = FORCED$2 || !checkCorrectnessOfIteration(function (iterable) {
@@ -2435,7 +2536,7 @@
 	  // 25.4.3.1 Promise(executor)
 	  PromiseConstructor = function Promise(executor) {
 	    anInstance(this, PromiseConstructor, PROMISE);
-	    aFunction(executor);
+	    aFunction$1(executor);
 	    Internal.call(this);
 	    var state = getInternalState$2(this);
 	    try {
@@ -2444,6 +2545,7 @@
 	      internalReject(state, error);
 	    }
 	  };
+	  PromiseConstructorPrototype = PromiseConstructor.prototype;
 	  // eslint-disable-next-line no-unused-vars -- required for `.length`
 	  Internal = function Promise(executor) {
 	    setInternalState$2(this, {
@@ -2457,7 +2559,7 @@
 	      value: undefined
 	    });
 	  };
-	  Internal.prototype = redefineAll(PromiseConstructor.prototype, {
+	  Internal.prototype = redefineAll(PromiseConstructorPrototype, {
 	    // `Promise.prototype.then` method
 	    // https://tc39.es/ecma262/#sec-promise.prototype.then
 	    then: function then(onFulfilled, onRejected) {
@@ -2528,7 +2630,7 @@
 	    var resolve = capability.resolve;
 	    var reject = capability.reject;
 	    var result = perform(function () {
-	      var $promiseResolve = aFunction(C.resolve);
+	      var $promiseResolve = aFunction$1(C.resolve);
 	      var values = [];
 	      var counter = 0;
 	      var remaining = 1;
@@ -2556,7 +2658,7 @@
 	    var capability = newPromiseCapability$1(C);
 	    var reject = capability.reject;
 	    var result = perform(function () {
-	      var $promiseResolve = aFunction(C.resolve);
+	      var $promiseResolve = aFunction$1(C.resolve);
 	      iterate(iterable, function (promise) {
 	        $promiseResolve.call(C, promise).then(capability.resolve, reject);
 	      });
@@ -2575,7 +2677,7 @@
 	    var resolve = capability.resolve;
 	    var reject = capability.reject;
 	    var result = perform(function () {
-	      var promiseResolve = aFunction(C.resolve);
+	      var promiseResolve = aFunction$1(C.resolve);
 	      var values = [];
 	      var counter = 0;
 	      var remaining = 1;
@@ -2614,7 +2716,7 @@
 	    var resolve = capability.resolve;
 	    var reject = capability.reject;
 	    var result = perform(function () {
-	      var promiseResolve = aFunction(C.resolve);
+	      var promiseResolve = aFunction$1(C.resolve);
 	      var errors = [];
 	      var counter = 0;
 	      var remaining = 1;
@@ -2664,10 +2766,10 @@
 	  }
 	});
 
-	// `String.prototype.{ codePointAt, at }` methods implementation
+	// `String.prototype.codePointAt` methods implementation
 	var createMethod$2 = function (CONVERT_TO_STRING) {
 	  return function ($this, pos) {
-	    var S = String(requireObjectCoercible($this));
+	    var S = toString_1(requireObjectCoercible($this));
 	    var position = toInteger(pos);
 	    var size = S.length;
 	    var first, second;
@@ -2693,6 +2795,7 @@
 
 
 
+
 	var STRING_ITERATOR = 'String Iterator';
 	var setInternalState$3 = internalState.set;
 	var getInternalState$3 = internalState.getterFor(STRING_ITERATOR);
@@ -2702,7 +2805,7 @@
 	defineIterator(String, 'String', function (iterated) {
 	  setInternalState$3(this, {
 	    type: STRING_ITERATOR,
-	    string: String(iterated),
+	    string: toString_1(iterated),
 	    index: 0
 	  });
 	// `%StringIteratorPrototype%.next` method
@@ -2720,6 +2823,8 @@
 
 	var promise$1 = path.Promise;
 
+	var promise$2 = promise$1;
+
 	// `Promise.try` method
 	// https://github.com/tc39/proposal-promise-try
 	_export({ target: 'Promise', stat: true }, {
@@ -2736,9 +2841,9 @@
 
 
 
-	var promise$2 = promise$1;
-
 	var promise$3 = promise$2;
+
+	var promise$4 = promise$3;
 
 	var asyncToGenerator = createCommonjsModule(function (module) {
 	function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
@@ -2753,7 +2858,7 @@
 	  if (info.done) {
 	    resolve(value);
 	  } else {
-	    promise$3.resolve(value).then(_next, _throw);
+	    promise$4.resolve(value).then(_next, _throw);
 	  }
 	}
 
@@ -2761,7 +2866,7 @@
 	  return function () {
 	    var self = this,
 	        args = arguments;
-	    return new promise$3(function (resolve, reject) {
+	    return new promise$4(function (resolve, reject) {
 	      var gen = fn.apply(self, args);
 
 	      function _next(value) {
@@ -2796,7 +2901,7 @@
 
 	var _classCallCheck = unwrapExports(classCallCheck);
 
-	var defineProperty$5 = defineProperty_1;
+	var defineProperty$5 = defineProperty$2;
 
 	var defineProperty$6 = defineProperty$5;
 
@@ -2855,6 +2960,8 @@
 
 	var create$2 = create$1;
 
+	var create$3 = create$2;
+
 	// `Object.setPrototypeOf` method
 	// https://tc39.es/ecma262/#sec-object.setprototypeof
 	_export({ target: 'Object', stat: true }, {
@@ -2867,9 +2974,11 @@
 
 	var setPrototypeOf$2 = setPrototypeOf$1;
 
-	var setPrototypeOf$3 = createCommonjsModule(function (module) {
+	var setPrototypeOf$3 = setPrototypeOf$2;
+
+	var setPrototypeOf$4 = createCommonjsModule(function (module) {
 	function _setPrototypeOf(o, p) {
-	  module.exports = _setPrototypeOf = setPrototypeOf$2 || function _setPrototypeOf(o, p) {
+	  module.exports = _setPrototypeOf = setPrototypeOf$3 || function _setPrototypeOf(o, p) {
 	    o.__proto__ = p;
 	    return o;
 	  };
@@ -2882,7 +2991,7 @@
 	module.exports["default"] = module.exports, module.exports.__esModule = true;
 	});
 
-	unwrapExports(setPrototypeOf$3);
+	unwrapExports(setPrototypeOf$4);
 
 	var inherits = createCommonjsModule(function (module) {
 	function _inherits(subClass, superClass) {
@@ -2890,14 +2999,14 @@
 	    throw new TypeError("Super expression must either be null or a function");
 	  }
 
-	  subClass.prototype = create$2(superClass && superClass.prototype, {
+	  subClass.prototype = create$3(superClass && superClass.prototype, {
 	    constructor: {
 	      value: subClass,
 	      writable: true,
 	      configurable: true
 	    }
 	  });
-	  if (superClass) setPrototypeOf$3(subClass, superClass);
+	  if (superClass) setPrototypeOf$4(subClass, superClass);
 	}
 
 	module.exports = _inherits;
@@ -3013,6 +3122,8 @@
 
 	var symbol = path.Symbol;
 
+	var symbol$1 = symbol;
+
 	// `Symbol.asyncDispose` well-known symbol
 	// https://github.com/tc39/proposal-using-statement
 	defineWellKnownSymbol('asyncDispose');
@@ -3021,9 +3132,20 @@
 	// https://github.com/tc39/proposal-using-statement
 	defineWellKnownSymbol('dispose');
 
+	// `Symbol.matcher` well-known symbol
+	// https://github.com/tc39/proposal-pattern-matching
+	defineWellKnownSymbol('matcher');
+
+	// `Symbol.metadata` well-known symbol
+	// https://github.com/tc39/proposal-decorators
+	defineWellKnownSymbol('metadata');
+
 	// `Symbol.observable` well-known symbol
 	// https://github.com/tc39/proposal-observable
 	defineWellKnownSymbol('observable');
+
+	// TODO: remove from `core-js@4`
+
 
 	// `Symbol.patternMatch` well-known symbol
 	// https://github.com/tc39/proposal-pattern-matching
@@ -3036,10 +3158,12 @@
 
 	// TODO: Remove from `core-js@4`
 
+	// TODO: Remove from `core-js@4`
 
-	var symbol$1 = symbol;
 
 	var symbol$2 = symbol$1;
+
+	var symbol$3 = symbol$2;
 
 	var iterator = wellKnownSymbolWrapped.f('iterator');
 
@@ -3047,11 +3171,13 @@
 
 	var iterator$2 = iterator$1;
 
+	var iterator$3 = iterator$2;
+
 	var _typeof_1 = createCommonjsModule(function (module) {
 	function _typeof(obj) {
 	  "@babel/helpers - typeof";
 
-	  if (typeof symbol$2 === "function" && typeof iterator$2 === "symbol") {
+	  if (typeof symbol$3 === "function" && typeof iterator$3 === "symbol") {
 	    module.exports = _typeof = function _typeof(obj) {
 	      return typeof obj;
 	    };
@@ -3059,7 +3185,7 @@
 	    module.exports["default"] = module.exports, module.exports.__esModule = true;
 	  } else {
 	    module.exports = _typeof = function _typeof(obj) {
-	      return obj && typeof symbol$2 === "function" && obj.constructor === symbol$2 && obj !== symbol$2.prototype ? "symbol" : typeof obj;
+	      return obj && typeof symbol$3 === "function" && obj.constructor === symbol$3 && obj !== symbol$3.prototype ? "symbol" : typeof obj;
 	    };
 
 	    module.exports["default"] = module.exports, module.exports.__esModule = true;
@@ -3082,6 +3208,8 @@
 	function _possibleConstructorReturn(self, call) {
 	  if (call && (_typeof(call) === "object" || typeof call === "function")) {
 	    return call;
+	  } else if (call !== void 0) {
+	    throw new TypeError("Derived constructors may only return object or undefined");
 	  }
 
 	  return assertThisInitialized(self);
@@ -3109,10 +3237,12 @@
 
 	var getPrototypeOf$2 = getPrototypeOf$1;
 
-	var getPrototypeOf$3 = createCommonjsModule(function (module) {
+	var getPrototypeOf$3 = getPrototypeOf$2;
+
+	var getPrototypeOf$4 = createCommonjsModule(function (module) {
 	function _getPrototypeOf(o) {
-	  module.exports = _getPrototypeOf = setPrototypeOf$2 ? getPrototypeOf$2 : function _getPrototypeOf(o) {
-	    return o.__proto__ || getPrototypeOf$2(o);
+	  module.exports = _getPrototypeOf = setPrototypeOf$3 ? getPrototypeOf$3 : function _getPrototypeOf(o) {
+	    return o.__proto__ || getPrototypeOf$3(o);
 	  };
 	  module.exports["default"] = module.exports, module.exports.__esModule = true;
 	  return _getPrototypeOf(o);
@@ -3122,7 +3252,7 @@
 	module.exports["default"] = module.exports, module.exports.__esModule = true;
 	});
 
-	var _getPrototypeOf = unwrapExports(getPrototypeOf$3);
+	var _getPrototypeOf = unwrapExports(getPrototypeOf$4);
 
 	var defineProperty$7 = createCommonjsModule(function (module) {
 	function _defineProperty(obj, key, value) {
@@ -3234,9 +3364,9 @@
 	  // This is a polyfill for %IteratorPrototype% for environments that
 	  // don't natively support it.
 	  var IteratorPrototype = {};
-	  IteratorPrototype[iteratorSymbol] = function () {
+	  define(IteratorPrototype, iteratorSymbol, function () {
 	    return this;
-	  };
+	  });
 
 	  var getProto = Object.getPrototypeOf;
 	  var NativeIteratorPrototype = getProto && getProto(getProto(values([])));
@@ -3250,8 +3380,9 @@
 
 	  var Gp = GeneratorFunctionPrototype.prototype =
 	    Generator.prototype = Object.create(IteratorPrototype);
-	  GeneratorFunction.prototype = Gp.constructor = GeneratorFunctionPrototype;
-	  GeneratorFunctionPrototype.constructor = GeneratorFunction;
+	  GeneratorFunction.prototype = GeneratorFunctionPrototype;
+	  define(Gp, "constructor", GeneratorFunctionPrototype);
+	  define(GeneratorFunctionPrototype, "constructor", GeneratorFunction);
 	  GeneratorFunction.displayName = define(
 	    GeneratorFunctionPrototype,
 	    toStringTagSymbol,
@@ -3365,9 +3496,9 @@
 	  }
 
 	  defineIteratorMethods(AsyncIterator.prototype);
-	  AsyncIterator.prototype[asyncIteratorSymbol] = function () {
+	  define(AsyncIterator.prototype, asyncIteratorSymbol, function () {
 	    return this;
-	  };
+	  });
 	  exports.AsyncIterator = AsyncIterator;
 
 	  // Note that simple async functions are implemented on top of
@@ -3560,13 +3691,13 @@
 	  // iterator prototype chain incorrectly implement this, causing the Generator
 	  // object to not be returned from this call. This ensures that doesn't happen.
 	  // See https://github.com/facebook/regenerator/issues/274 for more details.
-	  Gp[iteratorSymbol] = function() {
+	  define(Gp, iteratorSymbol, function() {
 	    return this;
-	  };
+	  });
 
-	  Gp.toString = function() {
+	  define(Gp, "toString", function() {
 	    return "[object Generator]";
-	  };
+	  });
 
 	  function pushTryEntry(locs) {
 	    var entry = { tryLoc: locs[0] };
@@ -3885,14 +4016,19 @@
 	} catch (accidentalStrictMode) {
 	  // This module should not be running in strict mode, so the above
 	  // assignment should always work unless something is misconfigured. Just
-	  // in case runtime.js accidentally runs in strict mode, we can escape
+	  // in case runtime.js accidentally runs in strict mode, in modern engines
+	  // we can explicitly access globalThis. In older engines we can escape
 	  // strict mode using a global Function call. This could conceivably fail
 	  // if a Content Security Policy forbids using Function, but in that case
 	  // the proper solution is to fix the accidental strict mode problem. If
 	  // you've misconfigured your bundler to force strict mode and applied a
 	  // CSP to forbid Function, and you're not willing to fix either of those
 	  // problems, please detail your unique predicament in a GitHub issue.
-	  Function("r", "regeneratorRuntime = r")(runtime);
+	  if (typeof globalThis === "object") {
+	    globalThis.regeneratorRuntime = runtime;
+	  } else {
+	    Function("r", "regeneratorRuntime = r")(runtime);
+	  }
 	}
 	});
 
@@ -3977,6 +4113,7 @@
 	  });
 	}
 
+	// eslint-disable-next-line es/no-json -- safe
 	if (!path.JSON) path.JSON = { stringify: JSON.stringify };
 
 	// eslint-disable-next-line no-unused-vars -- required for `.length`
@@ -3988,9 +4125,7 @@
 
 	var stringify$2 = stringify$1;
 
-	var promise$4 = promise$1;
-
-	var promise$5 = promise$4;
+	var promise$5 = promise$2;
 
 	// a string of all valid unicode whitespaces
 	var whitespaces = '\u0009\u000A\u000B\u000C\u000D\u0020\u00A0\u1680\u2000\u2001\u2002' +
@@ -4003,7 +4138,7 @@
 	// `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
 	var createMethod$3 = function (TYPE) {
 	  return function ($this) {
-	    var string = String(requireObjectCoercible($this));
+	    var string = toString_1(requireObjectCoercible($this));
 	    if (TYPE & 1) string = string.replace(ltrim, '');
 	    if (TYPE & 2) string = string.replace(rtrim, '');
 	    return string;
@@ -4031,7 +4166,7 @@
 	// `parseFloat` method
 	// https://tc39.es/ecma262/#sec-parsefloat-string
 	var numberParseFloat = FORCED$5 ? function parseFloat(string) {
-	  var trimmedString = trim(String(string));
+	  var trimmedString = trim(toString_1(string));
 	  var result = $parseFloat(trimmedString);
 	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
 	} : $parseFloat;
@@ -4048,22 +4183,70 @@
 
 	var _parseFloat$2 = _parseFloat$1;
 
-	var assign$3 = assign;
+	var MATCH = wellKnownSymbol('match');
 
-	var assign$4 = assign$3;
-
-	var concat = entryVirtual('Array').concat;
-
-	var ArrayPrototype$3 = Array.prototype;
-
-	var concat_1 = function (it) {
-	  var own = it.concat;
-	  return it === ArrayPrototype$3 || (it instanceof Array && own === ArrayPrototype$3.concat) ? concat : own;
+	// `IsRegExp` abstract operation
+	// https://tc39.es/ecma262/#sec-isregexp
+	var isRegexp = function (it) {
+	  var isRegExp;
+	  return isObject(it) && ((isRegExp = it[MATCH]) !== undefined ? !!isRegExp : classofRaw(it) == 'RegExp');
 	};
 
-	var concat$1 = concat_1;
+	var notARegexp = function (it) {
+	  if (isRegexp(it)) {
+	    throw TypeError("The method doesn't accept regular expressions");
+	  } return it;
+	};
 
-	var concat$2 = concat$1;
+	var MATCH$1 = wellKnownSymbol('match');
+
+	var correctIsRegexpLogic = function (METHOD_NAME) {
+	  var regexp = /./;
+	  try {
+	    '/./'[METHOD_NAME](regexp);
+	  } catch (error1) {
+	    try {
+	      regexp[MATCH$1] = false;
+	      return '/./'[METHOD_NAME](regexp);
+	    } catch (error2) { /* empty */ }
+	  } return false;
+	};
+
+	// eslint-disable-next-line es/no-string-prototype-startswith -- safe
+	var $startsWith = ''.startsWith;
+	var min$2 = Math.min;
+
+	var CORRECT_IS_REGEXP_LOGIC = correctIsRegexpLogic('startsWith');
+
+	// `String.prototype.startsWith` method
+	// https://tc39.es/ecma262/#sec-string.prototype.startswith
+	_export({ target: 'String', proto: true, forced:  !CORRECT_IS_REGEXP_LOGIC }, {
+	  startsWith: function startsWith(searchString /* , position = 0 */) {
+	    var that = toString_1(requireObjectCoercible(this));
+	    notARegexp(searchString);
+	    var index = toLength(min$2(arguments.length > 1 ? arguments[1] : undefined, that.length));
+	    var search = toString_1(searchString);
+	    return $startsWith
+	      ? $startsWith.call(that, search, index)
+	      : that.slice(index, index + search.length) === search;
+	  }
+	});
+
+	var startsWith = entryVirtual('String').startsWith;
+
+	var StringPrototype = String.prototype;
+
+	var startsWith_1 = function (it) {
+	  var own = it.startsWith;
+	  return typeof it === 'string' || it === StringPrototype
+	    || (it instanceof String && own === StringPrototype.startsWith) ? startsWith : own;
+	};
+
+	var startsWith$1 = startsWith_1;
+
+	var startsWith$2 = startsWith$1;
+
+	var assign$4 = assign$1;
 
 	var HAS_SPECIES_SUPPORT$1 = arrayMethodHasSpeciesSupport('slice');
 
@@ -4104,16 +4287,20 @@
 
 	var slice$2 = entryVirtual('Array').slice;
 
-	var ArrayPrototype$4 = Array.prototype;
+	var ArrayPrototype$3 = Array.prototype;
 
 	var slice_1 = function (it) {
 	  var own = it.slice;
-	  return it === ArrayPrototype$4 || (it instanceof Array && own === ArrayPrototype$4.slice) ? slice$2 : own;
+	  return it === ArrayPrototype$3 || (it instanceof Array && own === ArrayPrototype$3.slice) ? slice$2 : own;
 	};
 
 	var slice$3 = slice_1;
 
 	var slice$4 = slice$3;
+
+	var symbol$4 = symbol$1;
+
+	var iterator$4 = iterator$1;
 
 	// `Array.isArray` method
 	// https://tc39.es/ecma262/#sec-array.isarray
@@ -4127,18 +4314,10 @@
 
 	var isArray$3 = isArray$2;
 
-	var symbol$3 = symbol;
-
-	var symbol$4 = symbol$3;
-
-	var iterator$3 = iterator;
-
-	var iterator$4 = iterator$3;
-
 	var HAS_SPECIES_SUPPORT$2 = arrayMethodHasSpeciesSupport('splice');
 
 	var max$2 = Math.max;
-	var min$2 = Math.min;
+	var min$3 = Math.min;
 	var MAX_SAFE_INTEGER$1 = 0x1FFFFFFFFFFFFF;
 	var MAXIMUM_ALLOWED_LENGTH_EXCEEDED = 'Maximum allowed length exceeded';
 
@@ -4159,7 +4338,7 @@
 	      actualDeleteCount = len - actualStart;
 	    } else {
 	      insertCount = argumentsLength - 2;
-	      actualDeleteCount = min$2(max$2(toInteger(deleteCount), 0), len - actualStart);
+	      actualDeleteCount = min$3(max$2(toInteger(deleteCount), 0), len - actualStart);
 	    }
 	    if (len + insertCount - actualDeleteCount > MAX_SAFE_INTEGER$1) {
 	      throw TypeError(MAXIMUM_ALLOWED_LENGTH_EXCEEDED);
@@ -4196,16 +4375,18 @@
 
 	var splice = entryVirtual('Array').splice;
 
-	var ArrayPrototype$5 = Array.prototype;
+	var ArrayPrototype$4 = Array.prototype;
 
 	var splice_1 = function (it) {
 	  var own = it.splice;
-	  return it === ArrayPrototype$5 || (it instanceof Array && own === ArrayPrototype$5.splice) ? splice : own;
+	  return it === ArrayPrototype$4 || (it instanceof Array && own === ArrayPrototype$4.splice) ? splice : own;
 	};
 
 	var splice$1 = splice_1;
 
 	var splice$2 = splice$1;
+
+	/* eslint-disable es/no-array-prototype-indexof -- required for testing */
 
 	var $indexOf = arrayIncludes.indexOf;
 
@@ -4228,16 +4409,96 @@
 
 	var indexOf$1 = entryVirtual('Array').indexOf;
 
-	var ArrayPrototype$6 = Array.prototype;
+	var ArrayPrototype$5 = Array.prototype;
 
 	var indexOf_1 = function (it) {
 	  var own = it.indexOf;
-	  return it === ArrayPrototype$6 || (it instanceof Array && own === ArrayPrototype$6.indexOf) ? indexOf$1 : own;
+	  return it === ArrayPrototype$5 || (it instanceof Array && own === ArrayPrototype$5.indexOf) ? indexOf$1 : own;
 	};
 
 	var indexOf$2 = indexOf_1;
 
 	var indexOf$3 = indexOf$2;
+
+	var concat = entryVirtual('Array').concat;
+
+	var ArrayPrototype$6 = Array.prototype;
+
+	var concat_1 = function (it) {
+	  var own = it.concat;
+	  return it === ArrayPrototype$6 || (it instanceof Array && own === ArrayPrototype$6.concat) ? concat : own;
+	};
+
+	var concat$1 = concat_1;
+
+	var concat$2 = concat$1;
+
+	var keys$4 = entryVirtual('Array').keys;
+
+	var keys$5 = keys$4;
+
+	var ArrayPrototype$7 = Array.prototype;
+
+	var DOMIterables$1 = {
+	  DOMTokenList: true,
+	  NodeList: true
+	};
+
+	var keys_1 = function (it) {
+	  var own = it.keys;
+	  return it === ArrayPrototype$7 || (it instanceof Array && own === ArrayPrototype$7.keys)
+	    // eslint-disable-next-line no-prototype-builtins -- safe
+	    || DOMIterables$1.hasOwnProperty(classof(it)) ? keys$5 : own;
+	};
+
+	var keys$6 = keys_1;
+
+	var create$4 = create$1;
+
+	var getOwnPropertyNames = objectGetOwnPropertyNamesExternal.f;
+
+	// eslint-disable-next-line es/no-object-getownpropertynames -- required for testing
+	var FAILS_ON_PRIMITIVES$3 = fails(function () { return !Object.getOwnPropertyNames(1); });
+
+	// `Object.getOwnPropertyNames` method
+	// https://tc39.es/ecma262/#sec-object.getownpropertynames
+	_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES$3 }, {
+	  getOwnPropertyNames: getOwnPropertyNames
+	});
+
+	var Object$2 = path.Object;
+
+	var getOwnPropertyNames$1 = function getOwnPropertyNames(it) {
+	  return Object$2.getOwnPropertyNames(it);
+	};
+
+	var getOwnPropertyNames$2 = getOwnPropertyNames$1;
+
+	var getOwnPropertyNames$3 = getOwnPropertyNames$2;
+
+	var getPrototypeOf$5 = getPrototypeOf$1;
+
+	var setPrototypeOf$5 = setPrototypeOf$1;
+
+	var entries = entryVirtual('Array').entries;
+
+	var entries$1 = entries;
+
+	var ArrayPrototype$8 = Array.prototype;
+
+	var DOMIterables$2 = {
+	  DOMTokenList: true,
+	  NodeList: true
+	};
+
+	var entries_1 = function (it) {
+	  var own = it.entries;
+	  return it === ArrayPrototype$8 || (it instanceof Array && own === ArrayPrototype$8.entries)
+	    // eslint-disable-next-line no-prototype-builtins -- safe
+	    || DOMIterables$2.hasOwnProperty(classof(it)) ? entries$1 : own;
+	};
+
+	var entries$2 = entries_1;
 
 	var non = '\u200B\u0085\u180E';
 
@@ -4262,89 +4523,17 @@
 
 	var trim$1 = entryVirtual('String').trim;
 
-	var StringPrototype = String.prototype;
+	var StringPrototype$1 = String.prototype;
 
 	var trim_1 = function (it) {
 	  var own = it.trim;
-	  return typeof it === 'string' || it === StringPrototype
-	    || (it instanceof String && own === StringPrototype.trim) ? trim$1 : own;
+	  return typeof it === 'string' || it === StringPrototype$1
+	    || (it instanceof String && own === StringPrototype$1.trim) ? trim$1 : own;
 	};
 
 	var trim$2 = trim_1;
 
 	var trim$3 = trim$2;
-
-	var getPrototypeOf$4 = getPrototypeOf;
-
-	var getPrototypeOf$5 = getPrototypeOf$4;
-
-	var keys$4 = entryVirtual('Array').keys;
-
-	var keys$5 = keys$4;
-
-	var ArrayPrototype$7 = Array.prototype;
-
-	var DOMIterables$1 = {
-	  DOMTokenList: true,
-	  NodeList: true
-	};
-
-	var keys_1 = function (it) {
-	  var own = it.keys;
-	  return it === ArrayPrototype$7 || (it instanceof Array && own === ArrayPrototype$7.keys)
-	    // eslint-disable-next-line no-prototype-builtins -- safe
-	    || DOMIterables$1.hasOwnProperty(classof(it)) ? keys$5 : own;
-	};
-
-	var keys$6 = keys_1;
-
-	var create$3 = create;
-
-	var create$4 = create$3;
-
-	var setPrototypeOf$4 = setPrototypeOf;
-
-	var setPrototypeOf$5 = setPrototypeOf$4;
-
-	var entries = entryVirtual('Array').entries;
-
-	var entries$1 = entries;
-
-	var ArrayPrototype$8 = Array.prototype;
-
-	var DOMIterables$2 = {
-	  DOMTokenList: true,
-	  NodeList: true
-	};
-
-	var entries_1 = function (it) {
-	  var own = it.entries;
-	  return it === ArrayPrototype$8 || (it instanceof Array && own === ArrayPrototype$8.entries)
-	    // eslint-disable-next-line no-prototype-builtins -- safe
-	    || DOMIterables$2.hasOwnProperty(classof(it)) ? entries$1 : own;
-	};
-
-	var entries$2 = entries_1;
-
-	var nativeGetOwnPropertyNames$2 = objectGetOwnPropertyNamesExternal.f;
-
-	var FAILS_ON_PRIMITIVES$3 = fails(function () { return !Object.getOwnPropertyNames(1); });
-
-	// `Object.getOwnPropertyNames` method
-	// https://tc39.es/ecma262/#sec-object.getownpropertynames
-	_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES$3 }, {
-	  getOwnPropertyNames: nativeGetOwnPropertyNames$2
-	});
-
-	var Object$2 = path.Object;
-
-	var getOwnPropertyNames = function getOwnPropertyNames(it) {
-	  return Object$2.getOwnPropertyNames(it);
-	};
-
-	var getOwnPropertyNames$1 = getOwnPropertyNames;
-
-	var getOwnPropertyNames$2 = getOwnPropertyNames$1;
 
 	var $map = arrayIteration.map;
 
@@ -4400,6 +4589,7 @@
 	var every$2 = every$1;
 
 	var freezing = !fails(function () {
+	  // eslint-disable-next-line es/no-object-isextensible, es/no-object-preventextensions -- required for testing
 	  return Object.isExtensible(Object.preventExtensions({}));
 	});
 
@@ -4408,16 +4598,20 @@
 
 
 
+
+
+	var REQUIRED = false;
 	var METADATA = uid('meta');
 	var id = 0;
 
+	// eslint-disable-next-line es/no-object-isextensible -- safe
 	var isExtensible = Object.isExtensible || function () {
 	  return true;
 	};
 
 	var setMetadata = function (it) {
 	  defineProperty(it, METADATA, { value: {
-	    objectID: 'O' + ++id, // object ID
+	    objectID: 'O' + id++, // object ID
 	    weakData: {}          // weak collections IDs
 	  } });
 	};
@@ -4450,12 +4644,38 @@
 
 	// add metadata on freeze-family methods calling
 	var onFreeze = function (it) {
-	  if (freezing && meta.REQUIRED && isExtensible(it) && !has(it, METADATA)) setMetadata(it);
+	  if (freezing && REQUIRED && isExtensible(it) && !has(it, METADATA)) setMetadata(it);
 	  return it;
 	};
 
+	var enable = function () {
+	  meta.enable = function () { /* empty */ };
+	  REQUIRED = true;
+	  var getOwnPropertyNames = objectGetOwnPropertyNames.f;
+	  var splice = [].splice;
+	  var test = {};
+	  test[METADATA] = 1;
+
+	  // prevent exposing of metadata key
+	  if (getOwnPropertyNames(test).length) {
+	    objectGetOwnPropertyNames.f = function (it) {
+	      var result = getOwnPropertyNames(it);
+	      for (var i = 0, length = result.length; i < length; i++) {
+	        if (result[i] === METADATA) {
+	          splice.call(result, i, 1);
+	          break;
+	        }
+	      } return result;
+	    };
+
+	    _export({ target: 'Object', stat: true, forced: true }, {
+	      getOwnPropertyNames: objectGetOwnPropertyNamesExternal.f
+	    });
+	  }
+	};
+
 	var meta = module.exports = {
-	  REQUIRED: false,
+	  enable: enable,
 	  fastKey: fastKey,
 	  getWeakData: getWeakData,
 	  onFreeze: onFreeze
@@ -4463,21 +4683,22 @@
 
 	hiddenKeys[METADATA] = true;
 	});
-	var internalMetadata_1 = internalMetadata.REQUIRED;
+	var internalMetadata_1 = internalMetadata.enable;
 	var internalMetadata_2 = internalMetadata.fastKey;
 	var internalMetadata_3 = internalMetadata.getWeakData;
 	var internalMetadata_4 = internalMetadata.onFreeze;
 
 	var onFreeze = internalMetadata.onFreeze;
 
-	var nativeFreeze = Object.freeze;
-	var FAILS_ON_PRIMITIVES$4 = fails(function () { nativeFreeze(1); });
+	// eslint-disable-next-line es/no-object-freeze -- safe
+	var $freeze = Object.freeze;
+	var FAILS_ON_PRIMITIVES$4 = fails(function () { $freeze(1); });
 
 	// `Object.freeze` method
 	// https://tc39.es/ecma262/#sec-object.freeze
 	_export({ target: 'Object', stat: true, forced: FAILS_ON_PRIMITIVES$4, sham: !freezing }, {
 	  freeze: function freeze(it) {
-	    return nativeFreeze && isObject(it) ? nativeFreeze(onFreeze(it)) : it;
+	    return $freeze && isObject(it) ? $freeze(onFreeze(it)) : it;
 	  }
 	});
 
@@ -4490,7 +4711,7 @@
 	// `Array.prototype.{ reduce, reduceRight }` methods implementation
 	var createMethod$4 = function (IS_RIGHT) {
 	  return function (that, callbackfn, argumentsLength, memo) {
-	    aFunction(callbackfn);
+	    aFunction$1(callbackfn);
 	    var O = toObject(that);
 	    var self = indexedObject(O);
 	    var length = toLength(O.length);
@@ -4588,7 +4809,6 @@
 	var callWithSafeIterationClosing = function (iterator, fn, value, ENTRIES) {
 	  try {
 	    return ENTRIES ? fn(anObject(value)[0], value[1]) : fn(value);
-	  // 7.4.6 IteratorClose(iterator, completion)
 	  } catch (error) {
 	    iteratorClose(iterator);
 	    throw error;
@@ -4825,7 +5045,10 @@
 
 
 
-	var $fetch$1 = getBuiltIn('fetch');
+
+	var nativeFetch = getBuiltIn('fetch');
+	var NativeRequest = getBuiltIn('Request');
+	var RequestPrototype = NativeRequest && NativeRequest.prototype;
 	var Headers = getBuiltIn('Headers');
 	var ITERATOR$6 = wellKnownSymbol('iterator');
 	var URL_SEARCH_PARAMS = 'URLSearchParams';
@@ -4954,11 +5177,14 @@
 	            (second = entryNext.call(entryIterator)).done ||
 	            !entryNext.call(entryIterator).done
 	          ) throw TypeError('Expected sequence with length 2');
-	          entries.push({ key: first.value + '', value: second.value + '' });
+	          entries.push({ key: toString_1(first.value), value: toString_1(second.value) });
 	        }
-	      } else for (key in init) if (has(init, key)) entries.push({ key: key, value: init[key] + '' });
+	      } else for (key in init) if (has(init, key)) entries.push({ key: key, value: toString_1(init[key]) });
 	    } else {
-	      parseSearchParams(entries, typeof init === 'string' ? init.charAt(0) === '?' ? init.slice(1) : init : init + '');
+	      parseSearchParams(
+	        entries,
+	        typeof init === 'string' ? init.charAt(0) === '?' ? init.slice(1) : init : toString_1(init)
+	      );
 	    }
 	  }
 	};
@@ -4971,7 +5197,7 @@
 	  append: function append(name, value) {
 	    validateArgumentsLength(arguments.length, 2);
 	    var state = getInternalParamsState(this);
-	    state.entries.push({ key: name + '', value: value + '' });
+	    state.entries.push({ key: toString_1(name), value: toString_1(value) });
 	    state.updateURL();
 	  },
 	  // `URLSearchParams.prototype.delete` method
@@ -4980,7 +5206,7 @@
 	    validateArgumentsLength(arguments.length, 1);
 	    var state = getInternalParamsState(this);
 	    var entries = state.entries;
-	    var key = name + '';
+	    var key = toString_1(name);
 	    var index = 0;
 	    while (index < entries.length) {
 	      if (entries[index].key === key) entries.splice(index, 1);
@@ -4993,7 +5219,7 @@
 	  get: function get(name) {
 	    validateArgumentsLength(arguments.length, 1);
 	    var entries = getInternalParamsState(this).entries;
-	    var key = name + '';
+	    var key = toString_1(name);
 	    var index = 0;
 	    for (; index < entries.length; index++) {
 	      if (entries[index].key === key) return entries[index].value;
@@ -5005,7 +5231,7 @@
 	  getAll: function getAll(name) {
 	    validateArgumentsLength(arguments.length, 1);
 	    var entries = getInternalParamsState(this).entries;
-	    var key = name + '';
+	    var key = toString_1(name);
 	    var result = [];
 	    var index = 0;
 	    for (; index < entries.length; index++) {
@@ -5018,7 +5244,7 @@
 	  has: function has(name) {
 	    validateArgumentsLength(arguments.length, 1);
 	    var entries = getInternalParamsState(this).entries;
-	    var key = name + '';
+	    var key = toString_1(name);
 	    var index = 0;
 	    while (index < entries.length) {
 	      if (entries[index++].key === key) return true;
@@ -5032,8 +5258,8 @@
 	    var state = getInternalParamsState(this);
 	    var entries = state.entries;
 	    var found = false;
-	    var key = name + '';
-	    var val = value + '';
+	    var key = toString_1(name);
+	    var val = toString_1(value);
 	    var index = 0;
 	    var entry;
 	    for (; index < entries.length; index++) {
@@ -5117,32 +5343,46 @@
 	  URLSearchParams: URLSearchParamsConstructor
 	});
 
-	// Wrap `fetch` for correct work with polyfilled `URLSearchParams`
-	// https://github.com/zloirock/core-js/issues/674
-	if (!nativeUrl && typeof $fetch$1 == 'function' && typeof Headers == 'function') {
-	  _export({ global: true, enumerable: true, forced: true }, {
-	    fetch: function fetch(input /* , init */) {
-	      var args = [input];
-	      var init, body, headers;
-	      if (arguments.length > 1) {
-	        init = arguments[1];
-	        if (isObject(init)) {
-	          body = init.body;
-	          if (classof(body) === URL_SEARCH_PARAMS) {
-	            headers = init.headers ? new Headers(init.headers) : new Headers();
-	            if (!headers.has('content-type')) {
-	              headers.set('content-type', 'application/x-www-form-urlencoded;charset=UTF-8');
-	            }
-	            init = objectCreate(init, {
-	              body: createPropertyDescriptor(0, String(body)),
-	              headers: createPropertyDescriptor(0, headers)
-	            });
-	          }
+	// Wrap `fetch` and `Request` for correct work with polyfilled `URLSearchParams`
+	if (!nativeUrl && typeof Headers == 'function') {
+	  var wrapRequestOptions = function (init) {
+	    if (isObject(init)) {
+	      var body = init.body;
+	      var headers;
+	      if (classof(body) === URL_SEARCH_PARAMS) {
+	        headers = init.headers ? new Headers(init.headers) : new Headers();
+	        if (!headers.has('content-type')) {
+	          headers.set('content-type', 'application/x-www-form-urlencoded;charset=UTF-8');
 	        }
-	        args.push(init);
-	      } return $fetch$1.apply(this, args);
-	    }
-	  });
+	        return objectCreate(init, {
+	          body: createPropertyDescriptor(0, String(body)),
+	          headers: createPropertyDescriptor(0, headers)
+	        });
+	      }
+	    } return init;
+	  };
+
+	  if (typeof nativeFetch == 'function') {
+	    _export({ global: true, enumerable: true, forced: true }, {
+	      fetch: function fetch(input /* , init */) {
+	        return nativeFetch(input, arguments.length > 1 ? wrapRequestOptions(arguments[1]) : {});
+	      }
+	    });
+	  }
+
+	  if (typeof NativeRequest == 'function') {
+	    var RequestConstructor = function Request(input /* , init */) {
+	      anInstance(this, RequestConstructor, 'Request');
+	      return new NativeRequest(input, arguments.length > 1 ? wrapRequestOptions(arguments[1]) : {});
+	    };
+
+	    RequestPrototype.constructor = RequestConstructor;
+	    RequestConstructor.prototype = RequestPrototype;
+
+	    _export({ global: true, forced: true }, {
+	      Request: RequestConstructor
+	    });
+	  }
 	}
 
 	var web_urlSearchParams = {
@@ -5168,6 +5408,7 @@
 
 
 
+
 	var NativeURL = global_1.URL;
 	var URLSearchParams$1 = web_urlSearchParams.URLSearchParams;
 	var getInternalSearchParamsState = web_urlSearchParams.getState;
@@ -5182,17 +5423,18 @@
 	var INVALID_PORT = 'Invalid port';
 
 	var ALPHA = /[A-Za-z]/;
+	// eslint-disable-next-line regexp/no-obscure-range -- safe
 	var ALPHANUMERIC = /[\d+-.A-Za-z]/;
 	var DIGIT = /\d/;
-	var HEX_START = /^(0x|0X)/;
+	var HEX_START = /^0x/i;
 	var OCT = /^[0-7]+$/;
 	var DEC = /^\d+$/;
 	var HEX = /^[\dA-Fa-f]+$/;
 	/* eslint-disable no-control-regex -- safe */
-	var FORBIDDEN_HOST_CODE_POINT = /[\u0000\t\u000A\u000D #%/:?@[\\]]/;
-	var FORBIDDEN_HOST_CODE_POINT_EXCLUDING_PERCENT = /[\u0000\t\u000A\u000D #/:?@[\\]]/;
-	var LEADING_AND_TRAILING_C0_CONTROL_OR_SPACE = /^[\u0000-\u001F ]+|[\u0000-\u001F ]+$/g;
-	var TAB_AND_NEW_LINE = /[\t\u000A\u000D]/g;
+	var FORBIDDEN_HOST_CODE_POINT = /[\0\t\n\r #%/:<>?@[\\\]^|]/;
+	var FORBIDDEN_HOST_CODE_POINT_EXCLUDING_PERCENT = /[\0\t\n\r #/:<>?@[\\\]^|]/;
+	var LEADING_AND_TRAILING_C0_CONTROL_OR_SPACE = /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g;
+	var TAB_AND_NEW_LINE = /[\t\n\r]/g;
 	/* eslint-enable no-control-regex -- safe */
 	var EOF;
 
@@ -5885,13 +6127,13 @@
 	var URLConstructor = function URL(url /* , base */) {
 	  var that = anInstance(this, URLConstructor, 'URL');
 	  var base = arguments.length > 1 ? arguments[1] : undefined;
-	  var urlString = String(url);
+	  var urlString = toString_1(url);
 	  var state = setInternalState$5(that, { type: 'URL' });
 	  var baseState, failure;
 	  if (base !== undefined) {
 	    if (base instanceof URLConstructor) baseState = getInternalURLState(base);
 	    else {
-	      failure = parseURL(baseState = {}, String(base));
+	      failure = parseURL(baseState = {}, toString_1(base));
 	      if (failure) throw TypeError(failure);
 	    }
 	  }
@@ -5951,7 +6193,7 @@
 	  var scheme = url.scheme;
 	  var port = url.port;
 	  if (scheme == 'blob') try {
-	    return new URL(scheme.path[0]).origin;
+	    return new URLConstructor(scheme.path[0]).origin;
 	  } catch (error) {
 	    return 'null';
 	  }
@@ -6020,7 +6262,7 @@
 	    // https://url.spec.whatwg.org/#dom-url-href
 	    href: accessorDescriptor(serializeURL, function (href) {
 	      var url = getInternalURLState(this);
-	      var urlString = String(href);
+	      var urlString = toString_1(href);
 	      var failure = parseURL(url, urlString);
 	      if (failure) throw TypeError(failure);
 	      getInternalSearchParamsState(url.searchParams).updateSearchParams(url.query);
@@ -6032,13 +6274,13 @@
 	    // https://url.spec.whatwg.org/#dom-url-protocol
 	    protocol: accessorDescriptor(getProtocol, function (protocol) {
 	      var url = getInternalURLState(this);
-	      parseURL(url, String(protocol) + ':', SCHEME_START);
+	      parseURL(url, toString_1(protocol) + ':', SCHEME_START);
 	    }),
 	    // `URL.prototype.username` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-username
 	    username: accessorDescriptor(getUsername, function (username) {
 	      var url = getInternalURLState(this);
-	      var codePoints = arrayFrom(String(username));
+	      var codePoints = arrayFrom(toString_1(username));
 	      if (cannotHaveUsernamePasswordPort(url)) return;
 	      url.username = '';
 	      for (var i = 0; i < codePoints.length; i++) {
@@ -6049,7 +6291,7 @@
 	    // https://url.spec.whatwg.org/#dom-url-password
 	    password: accessorDescriptor(getPassword, function (password) {
 	      var url = getInternalURLState(this);
-	      var codePoints = arrayFrom(String(password));
+	      var codePoints = arrayFrom(toString_1(password));
 	      if (cannotHaveUsernamePasswordPort(url)) return;
 	      url.password = '';
 	      for (var i = 0; i < codePoints.length; i++) {
@@ -6061,21 +6303,21 @@
 	    host: accessorDescriptor(getHost, function (host) {
 	      var url = getInternalURLState(this);
 	      if (url.cannotBeABaseURL) return;
-	      parseURL(url, String(host), HOST);
+	      parseURL(url, toString_1(host), HOST);
 	    }),
 	    // `URL.prototype.hostname` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-hostname
 	    hostname: accessorDescriptor(getHostname, function (hostname) {
 	      var url = getInternalURLState(this);
 	      if (url.cannotBeABaseURL) return;
-	      parseURL(url, String(hostname), HOSTNAME);
+	      parseURL(url, toString_1(hostname), HOSTNAME);
 	    }),
 	    // `URL.prototype.port` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-port
 	    port: accessorDescriptor(getPort, function (port) {
 	      var url = getInternalURLState(this);
 	      if (cannotHaveUsernamePasswordPort(url)) return;
-	      port = String(port);
+	      port = toString_1(port);
 	      if (port == '') url.port = null;
 	      else parseURL(url, port, PORT);
 	    }),
@@ -6085,13 +6327,13 @@
 	      var url = getInternalURLState(this);
 	      if (url.cannotBeABaseURL) return;
 	      url.path = [];
-	      parseURL(url, pathname + '', PATH_START);
+	      parseURL(url, toString_1(pathname), PATH_START);
 	    }),
 	    // `URL.prototype.search` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-search
 	    search: accessorDescriptor(getSearch, function (search) {
 	      var url = getInternalURLState(this);
-	      search = String(search);
+	      search = toString_1(search);
 	      if (search == '') {
 	        url.query = null;
 	      } else {
@@ -6108,7 +6350,7 @@
 	    // https://url.spec.whatwg.org/#dom-url-hash
 	    hash: accessorDescriptor(getHash, function (hash) {
 	      var url = getInternalURLState(this);
-	      hash = String(hash);
+	      hash = toString_1(hash);
 	      if (hash == '') {
 	        url.fragment = null;
 	        return;
@@ -6161,6 +6403,62 @@
 
 	var url$2 = url$1;
 
+	// TODO: use something more complex like timsort?
+	var floor$3 = Math.floor;
+
+	var mergeSort = function (array, comparefn) {
+	  var length = array.length;
+	  var middle = floor$3(length / 2);
+	  return length < 8 ? insertionSort(array, comparefn) : merge(
+	    mergeSort(array.slice(0, middle), comparefn),
+	    mergeSort(array.slice(middle), comparefn),
+	    comparefn
+	  );
+	};
+
+	var insertionSort = function (array, comparefn) {
+	  var length = array.length;
+	  var i = 1;
+	  var element, j;
+
+	  while (i < length) {
+	    j = i;
+	    element = array[i];
+	    while (j && comparefn(array[j - 1], element) > 0) {
+	      array[j] = array[--j];
+	    }
+	    if (j !== i++) array[j] = element;
+	  } return array;
+	};
+
+	var merge = function (left, right, comparefn) {
+	  var llength = left.length;
+	  var rlength = right.length;
+	  var lindex = 0;
+	  var rindex = 0;
+	  var result = [];
+
+	  while (lindex < llength || rindex < rlength) {
+	    if (lindex < llength && rindex < rlength) {
+	      result.push(comparefn(left[lindex], right[rindex]) <= 0 ? left[lindex++] : right[rindex++]);
+	    } else {
+	      result.push(lindex < llength ? left[lindex++] : right[rindex++]);
+	    }
+	  } return result;
+	};
+
+	var arraySort = mergeSort;
+
+	var firefox = engineUserAgent.match(/firefox\/(\d+)/i);
+
+	var engineFfVersion = !!firefox && +firefox[1];
+
+	var engineIsIeOrEdge = /MSIE|Trident/.test(engineUserAgent);
+
+	var webkit = engineUserAgent.match(/AppleWebKit\/(\d+)\./);
+
+	var engineWebkitVersion = !!webkit && +webkit[1];
+
 	var test$1 = [];
 	var nativeSort = test$1.sort;
 
@@ -6175,15 +6473,78 @@
 	// Old WebKit
 	var STRICT_METHOD$4 = arrayMethodIsStrict('sort');
 
-	var FORCED$6 = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD$4;
+	var STABLE_SORT = !fails(function () {
+	  // feature detection can be too slow, so check engines versions
+	  if (engineV8Version) return engineV8Version < 70;
+	  if (engineFfVersion && engineFfVersion > 3) return;
+	  if (engineIsIeOrEdge) return true;
+	  if (engineWebkitVersion) return engineWebkitVersion < 603;
+
+	  var result = '';
+	  var code, chr, value, index;
+
+	  // generate an array with more 512 elements (Chakra and old V8 fails only in this case)
+	  for (code = 65; code < 76; code++) {
+	    chr = String.fromCharCode(code);
+
+	    switch (code) {
+	      case 66: case 69: case 70: case 72: value = 3; break;
+	      case 68: case 71: value = 4; break;
+	      default: value = 2;
+	    }
+
+	    for (index = 0; index < 47; index++) {
+	      test$1.push({ k: chr + index, v: value });
+	    }
+	  }
+
+	  test$1.sort(function (a, b) { return b.v - a.v; });
+
+	  for (index = 0; index < test$1.length; index++) {
+	    chr = test$1[index].k.charAt(0);
+	    if (result.charAt(result.length - 1) !== chr) result += chr;
+	  }
+
+	  return result !== 'DGBEFHACIJK';
+	});
+
+	var FORCED$6 = FAILS_ON_UNDEFINED || !FAILS_ON_NULL || !STRICT_METHOD$4 || !STABLE_SORT;
+
+	var getSortCompare = function (comparefn) {
+	  return function (x, y) {
+	    if (y === undefined) return -1;
+	    if (x === undefined) return 1;
+	    if (comparefn !== undefined) return +comparefn(x, y) || 0;
+	    return toString_1(x) > toString_1(y) ? 1 : -1;
+	  };
+	};
 
 	// `Array.prototype.sort` method
 	// https://tc39.es/ecma262/#sec-array.prototype.sort
 	_export({ target: 'Array', proto: true, forced: FORCED$6 }, {
 	  sort: function sort(comparefn) {
-	    return comparefn === undefined
-	      ? nativeSort.call(toObject(this))
-	      : nativeSort.call(toObject(this), aFunction(comparefn));
+	    if (comparefn !== undefined) aFunction$1(comparefn);
+
+	    var array = toObject(this);
+
+	    if (STABLE_SORT) return comparefn === undefined ? nativeSort.call(array) : nativeSort.call(array, comparefn);
+
+	    var items = [];
+	    var arrayLength = toLength(array.length);
+	    var itemsLength, index;
+
+	    for (index = 0; index < arrayLength; index++) {
+	      if (index in array) items.push(array[index]);
+	    }
+
+	    items = arraySort(items, getSortCompare(comparefn));
+	    itemsLength = items.length;
+	    index = 0;
+
+	    while (index < itemsLength) array[index] = items[index++];
+	    while (index < arrayLength) delete array[index++];
+
+	    return array;
 	  }
 	});
 
@@ -6216,7 +6577,7 @@
 	// `parseInt` method
 	// https://tc39.es/ecma262/#sec-parseint-string-radix
 	var numberParseInt = FORCED$7 ? function parseInt(string, radix) {
-	  var S = trim$4(String(string));
+	  var S = trim$4(toString_1(string));
 	  return $parseInt(S, (radix >>> 0) || (hex.test(S) ? 16 : 10));
 	} : $parseInt;
 
@@ -6232,7 +6593,7 @@
 
 	var _parseInt$2 = _parseInt$1;
 
-	var _context9;
+	var _context5;
 	var commonjsGlobal$1 = typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : typeof self !== 'undefined' ? self : {};
 
 	function unwrapExports$1(x) {
@@ -6254,9 +6615,9 @@
 	}; // https://github.com/zloirock/core-js/issues/86#issuecomment-115759028
 
 
-	var global_1$1 =
-	/* global globalThis -- safe */
-	check$1((typeof globalThis === "undefined" ? "undefined" : _typeof2(globalThis)) == 'object' && globalThis) || check$1((typeof window === "undefined" ? "undefined" : _typeof2(window)) == 'object' && window) || check$1((typeof self === "undefined" ? "undefined" : _typeof2(self)) == 'object' && self) || check$1(_typeof2(commonjsGlobal$1) == 'object' && commonjsGlobal$1) || // eslint-disable-next-line no-new-func -- fallback
+	var global_1$1 = // eslint-disable-next-line es/no-global-this -- safe
+	check$1((typeof globalThis === "undefined" ? "undefined" : _typeof2(globalThis)) == 'object' && globalThis) || check$1((typeof window === "undefined" ? "undefined" : _typeof2(window)) == 'object' && window) || // eslint-disable-next-line no-restricted-globals -- safe
+	check$1((typeof self === "undefined" ? "undefined" : _typeof2(self)) == 'object' && self) || check$1(_typeof2(commonjsGlobal$1) == 'object' && commonjsGlobal$1) || // eslint-disable-next-line no-new-func -- fallback
 	function () {
 	  return this;
 	}() || Function('return this')();
@@ -6271,16 +6632,18 @@
 
 
 	var descriptors$1 = !fails$1(function () {
+	  // eslint-disable-next-line es/no-object-defineproperty -- required for testing
 	  return defineProperty$3({}, 1, {
 	    get: function get() {
 	      return 7;
 	    }
 	  })[1] != 7;
 	});
-	var nativePropertyIsEnumerable$2 = {}.propertyIsEnumerable;
+	var $propertyIsEnumerable$2 = {}.propertyIsEnumerable; // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+
 	var getOwnPropertyDescriptor$5 = getOwnPropertyDescriptor$3; // Nashorn ~ JDK8 bug
 
-	var NASHORN_BUG$1 = getOwnPropertyDescriptor$5 && !nativePropertyIsEnumerable$2.call({
+	var NASHORN_BUG$1 = getOwnPropertyDescriptor$5 && !$propertyIsEnumerable$2.call({
 	  1: 2
 	}, 1); // `Object.prototype.propertyIsEnumerable` method implementation
 	// https://tc39.es/ecma262/#sec-object.prototype.propertyisenumerable
@@ -6288,7 +6651,7 @@
 	var f$8 = NASHORN_BUG$1 ? function propertyIsEnumerable(V) {
 	  var descriptor = getOwnPropertyDescriptor$5(this, V);
 	  return !!descriptor && descriptor.enumerable;
-	} : nativePropertyIsEnumerable$2;
+	} : $propertyIsEnumerable$2;
 	var objectPropertyIsEnumerable$1 = {
 	  f: f$8
 	};
@@ -6305,9 +6668,9 @@
 	var toString$2 = {}.toString;
 
 	var classofRaw$1 = function classofRaw(it) {
-	  var _context8;
+	  var _context4;
 
-	  return slice$4(_context8 = toString$2.call(it)).call(_context8, 8, -1);
+	  return slice$4(_context4 = toString$2.call(it)).call(_context4, 8, -1);
 	};
 
 	var split$1 = ''.split; // fallback for non-array-like ES3 and non-enumerable old V8 strings
@@ -6333,25 +6696,156 @@
 
 	var isObject$1 = function isObject(it) {
 	  return _typeof2(it) === 'object' ? it !== null : typeof it === 'function';
-	}; // `ToPrimitive` abstract operation
-	// https://tc39.es/ecma262/#sec-toprimitive
-	// instead of the ES6 spec version, we didn't implement @@toPrimitive case
-	// and the second argument - flag - preferred type is a string
+	};
+
+	var path$1 = {};
+
+	var aFunction$2 = function aFunction(variable) {
+	  return typeof variable == 'function' ? variable : undefined;
+	};
+
+	var getBuiltIn$1 = function getBuiltIn(namespace, method) {
+	  return arguments.length < 2 ? aFunction$2(path$1[namespace]) || aFunction$2(global_1$1[namespace]) : path$1[namespace] && path$1[namespace][method] || global_1$1[namespace] && global_1$1[namespace][method];
+	};
+
+	var engineUserAgent$1 = getBuiltIn$1('navigator', 'userAgent') || '';
+	var process$4 = global_1$1.process;
+	var Deno$1 = global_1$1.Deno;
+	var versions$1 = process$4 && process$4.versions || Deno$1 && Deno$1.version;
+	var v8$1 = versions$1 && versions$1.v8;
+	var match$1, version$1;
+
+	if (v8$1) {
+	  match$1 = v8$1.split('.');
+	  version$1 = match$1[0] < 4 ? 1 : match$1[0] + match$1[1];
+	} else if (engineUserAgent$1) {
+	  match$1 = engineUserAgent$1.match(/Edge\/(\d+)/);
+
+	  if (!match$1 || match$1[1] >= 74) {
+	    match$1 = engineUserAgent$1.match(/Chrome\/(\d+)/);
+	    if (match$1) version$1 = match$1[1];
+	  }
+	}
+
+	var engineV8Version$1 = version$1 && +version$1;
+	/* eslint-disable es/no-symbol -- required for testing */
+	// eslint-disable-next-line es/no-object-getownpropertysymbols -- required for testing
+
+	var nativeSymbol$1 = !!getOwnPropertySymbols$2 && !fails$1(function () {
+	  var symbol = symbol$4(); // Chrome 38 Symbol has incorrect toString conversion
+	  // `get-own-property-symbols` polyfill symbols converted to object are not Symbol instances
 
 
-	var toPrimitive$1 = function toPrimitive(input, PREFERRED_STRING) {
-	  if (!isObject$1(input)) return input;
+	  return !String(symbol) || !(Object(symbol) instanceof symbol$4) || // Chrome 38-40 symbols are not inherited from DOM collections prototypes to instances
+	  !symbol$4.sham && engineV8Version$1 && engineV8Version$1 < 41;
+	});
+	/* eslint-disable es/no-symbol -- required for testing */
+
+	var useSymbolAsUid$1 = nativeSymbol$1 && !symbol$4.sham && _typeof2(iterator$4) == 'symbol';
+	var isSymbol$1 = useSymbolAsUid$1 ? function (it) {
+	  return _typeof2(it) == 'symbol';
+	} : function (it) {
+	  var $Symbol = getBuiltIn$1('Symbol');
+	  return typeof $Symbol == 'function' && Object(it) instanceof $Symbol;
+	}; // `OrdinaryToPrimitive` abstract operation
+	// https://tc39.es/ecma262/#sec-ordinarytoprimitive
+
+	var ordinaryToPrimitive$1 = function ordinaryToPrimitive(input, pref) {
 	  var fn, val;
-	  if (PREFERRED_STRING && typeof (fn = input.toString) == 'function' && !isObject$1(val = fn.call(input))) return val;
+	  if (pref === 'string' && typeof (fn = input.toString) == 'function' && !isObject$1(val = fn.call(input))) return val;
 	  if (typeof (fn = input.valueOf) == 'function' && !isObject$1(val = fn.call(input))) return val;
-	  if (!PREFERRED_STRING && typeof (fn = input.toString) == 'function' && !isObject$1(val = fn.call(input))) return val;
+	  if (pref !== 'string' && typeof (fn = input.toString) == 'function' && !isObject$1(val = fn.call(input))) return val;
 	  throw TypeError("Can't convert object to primitive value");
+	};
+
+	var isPure$1 = true;
+
+	var setGlobal$1 = function setGlobal(key, value) {
+	  try {
+	    // eslint-disable-next-line es/no-object-defineproperty -- safe
+	    defineProperty$3(global_1$1, key, {
+	      value: value,
+	      configurable: true,
+	      writable: true
+	    });
+	  } catch (error) {
+	    global_1$1[key] = value;
+	  }
+
+	  return value;
+	};
+
+	var SHARED$1 = '__core-js_shared__';
+	var store$2 = global_1$1[SHARED$1] || setGlobal$1(SHARED$1, {});
+	var sharedStore$1 = store$2;
+	var shared$1 = createCommonjsModule$1(function (module) {
+	  (module.exports = function (key, value) {
+	    return sharedStore$1[key] || (sharedStore$1[key] = value !== undefined ? value : {});
+	  })('versions', []).push({
+	    version: '3.16.3',
+	    mode: 'pure',
+	    copyright: '© 2021 Denis Pushkarev (zloirock.ru)'
+	  });
+	}); // `ToObject` abstract operation
+	// https://tc39.es/ecma262/#sec-toobject
+
+	var toObject$1 = function toObject(argument) {
+	  return Object(requireObjectCoercible$1(argument));
 	};
 
 	var hasOwnProperty$1 = {}.hasOwnProperty;
 
-	var has$2 = function has(it, key) {
-	  return hasOwnProperty$1.call(it, key);
+	var has$2 = Object.hasOwn || function hasOwn(it, key) {
+	  return hasOwnProperty$1.call(toObject$1(it), key);
+	};
+
+	var id$1 = 0;
+	var postfix$1 = Math.random();
+
+	var uid$1 = function uid(key) {
+	  return 'Symbol(' + String(key === undefined ? '' : key) + ')_' + (++id$1 + postfix$1).toString(36);
+	};
+
+	var WellKnownSymbolsStore$2 = shared$1('wks');
+	var Symbol$1$1 = global_1$1.Symbol;
+	var createWellKnownSymbol$1 = useSymbolAsUid$1 ? Symbol$1$1 : Symbol$1$1 && Symbol$1$1.withoutSetter || uid$1;
+
+	var wellKnownSymbol$1 = function wellKnownSymbol(name) {
+	  if (!has$2(WellKnownSymbolsStore$2, name) || !(nativeSymbol$1 || typeof WellKnownSymbolsStore$2[name] == 'string')) {
+	    if (nativeSymbol$1 && has$2(Symbol$1$1, name)) {
+	      WellKnownSymbolsStore$2[name] = Symbol$1$1[name];
+	    } else {
+	      WellKnownSymbolsStore$2[name] = createWellKnownSymbol$1('Symbol.' + name);
+	    }
+	  }
+
+	  return WellKnownSymbolsStore$2[name];
+	};
+
+	var TO_PRIMITIVE$2 = wellKnownSymbol$1('toPrimitive'); // `ToPrimitive` abstract operation
+	// https://tc39.es/ecma262/#sec-toprimitive
+
+	var toPrimitive$1 = function toPrimitive(input, pref) {
+	  if (!isObject$1(input) || isSymbol$1(input)) return input;
+	  var exoticToPrim = input[TO_PRIMITIVE$2];
+	  var result;
+
+	  if (exoticToPrim !== undefined) {
+	    if (pref === undefined) pref = 'default';
+	    result = exoticToPrim.call(input, pref);
+	    if (!isObject$1(result) || isSymbol$1(result)) return result;
+	    throw TypeError("Can't convert object to primitive value");
+	  }
+
+	  if (pref === undefined) pref = 'number';
+	  return ordinaryToPrimitive$1(input, pref);
+	}; // `ToPropertyKey` abstract operation
+	// https://tc39.es/ecma262/#sec-topropertykey
+
+
+	var toPropertyKey$1 = function toPropertyKey(argument) {
+	  var key = toPrimitive$1(argument, 'string');
+	  return isSymbol$1(key) ? key : String(key);
 	};
 
 	var document$1$1 = global_1$1.document; // typeof document.createElement is 'object' in old IE
@@ -6364,20 +6858,22 @@
 
 
 	var ie8DomDefine$1 = !descriptors$1 && !fails$1(function () {
+	  // eslint-disable-next-line es/no-object-defineproperty -- requied for testing
 	  return defineProperty$3(documentCreateElement$1('div'), 'a', {
 	    get: function get() {
 	      return 7;
 	    }
 	  }).a != 7;
-	});
-	var nativeGetOwnPropertyDescriptor$3 = getOwnPropertyDescriptor$3; // `Object.getOwnPropertyDescriptor` method
+	}); // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
+
+	var $getOwnPropertyDescriptor$2 = getOwnPropertyDescriptor$3; // `Object.getOwnPropertyDescriptor` method
 	// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
 
-	var f$1$1 = descriptors$1 ? nativeGetOwnPropertyDescriptor$3 : function getOwnPropertyDescriptor(O, P) {
+	var f$1$1 = descriptors$1 ? $getOwnPropertyDescriptor$2 : function getOwnPropertyDescriptor(O, P) {
 	  O = toIndexedObject$1(O);
-	  P = toPrimitive$1(P, true);
+	  P = toPropertyKey$1(P);
 	  if (ie8DomDefine$1) try {
-	    return nativeGetOwnPropertyDescriptor$3(O, P);
+	    return $getOwnPropertyDescriptor$2(O, P);
 	  } catch (error) {
 	    /* empty */
 	  }
@@ -6401,9 +6897,8 @@
 	var NATIVE$1 = isForced$1.NATIVE = 'N';
 	var POLYFILL$1 = isForced$1.POLYFILL = 'P';
 	var isForced_1$1 = isForced$1;
-	var path$1 = {};
 
-	var aFunction$2 = function aFunction(it) {
+	var aFunction$1$1 = function aFunction$1(it) {
 	  if (typeof it != 'function') {
 	    throw TypeError(String(it) + ' is not a function');
 	  }
@@ -6413,7 +6908,7 @@
 
 
 	var functionBindContext$1 = function functionBindContext(fn, that, length) {
-	  aFunction$2(fn);
+	  aFunction$1$1(fn);
 	  if (that === undefined) return fn;
 
 	  switch (length) {
@@ -6438,9 +6933,7 @@
 	      };
 	  }
 
-	  return function ()
-	  /* ...args */
-	  {
+	  return function () {
 	    return fn.apply(that, arguments);
 	  };
 	};
@@ -6451,17 +6944,18 @@
 	  }
 
 	  return it;
-	};
+	}; // eslint-disable-next-line es/no-object-defineproperty -- safe
 
-	var nativeDefineProperty$2 = defineProperty$3; // `Object.defineProperty` method
+
+	var $defineProperty$2 = defineProperty$3; // `Object.defineProperty` method
 	// https://tc39.es/ecma262/#sec-object.defineproperty
 
-	var f$2$1 = descriptors$1 ? nativeDefineProperty$2 : function defineProperty(O, P, Attributes) {
+	var f$2$1 = descriptors$1 ? $defineProperty$2 : function defineProperty(O, P, Attributes) {
 	  anObject$1(O);
-	  P = toPrimitive$1(P, true);
+	  P = toPropertyKey$1(P);
 	  anObject$1(Attributes);
 	  if (ie8DomDefine$1) try {
-	    return nativeDefineProperty$2(O, P, Attributes);
+	    return $defineProperty$2(O, P, Attributes);
 	  } catch (error) {
 	    /* empty */
 	  }
@@ -6525,7 +7019,7 @@
 	  var STATIC = options.stat;
 	  var PROTO = options.proto;
 	  var nativeSource = GLOBAL ? global_1$1 : STATIC ? global_1$1[TARGET] : (global_1$1[TARGET] || {}).prototype;
-	  var target = GLOBAL ? path$1 : path$1[TARGET] || (path$1[TARGET] = {});
+	  var target = GLOBAL ? path$1 : path$1[TARGET] || createNonEnumerableProperty$1(path$1, TARGET, {})[TARGET];
 	  var targetPrototype = target.prototype;
 	  var FORCED, USE_NATIVE, VIRTUAL_PROTOTYPE;
 	  var key, sourceProperty, targetProperty, nativeProperty, resultProperty, descriptor;
@@ -6545,14 +7039,14 @@
 
 	    if (bind$3(options) && USE_NATIVE) resultProperty = functionBindContext$1(sourceProperty, global_1$1); // wrap global constructors for prevent changs in this version
 	    else if (options.wrap && USE_NATIVE) resultProperty = wrapConstructor$1(sourceProperty); // make static versions for prototype methods
-	      else if (PROTO && typeof sourceProperty == 'function') resultProperty = functionBindContext$1(Function.call, sourceProperty); // default case
-	        else resultProperty = sourceProperty; // add a flag to not completely full polyfills
+	    else if (PROTO && typeof sourceProperty == 'function') resultProperty = functionBindContext$1(Function.call, sourceProperty); // default case
+	    else resultProperty = sourceProperty; // add a flag to not completely full polyfills
 
 	    if (options.sham || sourceProperty && sourceProperty.sham || targetProperty && targetProperty.sham) {
 	      createNonEnumerableProperty$1(resultProperty, 'sham', true);
 	    }
 
-	    target[key] = resultProperty;
+	    createNonEnumerableProperty$1(target, key, resultProperty);
 
 	    if (PROTO) {
 	      VIRTUAL_PROTOTYPE = TARGET + 'Prototype';
@@ -6562,7 +7056,7 @@
 	      } // export virtual prototype methods
 
 
-	      path$1[VIRTUAL_PROTOTYPE][key] = sourceProperty; // export real prototype methods
+	      createNonEnumerableProperty$1(path$1[VIRTUAL_PROTOTYPE], key, sourceProperty); // export real prototype methods
 
 	      if (options.real && targetPrototype && !targetPrototype[key]) {
 	        createNonEnumerableProperty$1(targetPrototype, key, sourceProperty);
@@ -6572,21 +7066,21 @@
 	};
 
 	var ceil$1 = Math.ceil;
-	var floor$3 = Math.floor; // `ToInteger` abstract operation
+	var floor$4 = Math.floor; // `ToInteger` abstract operation
 	// https://tc39.es/ecma262/#sec-tointeger
 
 	var toInteger$1 = function toInteger(argument) {
-	  return isNaN(argument = +argument) ? 0 : (argument > 0 ? floor$3 : ceil$1)(argument);
+	  return isNaN(argument = +argument) ? 0 : (argument > 0 ? floor$4 : ceil$1)(argument);
 	};
 
 	var max$3 = Math.max;
-	var min$3 = Math.min; // Helper for a popular repeating case of the spec:
+	var min$4 = Math.min; // Helper for a popular repeating case of the spec:
 	// Let integer be ? ToInteger(index).
 	// If integer < 0, let result be max((length + integer), 0); else let result be min(integer, length).
 
 	var toAbsoluteIndex$1 = function toAbsoluteIndex(index, length) {
 	  var integer = toInteger$1(index);
-	  return integer < 0 ? max$3(integer + length, 0) : min$3(integer, length);
+	  return integer < 0 ? max$3(integer + length, 0) : min$4(integer, length);
 	};
 
 	var min$1$1 = Math.min; // `ToLength` abstract operation
@@ -6594,109 +7088,19 @@
 
 	var toLength$1 = function toLength(argument) {
 	  return argument > 0 ? min$1$1(toInteger$1(argument), 0x1FFFFFFFFFFFFF) : 0; // 2 ** 53 - 1 == 9007199254740991
-	}; // `ToObject` abstract operation
-	// https://tc39.es/ecma262/#sec-toobject
-
-
-	var toObject$1 = function toObject(argument) {
-	  return Object(requireObjectCoercible$1(argument));
 	}; // `IsArray` abstract operation
 	// https://tc39.es/ecma262/#sec-isarray
+	// eslint-disable-next-line es/no-array-isarray -- safe
 
 
 	var isArray$4 = isArray$3 || function isArray(arg) {
 	  return classofRaw$1(arg) == 'Array';
 	};
 
-	var isPure$1 = true;
-
-	var setGlobal$1 = function setGlobal(key, value) {
-	  try {
-	    createNonEnumerableProperty$1(global_1$1, key, value);
-	  } catch (error) {
-	    global_1$1[key] = value;
-	  }
-
-	  return value;
-	};
-
-	var SHARED$1 = '__core-js_shared__';
-	var store$2 = global_1$1[SHARED$1] || setGlobal$1(SHARED$1, {});
-	var sharedStore$1 = store$2;
-	var shared$1 = createCommonjsModule$1(function (module) {
-	  (module.exports = function (key, value) {
-	    return sharedStore$1[key] || (sharedStore$1[key] = value !== undefined ? value : {});
-	  })('versions', []).push({
-	    version: '3.9.1',
-	    mode: 'pure',
-	    copyright: '© 2021 Denis Pushkarev (zloirock.ru)'
-	  });
-	});
-	var id$1 = 0;
-	var postfix$1 = Math.random();
-
-	var uid$1 = function uid(key) {
-	  return 'Symbol(' + String(key === undefined ? '' : key) + ')_' + (++id$1 + postfix$1).toString(36);
-	};
-
-	var engineIsNode$1 = classofRaw$1(global_1$1.process) == 'process';
-
-	var aFunction$1$1 = function aFunction$1(variable) {
-	  return typeof variable == 'function' ? variable : undefined;
-	};
-
-	var getBuiltIn$1 = function getBuiltIn(namespace, method) {
-	  return arguments.length < 2 ? aFunction$1$1(path$1[namespace]) || aFunction$1$1(global_1$1[namespace]) : path$1[namespace] && path$1[namespace][method] || global_1$1[namespace] && global_1$1[namespace][method];
-	};
-
-	var engineUserAgent$1 = getBuiltIn$1('navigator', 'userAgent') || '';
-	var process$4 = global_1$1.process;
-	var versions$1 = process$4 && process$4.versions;
-	var v8$1 = versions$1 && versions$1.v8;
-	var match$1, version$1;
-
-	if (v8$1) {
-	  match$1 = v8$1.split('.');
-	  version$1 = match$1[0] + match$1[1];
-	} else if (engineUserAgent$1) {
-	  match$1 = engineUserAgent$1.match(/Edge\/(\d+)/);
-
-	  if (!match$1 || match$1[1] >= 74) {
-	    match$1 = engineUserAgent$1.match(/Chrome\/(\d+)/);
-	    if (match$1) version$1 = match$1[1];
-	  }
-	}
-
-	var engineV8Version$1 = version$1 && +version$1;
-	var nativeSymbol$1 = !!getOwnPropertySymbols$2 && !fails$1(function () {
-	  /* global Symbol -- required for testing */
-	  return !symbol$4.sham && ( // Chrome 38 Symbol has incorrect toString conversion
-	  // Chrome 38-40 symbols are not inherited from DOM collections prototypes to instances
-	  engineIsNode$1 ? engineV8Version$1 === 38 : engineV8Version$1 > 37 && engineV8Version$1 < 41);
-	});
-	var useSymbolAsUid$1 = nativeSymbol$1
-	/* global Symbol -- safe */
-	&& !symbol$4.sham && _typeof2(iterator$4) == 'symbol';
-	var WellKnownSymbolsStore$2 = shared$1('wks');
-	var Symbol$1$1 = global_1$1.Symbol;
-	var createWellKnownSymbol$1 = useSymbolAsUid$1 ? Symbol$1$1 : Symbol$1$1 && Symbol$1$1.withoutSetter || uid$1;
-
-	var wellKnownSymbol$1 = function wellKnownSymbol(name) {
-	  if (!has$2(WellKnownSymbolsStore$2, name) || !(nativeSymbol$1 || typeof WellKnownSymbolsStore$2[name] == 'string')) {
-	    if (nativeSymbol$1 && has$2(Symbol$1$1, name)) {
-	      WellKnownSymbolsStore$2[name] = Symbol$1$1[name];
-	    } else {
-	      WellKnownSymbolsStore$2[name] = createWellKnownSymbol$1('Symbol.' + name);
-	    }
-	  }
-
-	  return WellKnownSymbolsStore$2[name];
-	};
-
-	var SPECIES$6 = wellKnownSymbol$1('species'); // `ArraySpeciesCreate` abstract operation
+	var SPECIES$6 = wellKnownSymbol$1('species'); // a part of `ArraySpeciesCreate` abstract operation
 	// https://tc39.es/ecma262/#sec-arrayspeciescreate
 
-	var arraySpeciesCreate$1 = function arraySpeciesCreate(originalArray, length) {
+	var arraySpeciesConstructor$1 = function arraySpeciesConstructor(originalArray) {
 	  var C;
 
 	  if (isArray$4(originalArray)) {
@@ -6708,11 +7112,17 @@
 	    }
 	  }
 
-	  return new (C === undefined ? Array : C)(length === 0 ? 0 : length);
+	  return C === undefined ? Array : C;
+	}; // `ArraySpeciesCreate` abstract operation
+	// https://tc39.es/ecma262/#sec-arrayspeciescreate
+
+
+	var arraySpeciesCreate$1 = function arraySpeciesCreate(originalArray, length) {
+	  return new (arraySpeciesConstructor$1(originalArray))(length === 0 ? 0 : length);
 	};
 
 	var createProperty$1 = function createProperty(object, key, value) {
-	  var propertyKey = toPrimitive$1(key);
+	  var propertyKey = toPropertyKey$1(key);
 	  if (propertyKey in object) objectDefineProperty$1.f(object, propertyKey, createPropertyDescriptor$1(0, value));else object[propertyKey] = value;
 	};
 
@@ -6897,12 +7307,14 @@
 	    }, 1);
 	  });
 	};
+	/* eslint-disable es/no-array-prototype-indexof -- required for testing */
+
 
 	var $indexOf$1 = indexOf$3(arrayIncludes$1);
 
 	var nativeIndexOf$1 = indexOf$3([]);
 
-	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context9 = [1]).call(_context9, 1, -0) < 0;
+	var NEGATIVE_ZERO$1 = !!nativeIndexOf$1 && 1 / indexOf$3(_context5 = [1]).call(_context5, 1, -0) < 0;
 	var STRICT_METHOD$5 = arrayMethodIsStrict$1('indexOf'); // `Array.prototype.indexOf` method
 	// https://tc39.es/ecma262/#sec-array.prototype.indexof
 
@@ -7289,26 +7701,30 @@
 
 	var enumBugKeys$1 = ['constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'toString', 'valueOf']; // `Object.keys` method
 	// https://tc39.es/ecma262/#sec-object.keys
+	// eslint-disable-next-line es/no-object-keys -- safe
 
 	var objectKeys$1 = keys$3 || function keys(O) {
 	  return objectKeysInternal$1(O, enumBugKeys$1);
-	};
+	}; // eslint-disable-next-line es/no-object-getownpropertysymbols -- safe
+
 
 	var f$3$1 = getOwnPropertySymbols$2;
 	var objectGetOwnPropertySymbols$1 = {
 	  f: f$3$1
-	};
-	var nativeAssign$1 = assign$4;
+	}; // eslint-disable-next-line es/no-object-assign -- safe
+
+	var $assign$1 = assign$4; // eslint-disable-next-line es/no-object-defineproperty -- required for testing
+
 	var defineProperty$8 = defineProperty$3; // `Object.assign` method
 	// https://tc39.es/ecma262/#sec-object.assign
 
-	var objectAssign$1 = !nativeAssign$1 || fails$1(function () {
-	  var _context10;
+	var objectAssign$1 = !$assign$1 || fails$1(function () {
+	  var _context6;
 
 	  // should have correct order of operations (Edge bug)
-	  if (descriptors$1 && nativeAssign$1({
+	  if (descriptors$1 && $assign$1({
 	    b: 1
-	  }, nativeAssign$1(defineProperty$8({}, 'a', {
+	  }, $assign$1(defineProperty$8({}, 'a', {
 	    enumerable: true,
 	    get: function get() {
 	      defineProperty$8(this, 'b', {
@@ -7321,19 +7737,18 @@
 	  })).b !== 1) return true; // should work with symbols and should have deterministic property order (V8 bug)
 
 	  var A = {};
-	  var B = {};
-	  /* global Symbol -- required for testing */
+	  var B = {}; // eslint-disable-next-line es/no-symbol -- safe
 
 	  var symbol = symbol$4();
 
 	  var alphabet = 'abcdefghijklmnopqrst';
 	  A[symbol] = 7;
 
-	  forEach$2(_context10 = alphabet.split('')).call(_context10, function (chr) {
+	  forEach$2(_context6 = alphabet.split('')).call(_context6, function (chr) {
 	    B[chr] = chr;
 	  });
 
-	  return nativeAssign$1({}, A)[symbol] != 7 || objectKeys$1(nativeAssign$1({}, B)).join('') != alphabet;
+	  return $assign$1({}, A)[symbol] != 7 || objectKeys$1($assign$1({}, B)).join('') != alphabet;
 	}) ? function assign(target, source) {
 	  // eslint-disable-line no-unused-vars -- required for `.length`
 	  var T = toObject$1(target);
@@ -7343,10 +7758,10 @@
 	  var propertyIsEnumerable = objectPropertyIsEnumerable$1.f;
 
 	  while (argumentsLength > index) {
-	    var _context11;
+	    var _context7;
 
 	    var S = indexedObject$1(arguments[index++]);
-	    var keys = getOwnPropertySymbols ? concat$2(_context11 = objectKeys$1(S)).call(_context11, getOwnPropertySymbols(S)) : objectKeys$1(S);
+	    var keys = getOwnPropertySymbols ? concat$2(_context7 = objectKeys$1(S)).call(_context7, getOwnPropertySymbols(S)) : objectKeys$1(S);
 	    var length = keys.length;
 	    var j = 0;
 	    var key;
@@ -7358,8 +7773,9 @@
 	  }
 
 	  return T;
-	} : nativeAssign$1; // `Object.assign` method
+	} : $assign$1; // `Object.assign` method
 	// https://tc39.es/ecma262/#sec-object.assign
+	// eslint-disable-next-line es/no-object-assign -- required for testing
 
 	_export$1({
 	  target: 'Object',
@@ -7897,246 +8313,33 @@
 	  };
 	}
 
-	var $stringify$2 = getBuiltIn$1('JSON', 'stringify');
-	var re$1 = /[\uD800-\uDFFF]/g;
-	var low$1 = /^[\uD800-\uDBFF]$/;
-	var hi$1 = /^[\uDC00-\uDFFF]$/;
-
-	var fix$1 = function fix(match, offset, string) {
-	  var prev = string.charAt(offset - 1);
-	  var next = string.charAt(offset + 1);
-
-	  if (low$1.test(match) && !hi$1.test(next) || hi$1.test(match) && !low$1.test(prev)) {
-	    return "\\u" + match.charCodeAt(0).toString(16);
-	  }
-
-	  return match;
-	};
-
-	var FORCED$1$1 = fails$1(function () {
-	  return $stringify$2("\uDF06\uD834") !== "\"\\udf06\\ud834\"" || $stringify$2("\uDEAD") !== "\"\\udead\"";
-	});
-
-	if ($stringify$2) {
-	  // `JSON.stringify` method
-	  // https://tc39.es/ecma262/#sec-json.stringify
-	  // https://github.com/tc39/proposal-well-formed-stringify
-	  _export$1({
-	    target: 'JSON',
-	    stat: true,
-	    forced: FORCED$1$1
-	  }, {
-	    // eslint-disable-next-line no-unused-vars -- required for `.length`
-	    stringify: function stringify(it, replacer, space) {
-	      var result = $stringify$2.apply(null, arguments);
-	      return typeof result == 'string' ? result.replace(re$1, fix$1) : result;
-	    }
-	  });
-	}
-
-	if (!path$1.JSON) path$1.JSON = {
-	  stringify: stringify$2
-	}; // eslint-disable-next-line no-unused-vars -- required for `.length`
-
-	var stringify$3 = function stringify(it, replacer, space) {
-	  return path$1.JSON.stringify.apply(null, arguments);
-	};
-
-	var stringify$1$1 = stringify$3;
-	var stringify$2$1 = stringify$1$1; // a string of all valid unicode whitespaces
-
-	var whitespaces$1 = "\t\n\x0B\f\r \xA0\u1680\u2000\u2001\u2002" + "\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF";
-	var whitespace$1 = '[' + whitespaces$1 + ']';
-	var ltrim$1 = RegExp('^' + whitespace$1 + whitespace$1 + '*');
-	var rtrim$1 = RegExp(whitespace$1 + whitespace$1 + '*$'); // `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
-
-	var createMethod$1$1 = function createMethod$1(TYPE) {
-	  return function ($this) {
-	    var string = String(requireObjectCoercible$1($this));
-	    if (TYPE & 1) string = string.replace(ltrim$1, '');
-	    if (TYPE & 2) string = string.replace(rtrim$1, '');
-	    return string;
-	  };
-	};
-
-	var stringTrim$1 = {
-	  // `String.prototype.{ trimLeft, trimStart }` methods
-	  // https://tc39.es/ecma262/#sec-string.prototype.trimstart
-	  start: createMethod$1$1(1),
-	  // `String.prototype.{ trimRight, trimEnd }` methods
-	  // https://tc39.es/ecma262/#sec-string.prototype.trimend
-	  end: createMethod$1$1(2),
-	  // `String.prototype.trim` method
-	  // https://tc39.es/ecma262/#sec-string.prototype.trim
-	  trim: createMethod$1$1(3)
-	};
-	var non$1 = "\u200B\x85\u180E"; // check that a method works with the correct list
-	// of whitespaces and has a correct name
-
-	var stringTrimForced$1 = function stringTrimForced(METHOD_NAME) {
-	  return fails$1(function () {
-	    return !!whitespaces$1[METHOD_NAME]() || non$1[METHOD_NAME]() != non$1 || whitespaces$1[METHOD_NAME].name !== METHOD_NAME;
-	  });
-	};
-
-	var $trim$1 = trim$3(stringTrim$1); // `String.prototype.trim` method
-	// https://tc39.es/ecma262/#sec-string.prototype.trim
-
+	var FAILS_ON_PRIMITIVES$5 = fails$1(function () {
+	  objectKeys$1(1);
+	}); // `Object.keys` method
+	// https://tc39.es/ecma262/#sec-object.keys
 
 	_export$1({
-	  target: 'String',
-	  proto: true,
-	  forced: stringTrimForced$1('trim')
+	  target: 'Object',
+	  stat: true,
+	  forced: FAILS_ON_PRIMITIVES$5
 	}, {
-	  trim: function trim() {
-	    return $trim$1(this);
+	  keys: function keys(it) {
+	    return objectKeys$1(toObject$1(it));
 	  }
 	});
 
-	var trim$5 = trim$3(entryVirtual$1('String'));
+	var keys$7 = keys$6(path$1.Object);
 
-	var iterators$1 = {};
-	var functionToString$1 = Function.toString; // this helper broken in `3.4.1-3.4.4`, so we can't use `shared` helper
+	var keys$1$1 = keys$7;
+	var keys$2$1 = keys$1$1;
 
-	if (typeof sharedStore$1.inspectSource != 'function') {
-	  sharedStore$1.inspectSource = function (it) {
-	    return functionToString$1.call(it);
-	  };
-	}
-
-	var inspectSource$1 = sharedStore$1.inspectSource;
-	var WeakMap$2 = global_1$1.WeakMap;
-	var nativeWeakMap$1 = typeof WeakMap$2 === 'function' && /native code/.test(inspectSource$1(WeakMap$2));
-	var keys$7 = shared$1('keys');
-
-	var sharedKey$1 = function sharedKey(key) {
-	  return keys$7[key] || (keys$7[key] = uid$1(key));
-	};
-
-	var WeakMap$1$1 = global_1$1.WeakMap;
-	var set$2, get$1, has$1$1;
-
-	var enforce$1 = function enforce(it) {
-	  return has$1$1(it) ? get$1(it) : set$2(it, {});
-	};
-
-	var getterFor$1 = function getterFor(TYPE) {
-	  return function (it) {
-	    var state;
-
-	    if (!isObject$1(it) || (state = get$1(it)).type !== TYPE) {
-	      throw TypeError('Incompatible receiver, ' + TYPE + ' required');
-	    }
-
-	    return state;
-	  };
-	};
-
-	if (nativeWeakMap$1) {
-	  var store$1$1 = sharedStore$1.state || (sharedStore$1.state = new WeakMap$1$1());
-	  var wmget$1 = store$1$1.get;
-	  var wmhas$1 = store$1$1.has;
-	  var wmset$1 = store$1$1.set;
-
-	  set$2 = function set(it, metadata) {
-	    metadata.facade = it;
-	    wmset$1.call(store$1$1, it, metadata);
-	    return metadata;
-	  };
-
-	  get$1 = function get(it) {
-	    return wmget$1.call(store$1$1, it) || {};
-	  };
-
-	  has$1$1 = function has$1(it) {
-	    return wmhas$1.call(store$1$1, it);
-	  };
-	} else {
-	  var STATE$1 = sharedKey$1('state');
-	  hiddenKeys$2[STATE$1] = true;
-
-	  set$2 = function set(it, metadata) {
-	    metadata.facade = it;
-	    createNonEnumerableProperty$1(it, STATE$1, metadata);
-	    return metadata;
-	  };
-
-	  get$1 = function get(it) {
-	    return has$2(it, STATE$1) ? it[STATE$1] : {};
-	  };
-
-	  has$1$1 = function has$1(it) {
-	    return has$2(it, STATE$1);
-	  };
-	}
-
-	var internalState$1 = {
-	  set: set$2,
-	  get: get$1,
-	  has: has$1$1,
-	  enforce: enforce$1,
-	  getterFor: getterFor$1
-	};
-	var correctPrototypeGetter$1 = !fails$1(function () {
-	  function F() {
-	    /* empty */
-	  }
-
-	  F.prototype.constructor = null;
-	  return getPrototypeOf$5(new F()) !== F.prototype;
-	});
-	var IE_PROTO$2 = sharedKey$1('IE_PROTO');
-	var ObjectPrototype$2 = Object.prototype; // `Object.getPrototypeOf` method
-	// https://tc39.es/ecma262/#sec-object.getprototypeof
-
-	var objectGetPrototypeOf$1 = correctPrototypeGetter$1 ? getPrototypeOf$5 : function (O) {
-	  O = toObject$1(O);
-	  if (has$2(O, IE_PROTO$2)) return O[IE_PROTO$2];
-
-	  if (typeof O.constructor == 'function' && O instanceof O.constructor) {
-	    return O.constructor.prototype;
-	  }
-
-	  return O instanceof Object ? ObjectPrototype$2 : null;
-	};
-	var ITERATOR$7 = wellKnownSymbol$1('iterator');
-	var BUGGY_SAFARI_ITERATORS$2 = false;
-
-	var returnThis$3 = function returnThis() {
-	  return this;
-	}; // `%IteratorPrototype%` object
-	// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
-
-
-	var IteratorPrototype$3, PrototypeOfArrayIteratorPrototype$1, arrayIterator$1;
-
-	if (keys$6([])) {
-	  var _context12;
-
-	  arrayIterator$1 = keys$6(_context12 = []).call(_context12); // Safari 8 has buggy iterators w/o `next`
-
-	  if (!('next' in arrayIterator$1)) BUGGY_SAFARI_ITERATORS$2 = true;else {
-	    PrototypeOfArrayIteratorPrototype$1 = objectGetPrototypeOf$1(objectGetPrototypeOf$1(arrayIterator$1));
-	    if (PrototypeOfArrayIteratorPrototype$1 !== Object.prototype) IteratorPrototype$3 = PrototypeOfArrayIteratorPrototype$1;
-	  }
-	}
-
-	var NEW_ITERATOR_PROTOTYPE$1 = IteratorPrototype$3 == undefined || fails$1(function () {
-	  var test = {}; // FF44- legacy iterators case
-
-	  return IteratorPrototype$3[ITERATOR$7].call(test) !== test;
-	});
-	if (NEW_ITERATOR_PROTOTYPE$1) IteratorPrototype$3 = {}; // 25.1.2.1.1 %IteratorPrototype%[@@iterator]()
-
-	if (NEW_ITERATOR_PROTOTYPE$1 && !has$2(IteratorPrototype$3, ITERATOR$7)) {
-	  createNonEnumerableProperty$1(IteratorPrototype$3, ITERATOR$7, returnThis$3);
-	}
-
-	var iteratorsCore$1 = {
-	  IteratorPrototype: IteratorPrototype$3,
-	  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS$2
+	var toString_1$1 = function toString_1(argument) {
+	  if (isSymbol$1(argument)) throw TypeError('Cannot convert a Symbol value to a string');
+	  return String(argument);
 	}; // `Object.defineProperties` method
 	// https://tc39.es/ecma262/#sec-object.defineproperties
+	// eslint-disable-next-line es/no-object-defineproperties -- safe
+
 
 	var objectDefineProperties$1 = descriptors$1 ? defineProperties$1 : function defineProperties(O, Properties) {
 	  anObject$1(O);
@@ -8152,11 +8355,19 @@
 	  return O;
 	};
 	var html$1 = getBuiltIn$1('document', 'documentElement');
+	var keys$3$1 = shared$1('keys');
+
+	var sharedKey$1 = function sharedKey(key) {
+	  return keys$3$1[key] || (keys$3$1[key] = uid$1(key));
+	};
+	/* global ActiveXObject -- old IE, WSH */
+
+
 	var GT$1 = '>';
 	var LT$1 = '<';
 	var PROTOTYPE$2 = 'prototype';
 	var SCRIPT$1 = 'script';
-	var IE_PROTO$1$1 = sharedKey$1('IE_PROTO');
+	var IE_PROTO$2 = sharedKey$1('IE_PROTO');
 
 	var EmptyConstructor$1 = function EmptyConstructor() {
 	  /* empty */
@@ -8202,13 +8413,14 @@
 
 	var _NullProtoObject = function NullProtoObject() {
 	  try {
-	    /* global ActiveXObject -- old IE */
-	    activeXDocument$1 = document.domain && new ActiveXObject('htmlfile');
+	    activeXDocument$1 = new ActiveXObject('htmlfile');
 	  } catch (error) {
 	    /* ignore */
 	  }
 
-	  _NullProtoObject = activeXDocument$1 ? NullProtoObjectViaActiveX$1(activeXDocument$1) : NullProtoObjectViaIFrame$1();
+	  _NullProtoObject = typeof document != 'undefined' ? document.domain && activeXDocument$1 ? NullProtoObjectViaActiveX$1(activeXDocument$1) // old IE
+	  : NullProtoObjectViaIFrame$1() : NullProtoObjectViaActiveX$1(activeXDocument$1); // WSH
+
 	  var length = enumBugKeys$1.length;
 
 	  while (length--) {
@@ -8218,7 +8430,7 @@
 	  return _NullProtoObject();
 	};
 
-	hiddenKeys$2[IE_PROTO$1$1] = true; // `Object.create` method
+	hiddenKeys$2[IE_PROTO$2] = true; // `Object.create` method
 	// https://tc39.es/ecma262/#sec-object.create
 
 	var objectCreate$1 = create$4 || function create(O, Properties) {
@@ -8229,10 +8441,63 @@
 	    result = new EmptyConstructor$1();
 	    EmptyConstructor$1[PROTOTYPE$2] = null; // add "__proto__" for Object.getPrototypeOf polyfill
 
-	    result[IE_PROTO$1$1] = O;
+	    result[IE_PROTO$2] = O;
 	  } else result = _NullProtoObject();
 
 	  return Properties === undefined ? result : objectDefineProperties$1(result, Properties);
+	};
+
+	var hiddenKeys$1$1 = concat$2(enumBugKeys$1).call(enumBugKeys$1, 'length', 'prototype'); // `Object.getOwnPropertyNames` method
+	// https://tc39.es/ecma262/#sec-object.getownpropertynames
+	// eslint-disable-next-line es/no-object-getownpropertynames -- safe
+
+
+	var f$4$1 = getOwnPropertyNames$3 || function getOwnPropertyNames(O) {
+	  return objectKeysInternal$1(O, hiddenKeys$1$1);
+	};
+
+	var objectGetOwnPropertyNames$1 = {
+	  f: f$4$1
+	};
+	/* eslint-disable es/no-object-getownpropertynames -- safe */
+
+	var $getOwnPropertyNames$2 = objectGetOwnPropertyNames$1.f;
+	var toString$1$1 = {}.toString;
+	var windowNames$1 = (typeof window === "undefined" ? "undefined" : _typeof2(window)) == 'object' && window && getOwnPropertyNames$3 ? getOwnPropertyNames$3(window) : [];
+
+	var getWindowNames$1 = function getWindowNames(it) {
+	  try {
+	    return $getOwnPropertyNames$2(it);
+	  } catch (error) {
+	    return slice$4(windowNames$1).call(windowNames$1);
+	  }
+	}; // fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
+
+
+	var f$5$1 = function getOwnPropertyNames(it) {
+	  return windowNames$1 && toString$1$1.call(it) == '[object Window]' ? getWindowNames$1(it) : $getOwnPropertyNames$2(toIndexedObject$1(it));
+	};
+
+	var objectGetOwnPropertyNamesExternal$1 = {
+	  f: f$5$1
+	};
+
+	var redefine$1 = function redefine(target, key, value, options) {
+	  if (options && options.enumerable) target[key] = value;else createNonEnumerableProperty$1(target, key, value);
+	};
+
+	var f$6$1 = wellKnownSymbol$1;
+	var wellKnownSymbolWrapped$1 = {
+	  f: f$6$1
+	};
+	var defineProperty$1$1 = objectDefineProperty$1.f;
+
+	var defineWellKnownSymbol$1 = function defineWellKnownSymbol(NAME) {
+	  var _Symbol2 = path$1.Symbol || (path$1.Symbol = {});
+
+	  if (!has$2(_Symbol2, NAME)) defineProperty$1$1(_Symbol2, NAME, {
+	    value: wellKnownSymbolWrapped$1.f(NAME)
+	  });
 	};
 
 	var TO_STRING_TAG$4 = wellKnownSymbol$1('toStringTag');
@@ -8266,7 +8531,7 @@
 	var objectToString$1 = toStringTagSupport$1 ? {}.toString : function toString() {
 	  return '[object ' + classof$1(this) + ']';
 	};
-	var defineProperty$1$1 = objectDefineProperty$1.f;
+	var defineProperty$2$1 = objectDefineProperty$1.f;
 	var TO_STRING_TAG$2$1 = wellKnownSymbol$1('toStringTag');
 
 	var setToStringTag$1 = function setToStringTag(it, TAG, STATIC, SET_METHOD) {
@@ -8274,7 +8539,7 @@
 	    var target = STATIC ? it : it.prototype;
 
 	    if (!has$2(target, TO_STRING_TAG$2$1)) {
-	      defineProperty$1$1(target, TO_STRING_TAG$2$1, {
+	      defineProperty$2$1(target, TO_STRING_TAG$2$1, {
 	        configurable: true,
 	        value: TAG
 	      });
@@ -8286,6 +8551,621 @@
 	  }
 	};
 
+	var functionToString$1 = Function.toString; // this helper broken in `core-js@3.4.1-3.4.4`, so we can't use `shared` helper
+
+	if (typeof sharedStore$1.inspectSource != 'function') {
+	  sharedStore$1.inspectSource = function (it) {
+	    return functionToString$1.call(it);
+	  };
+	}
+
+	var inspectSource$1 = sharedStore$1.inspectSource;
+	var WeakMap$2 = global_1$1.WeakMap;
+	var nativeWeakMap$1 = typeof WeakMap$2 === 'function' && /native code/.test(inspectSource$1(WeakMap$2));
+	var OBJECT_ALREADY_INITIALIZED$1 = 'Object already initialized';
+	var WeakMap$1$1 = global_1$1.WeakMap;
+	var set$2, get$1, has$1$1;
+
+	var enforce$1 = function enforce(it) {
+	  return has$1$1(it) ? get$1(it) : set$2(it, {});
+	};
+
+	var getterFor$1 = function getterFor(TYPE) {
+	  return function (it) {
+	    var state;
+
+	    if (!isObject$1(it) || (state = get$1(it)).type !== TYPE) {
+	      throw TypeError('Incompatible receiver, ' + TYPE + ' required');
+	    }
+
+	    return state;
+	  };
+	};
+
+	if (nativeWeakMap$1 || sharedStore$1.state) {
+	  var store$1$1 = sharedStore$1.state || (sharedStore$1.state = new WeakMap$1$1());
+	  var wmget$1 = store$1$1.get;
+	  var wmhas$1 = store$1$1.has;
+	  var wmset$1 = store$1$1.set;
+
+	  set$2 = function set(it, metadata) {
+	    if (wmhas$1.call(store$1$1, it)) throw new TypeError(OBJECT_ALREADY_INITIALIZED$1);
+	    metadata.facade = it;
+	    wmset$1.call(store$1$1, it, metadata);
+	    return metadata;
+	  };
+
+	  get$1 = function get(it) {
+	    return wmget$1.call(store$1$1, it) || {};
+	  };
+
+	  has$1$1 = function has$1(it) {
+	    return wmhas$1.call(store$1$1, it);
+	  };
+	} else {
+	  var STATE$1 = sharedKey$1('state');
+	  hiddenKeys$2[STATE$1] = true;
+
+	  set$2 = function set(it, metadata) {
+	    if (has$2(it, STATE$1)) throw new TypeError(OBJECT_ALREADY_INITIALIZED$1);
+	    metadata.facade = it;
+	    createNonEnumerableProperty$1(it, STATE$1, metadata);
+	    return metadata;
+	  };
+
+	  get$1 = function get(it) {
+	    return has$2(it, STATE$1) ? it[STATE$1] : {};
+	  };
+
+	  has$1$1 = function has$1(it) {
+	    return has$2(it, STATE$1);
+	  };
+	}
+
+	var internalState$1 = {
+	  set: set$2,
+	  get: get$1,
+	  has: has$1$1,
+	  enforce: enforce$1,
+	  getterFor: getterFor$1
+	};
+	var push$1 = [].push; // `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterReject }` methods implementation
+
+	var createMethod$1$1 = function createMethod$1(TYPE) {
+	  var IS_MAP = TYPE == 1;
+	  var IS_FILTER = TYPE == 2;
+	  var IS_SOME = TYPE == 3;
+	  var IS_EVERY = TYPE == 4;
+	  var IS_FIND_INDEX = TYPE == 6;
+	  var IS_FILTER_REJECT = TYPE == 7;
+	  var NO_HOLES = TYPE == 5 || IS_FIND_INDEX;
+	  return function ($this, callbackfn, that, specificCreate) {
+	    var O = toObject$1($this);
+	    var self = indexedObject$1(O);
+	    var boundFunction = functionBindContext$1(callbackfn, that, 3);
+	    var length = toLength$1(self.length);
+	    var index = 0;
+	    var create = specificCreate || arraySpeciesCreate$1;
+	    var target = IS_MAP ? create($this, length) : IS_FILTER || IS_FILTER_REJECT ? create($this, 0) : undefined;
+	    var value, result;
+
+	    for (; length > index; index++) {
+	      if (NO_HOLES || index in self) {
+	        value = self[index];
+	        result = boundFunction(value, index, O);
+
+	        if (TYPE) {
+	          if (IS_MAP) target[index] = result; // map
+	          else if (result) switch (TYPE) {
+	            case 3:
+	              return true;
+	            // some
+
+	            case 5:
+	              return value;
+	            // find
+
+	            case 6:
+	              return index;
+	            // findIndex
+
+	            case 2:
+	              push$1.call(target, value);
+	            // filter
+	          } else switch (TYPE) {
+	            case 4:
+	              return false;
+	            // every
+
+	            case 7:
+	              push$1.call(target, value);
+	            // filterReject
+	          }
+	        }
+	      }
+	    }
+
+	    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
+	  };
+	};
+
+	var arrayIteration$1 = {
+	  // `Array.prototype.forEach` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.foreach
+	  forEach: createMethod$1$1(0),
+	  // `Array.prototype.map` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.map
+	  map: createMethod$1$1(1),
+	  // `Array.prototype.filter` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.filter
+	  filter: createMethod$1$1(2),
+	  // `Array.prototype.some` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.some
+	  some: createMethod$1$1(3),
+	  // `Array.prototype.every` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.every
+	  every: createMethod$1$1(4),
+	  // `Array.prototype.find` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.find
+	  find: createMethod$1$1(5),
+	  // `Array.prototype.findIndex` method
+	  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
+	  findIndex: createMethod$1$1(6),
+	  // `Array.prototype.filterReject` method
+	  // https://github.com/tc39/proposal-array-filtering
+	  filterReject: createMethod$1$1(7)
+	};
+
+	var $forEach$2 = forEach$2(arrayIteration$1);
+
+	var HIDDEN$1 = sharedKey$1('hidden');
+	var SYMBOL$1 = 'Symbol';
+	var PROTOTYPE$1$1 = 'prototype';
+	var TO_PRIMITIVE$1$1 = wellKnownSymbol$1('toPrimitive');
+	var setInternalState$6 = internalState$1.set;
+	var getInternalState$4 = internalState$1.getterFor(SYMBOL$1);
+	var ObjectPrototype$2 = Object[PROTOTYPE$1$1];
+	var $Symbol$1 = global_1$1.Symbol;
+	var $stringify$2 = getBuiltIn$1('JSON', 'stringify');
+	var nativeGetOwnPropertyDescriptor$2 = objectGetOwnPropertyDescriptor$1.f;
+	var nativeDefineProperty$1 = objectDefineProperty$1.f;
+	var nativeGetOwnPropertyNames$1 = objectGetOwnPropertyNamesExternal$1.f;
+	var nativePropertyIsEnumerable$1 = objectPropertyIsEnumerable$1.f;
+	var AllSymbols$1 = shared$1('symbols');
+	var ObjectPrototypeSymbols$1 = shared$1('op-symbols');
+	var StringToSymbolRegistry$1 = shared$1('string-to-symbol-registry');
+	var SymbolToStringRegistry$1 = shared$1('symbol-to-string-registry');
+	var WellKnownSymbolsStore$1$1 = shared$1('wks');
+	var QObject$1 = global_1$1.QObject; // Don't use setters in Qt Script, https://github.com/zloirock/core-js/issues/173
+
+	var USE_SETTER$1 = !QObject$1 || !QObject$1[PROTOTYPE$1$1] || !QObject$1[PROTOTYPE$1$1].findChild; // fallback for old Android, https://code.google.com/p/v8/issues/detail?id=687
+
+	var setSymbolDescriptor$1 = descriptors$1 && fails$1(function () {
+	  return objectCreate$1(nativeDefineProperty$1({}, 'a', {
+	    get: function get() {
+	      return nativeDefineProperty$1(this, 'a', {
+	        value: 7
+	      }).a;
+	    }
+	  })).a != 7;
+	}) ? function (O, P, Attributes) {
+	  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor$2(ObjectPrototype$2, P);
+	  if (ObjectPrototypeDescriptor) delete ObjectPrototype$2[P];
+	  nativeDefineProperty$1(O, P, Attributes);
+
+	  if (ObjectPrototypeDescriptor && O !== ObjectPrototype$2) {
+	    nativeDefineProperty$1(ObjectPrototype$2, P, ObjectPrototypeDescriptor);
+	  }
+	} : nativeDefineProperty$1;
+
+	var wrap$1$1 = function wrap$1(tag, description) {
+	  var symbol = AllSymbols$1[tag] = objectCreate$1($Symbol$1[PROTOTYPE$1$1]);
+	  setInternalState$6(symbol, {
+	    type: SYMBOL$1,
+	    tag: tag,
+	    description: description
+	  });
+	  if (!descriptors$1) symbol.description = description;
+	  return symbol;
+	};
+
+	var $defineProperty$1$1 = function defineProperty(O, P, Attributes) {
+	  if (O === ObjectPrototype$2) $defineProperty$1$1(ObjectPrototypeSymbols$1, P, Attributes);
+	  anObject$1(O);
+	  var key = toPropertyKey$1(P);
+	  anObject$1(Attributes);
+
+	  if (has$2(AllSymbols$1, key)) {
+	    if (!Attributes.enumerable) {
+	      if (!has$2(O, HIDDEN$1)) nativeDefineProperty$1(O, HIDDEN$1, createPropertyDescriptor$1(1, {}));
+	      O[HIDDEN$1][key] = true;
+	    } else {
+	      if (has$2(O, HIDDEN$1) && O[HIDDEN$1][key]) O[HIDDEN$1][key] = false;
+	      Attributes = objectCreate$1(Attributes, {
+	        enumerable: createPropertyDescriptor$1(0, false)
+	      });
+	    }
+
+	    return setSymbolDescriptor$1(O, key, Attributes);
+	  }
+
+	  return nativeDefineProperty$1(O, key, Attributes);
+	};
+
+	var $defineProperties$1 = function defineProperties(O, Properties) {
+	  var _context8;
+
+	  anObject$1(O);
+	  var properties = toIndexedObject$1(Properties);
+
+	  var keys = concat$2(_context8 = objectKeys$1(properties)).call(_context8, $getOwnPropertySymbols$1(properties));
+
+	  $forEach$2(keys, function (key) {
+	    if (!descriptors$1 || $propertyIsEnumerable$1$1.call(properties, key)) $defineProperty$1$1(O, key, properties[key]);
+	  });
+	  return O;
+	};
+
+	var $create$1 = function create(O, Properties) {
+	  return Properties === undefined ? objectCreate$1(O) : $defineProperties$1(objectCreate$1(O), Properties);
+	};
+
+	var $propertyIsEnumerable$1$1 = function propertyIsEnumerable(V) {
+	  var P = toPropertyKey$1(V);
+	  var enumerable = nativePropertyIsEnumerable$1.call(this, P);
+	  if (this === ObjectPrototype$2 && has$2(AllSymbols$1, P) && !has$2(ObjectPrototypeSymbols$1, P)) return false;
+	  return enumerable || !has$2(this, P) || !has$2(AllSymbols$1, P) || has$2(this, HIDDEN$1) && this[HIDDEN$1][P] ? enumerable : true;
+	};
+
+	var $getOwnPropertyDescriptor$1$1 = function getOwnPropertyDescriptor(O, P) {
+	  var it = toIndexedObject$1(O);
+	  var key = toPropertyKey$1(P);
+	  if (it === ObjectPrototype$2 && has$2(AllSymbols$1, key) && !has$2(ObjectPrototypeSymbols$1, key)) return;
+	  var descriptor = nativeGetOwnPropertyDescriptor$2(it, key);
+
+	  if (descriptor && has$2(AllSymbols$1, key) && !(has$2(it, HIDDEN$1) && it[HIDDEN$1][key])) {
+	    descriptor.enumerable = true;
+	  }
+
+	  return descriptor;
+	};
+
+	var $getOwnPropertyNames$1$1 = function getOwnPropertyNames(O) {
+	  var names = nativeGetOwnPropertyNames$1(toIndexedObject$1(O));
+	  var result = [];
+	  $forEach$2(names, function (key) {
+	    if (!has$2(AllSymbols$1, key) && !has$2(hiddenKeys$2, key)) result.push(key);
+	  });
+	  return result;
+	};
+
+	var $getOwnPropertySymbols$1 = function getOwnPropertySymbols(O) {
+	  var IS_OBJECT_PROTOTYPE = O === ObjectPrototype$2;
+	  var names = nativeGetOwnPropertyNames$1(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols$1 : toIndexedObject$1(O));
+	  var result = [];
+	  $forEach$2(names, function (key) {
+	    if (has$2(AllSymbols$1, key) && (!IS_OBJECT_PROTOTYPE || has$2(ObjectPrototype$2, key))) {
+	      result.push(AllSymbols$1[key]);
+	    }
+	  });
+	  return result;
+	}; // `Symbol` constructor
+	// https://tc39.es/ecma262/#sec-symbol-constructor
+
+
+	if (!nativeSymbol$1) {
+	  $Symbol$1 = function _Symbol3() {
+	    if (this instanceof $Symbol$1) throw TypeError('Symbol is not a constructor');
+	    var description = !arguments.length || arguments[0] === undefined ? undefined : toString_1$1(arguments[0]);
+	    var tag = uid$1(description);
+
+	    var setter = function setter(value) {
+	      if (this === ObjectPrototype$2) setter.call(ObjectPrototypeSymbols$1, value);
+	      if (has$2(this, HIDDEN$1) && has$2(this[HIDDEN$1], tag)) this[HIDDEN$1][tag] = false;
+	      setSymbolDescriptor$1(this, tag, createPropertyDescriptor$1(1, value));
+	    };
+
+	    if (descriptors$1 && USE_SETTER$1) setSymbolDescriptor$1(ObjectPrototype$2, tag, {
+	      configurable: true,
+	      set: setter
+	    });
+	    return wrap$1$1(tag, description);
+	  };
+
+	  redefine$1($Symbol$1[PROTOTYPE$1$1], 'toString', function toString() {
+	    return getInternalState$4(this).tag;
+	  });
+	  redefine$1($Symbol$1, 'withoutSetter', function (description) {
+	    return wrap$1$1(uid$1(description), description);
+	  });
+	  objectPropertyIsEnumerable$1.f = $propertyIsEnumerable$1$1;
+	  objectDefineProperty$1.f = $defineProperty$1$1;
+	  objectGetOwnPropertyDescriptor$1.f = $getOwnPropertyDescriptor$1$1;
+	  objectGetOwnPropertyNames$1.f = objectGetOwnPropertyNamesExternal$1.f = $getOwnPropertyNames$1$1;
+	  objectGetOwnPropertySymbols$1.f = $getOwnPropertySymbols$1;
+
+	  wellKnownSymbolWrapped$1.f = function (name) {
+	    return wrap$1$1(wellKnownSymbol$1(name), name);
+	  };
+
+	  if (descriptors$1) {
+	    // https://github.com/tc39/proposal-Symbol-description
+	    nativeDefineProperty$1($Symbol$1[PROTOTYPE$1$1], 'description', {
+	      configurable: true,
+	      get: function description() {
+	        return getInternalState$4(this).description;
+	      }
+	    });
+	  }
+	}
+
+	_export$1({
+	  global: true,
+	  wrap: true,
+	  forced: !nativeSymbol$1,
+	  sham: !nativeSymbol$1
+	}, {
+	  Symbol: $Symbol$1
+	});
+
+	$forEach$2(objectKeys$1(WellKnownSymbolsStore$1$1), function (name) {
+	  defineWellKnownSymbol$1(name);
+	});
+
+	_export$1({
+	  target: SYMBOL$1,
+	  stat: true,
+	  forced: !nativeSymbol$1
+	}, {
+	  // `Symbol.for` method
+	  // https://tc39.es/ecma262/#sec-symbol.for
+	  'for': function _for(key) {
+	    var string = toString_1$1(key);
+	    if (has$2(StringToSymbolRegistry$1, string)) return StringToSymbolRegistry$1[string];
+	    var symbol = $Symbol$1(string);
+	    StringToSymbolRegistry$1[string] = symbol;
+	    SymbolToStringRegistry$1[symbol] = string;
+	    return symbol;
+	  },
+	  // `Symbol.keyFor` method
+	  // https://tc39.es/ecma262/#sec-symbol.keyfor
+	  keyFor: function keyFor(sym) {
+	    if (!isSymbol$1(sym)) throw TypeError(sym + ' is not a symbol');
+	    if (has$2(SymbolToStringRegistry$1, sym)) return SymbolToStringRegistry$1[sym];
+	  },
+	  useSetter: function useSetter() {
+	    USE_SETTER$1 = true;
+	  },
+	  useSimple: function useSimple() {
+	    USE_SETTER$1 = false;
+	  }
+	});
+
+	_export$1({
+	  target: 'Object',
+	  stat: true,
+	  forced: !nativeSymbol$1,
+	  sham: !descriptors$1
+	}, {
+	  // `Object.create` method
+	  // https://tc39.es/ecma262/#sec-object.create
+	  create: $create$1,
+	  // `Object.defineProperty` method
+	  // https://tc39.es/ecma262/#sec-object.defineproperty
+	  defineProperty: $defineProperty$1$1,
+	  // `Object.defineProperties` method
+	  // https://tc39.es/ecma262/#sec-object.defineproperties
+	  defineProperties: $defineProperties$1,
+	  // `Object.getOwnPropertyDescriptor` method
+	  // https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
+	  getOwnPropertyDescriptor: $getOwnPropertyDescriptor$1$1
+	});
+
+	_export$1({
+	  target: 'Object',
+	  stat: true,
+	  forced: !nativeSymbol$1
+	}, {
+	  // `Object.getOwnPropertyNames` method
+	  // https://tc39.es/ecma262/#sec-object.getownpropertynames
+	  getOwnPropertyNames: $getOwnPropertyNames$1$1,
+	  // `Object.getOwnPropertySymbols` method
+	  // https://tc39.es/ecma262/#sec-object.getownpropertysymbols
+	  getOwnPropertySymbols: $getOwnPropertySymbols$1
+	}); // Chrome 38 and 39 `Object.getOwnPropertySymbols` fails on primitives
+	// https://bugs.chromium.org/p/v8/issues/detail?id=3443
+
+
+	_export$1({
+	  target: 'Object',
+	  stat: true,
+	  forced: fails$1(function () {
+	    objectGetOwnPropertySymbols$1.f(1);
+	  })
+	}, {
+	  getOwnPropertySymbols: function getOwnPropertySymbols(it) {
+	    return objectGetOwnPropertySymbols$1.f(toObject$1(it));
+	  }
+	}); // `JSON.stringify` method behavior with symbols
+	// https://tc39.es/ecma262/#sec-json.stringify
+
+
+	if ($stringify$2) {
+	  var FORCED_JSON_STRINGIFY$1 = !nativeSymbol$1 || fails$1(function () {
+	    var symbol = $Symbol$1(); // MS Edge converts symbol values to JSON as {}
+
+	    return $stringify$2([symbol]) != '[null]' // WebKit converts symbol values to JSON as null
+	    || $stringify$2({
+	      a: symbol
+	    }) != '{}' // V8 throws on boxed symbols
+	    || $stringify$2(Object(symbol)) != '{}';
+	  });
+
+	  _export$1({
+	    target: 'JSON',
+	    stat: true,
+	    forced: FORCED_JSON_STRINGIFY$1
+	  }, {
+	    // eslint-disable-next-line no-unused-vars -- required for `.length`
+	    stringify: function stringify(it, replacer, space) {
+	      var args = [it];
+	      var index = 1;
+	      var $replacer;
+
+	      while (arguments.length > index) {
+	        args.push(arguments[index++]);
+	      }
+
+	      $replacer = replacer;
+	      if (!isObject$1(replacer) && it === undefined || isSymbol$1(it)) return; // IE8 returns string on undefined
+
+	      if (!isArray$4(replacer)) replacer = function replacer(key, value) {
+	        if (typeof $replacer == 'function') value = $replacer.call(this, key, value);
+	        if (!isSymbol$1(value)) return value;
+	      };
+	      args[1] = replacer;
+	      return $stringify$2.apply(null, args);
+	    }
+	  });
+	} // `Symbol.prototype[@@toPrimitive]` method
+	// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
+
+
+	if (!$Symbol$1[PROTOTYPE$1$1][TO_PRIMITIVE$1$1]) {
+	  createNonEnumerableProperty$1($Symbol$1[PROTOTYPE$1$1], TO_PRIMITIVE$1$1, $Symbol$1[PROTOTYPE$1$1].valueOf);
+	} // `Symbol.prototype[@@toStringTag]` property
+	// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
+
+
+	setToStringTag$1($Symbol$1, SYMBOL$1);
+	hiddenKeys$2[HIDDEN$1] = true;
+	var getOwnPropertySymbols$3 = path$1.Object.getOwnPropertySymbols;
+	var getOwnPropertySymbols$1$1 = getOwnPropertySymbols$3;
+	var getOwnPropertySymbols$2$1 = getOwnPropertySymbols$1$1;
+
+	var $filter$1 = filter$2(arrayIteration$1);
+
+	var HAS_SPECIES_SUPPORT$1$1 = arrayMethodHasSpeciesSupport$1('filter'); // `Array.prototype.filter` method
+	// https://tc39.es/ecma262/#sec-array.prototype.filter
+	// with adding support of @@species
+
+	_export$1({
+	  target: 'Array',
+	  proto: true,
+	  forced: !HAS_SPECIES_SUPPORT$1$1
+	}, {
+	  filter: function filter(callbackfn
+	  /* , thisArg */
+	  ) {
+	    return $filter$1(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+	  }
+	});
+
+	var filter$3 = filter$2(entryVirtual$1('Array'));
+
+	var ArrayPrototype$3$1 = Array.prototype;
+
+	var filter_1$1 = function filter_1(it) {
+	  var own = filter$2(it);
+
+	  return it === ArrayPrototype$3$1 || it instanceof Array && own === filter$2(ArrayPrototype$3$1) ? filter$3 : own;
+	};
+
+	var filter$1$1 = filter_1$1;
+	var filter$2$1 = filter$1$1;
+	var nativeGetOwnPropertyDescriptor$1$1 = objectGetOwnPropertyDescriptor$1.f;
+	var FAILS_ON_PRIMITIVES$1$1 = fails$1(function () {
+	  nativeGetOwnPropertyDescriptor$1$1(1);
+	});
+	var FORCED$1$1 = !descriptors$1 || FAILS_ON_PRIMITIVES$1$1; // `Object.getOwnPropertyDescriptor` method
+	// https://tc39.es/ecma262/#sec-object.getownpropertydescriptor
+
+	_export$1({
+	  target: 'Object',
+	  stat: true,
+	  forced: FORCED$1$1,
+	  sham: !descriptors$1
+	}, {
+	  getOwnPropertyDescriptor: function getOwnPropertyDescriptor(it, key) {
+	    return nativeGetOwnPropertyDescriptor$1$1(toIndexedObject$1(it), key);
+	  }
+	});
+
+	var getOwnPropertyDescriptor_1$1 = createCommonjsModule$1(function (module) {
+	  var Object = path$1.Object;
+
+	  var getOwnPropertyDescriptor = module.exports = function getOwnPropertyDescriptor(it, key) {
+	    return Object.getOwnPropertyDescriptor(it, key);
+	  };
+
+	  if (Object.getOwnPropertyDescriptor.sham) getOwnPropertyDescriptor.sham = true;
+	});
+	var getOwnPropertyDescriptor$2$1 = getOwnPropertyDescriptor_1$1;
+	var getOwnPropertyDescriptor$3$1 = getOwnPropertyDescriptor$2$1;
+	var iterators$1 = {};
+	var correctPrototypeGetter$1 = !fails$1(function () {
+	  function F() {
+	    /* empty */
+	  }
+
+	  F.prototype.constructor = null; // eslint-disable-next-line es/no-object-getprototypeof -- required for testing
+
+	  return getPrototypeOf$5(new F()) !== F.prototype;
+	});
+	var IE_PROTO$1$1 = sharedKey$1('IE_PROTO');
+	var ObjectPrototype$1$1 = Object.prototype; // `Object.getPrototypeOf` method
+	// https://tc39.es/ecma262/#sec-object.getprototypeof
+	// eslint-disable-next-line es/no-object-getprototypeof -- safe
+
+	var objectGetPrototypeOf$1 = correctPrototypeGetter$1 ? getPrototypeOf$5 : function (O) {
+	  O = toObject$1(O);
+	  if (has$2(O, IE_PROTO$1$1)) return O[IE_PROTO$1$1];
+
+	  if (typeof O.constructor == 'function' && O instanceof O.constructor) {
+	    return O.constructor.prototype;
+	  }
+
+	  return O instanceof Object ? ObjectPrototype$1$1 : null;
+	};
+	var ITERATOR$7 = wellKnownSymbol$1('iterator');
+	var BUGGY_SAFARI_ITERATORS$2 = false;
+
+	var returnThis$3 = function returnThis() {
+	  return this;
+	}; // `%IteratorPrototype%` object
+	// https://tc39.es/ecma262/#sec-%iteratorprototype%-object
+
+
+	var IteratorPrototype$3, PrototypeOfArrayIteratorPrototype$1, arrayIterator$1;
+	/* eslint-disable es/no-array-prototype-keys -- safe */
+
+	if (keys$6([])) {
+	  var _context9;
+
+	  arrayIterator$1 = keys$6(_context9 = []).call(_context9); // Safari 8 has buggy iterators w/o `next`
+
+	  if (!('next' in arrayIterator$1)) BUGGY_SAFARI_ITERATORS$2 = true;else {
+	    PrototypeOfArrayIteratorPrototype$1 = objectGetPrototypeOf$1(objectGetPrototypeOf$1(arrayIterator$1));
+	    if (PrototypeOfArrayIteratorPrototype$1 !== Object.prototype) IteratorPrototype$3 = PrototypeOfArrayIteratorPrototype$1;
+	  }
+	}
+
+	var NEW_ITERATOR_PROTOTYPE$1 = IteratorPrototype$3 == undefined || fails$1(function () {
+	  var test = {}; // FF44- legacy iterators case
+
+	  return IteratorPrototype$3[ITERATOR$7].call(test) !== test;
+	});
+	if (NEW_ITERATOR_PROTOTYPE$1) IteratorPrototype$3 = {}; // `%IteratorPrototype%[@@iterator]()` method
+	// https://tc39.es/ecma262/#sec-%iteratorprototype%-@@iterator
+
+	if (NEW_ITERATOR_PROTOTYPE$1 && !has$2(IteratorPrototype$3, ITERATOR$7)) {
+	  createNonEnumerableProperty$1(IteratorPrototype$3, ITERATOR$7, returnThis$3);
+	}
+
+	var iteratorsCore$1 = {
+	  IteratorPrototype: IteratorPrototype$3,
+	  BUGGY_SAFARI_ITERATORS: BUGGY_SAFARI_ITERATORS$2
+	};
 	var IteratorPrototype$1$1 = iteratorsCore$1.IteratorPrototype;
 
 	var returnThis$1$1 = function returnThis$1() {
@@ -8313,6 +9193,7 @@
 	// `Object.setPrototypeOf` method
 	// https://tc39.es/ecma262/#sec-object.setprototypeof
 	// Works with __proto__ only. Old v8 can't work with null proto objects.
+	// eslint-disable-next-line es/no-object-setprototypeof -- safe
 
 
 	var objectSetPrototypeOf$1 = setPrototypeOf$5 || ('__proto__' in {} ? function () {
@@ -8321,6 +9202,7 @@
 	  var setter;
 
 	  try {
+	    // eslint-disable-next-line es/no-object-getownpropertydescriptor -- safe
 	    setter = getOwnPropertyDescriptor$3(Object.prototype, '__proto__').set;
 	    setter.call(test, []);
 	    CORRECT_SETTER = test instanceof Array;
@@ -8335,11 +9217,6 @@
 	    return O;
 	  };
 	}() : undefined);
-
-	var redefine$1 = function redefine(target, key, value, options) {
-	  if (options && options.enumerable) target[key] = value;else createNonEnumerableProperty$1(target, key, value);
-	};
-
 	var IteratorPrototype$2$1 = iteratorsCore$1.IteratorPrototype;
 	var BUGGY_SAFARI_ITERATORS$1$1 = iteratorsCore$1.BUGGY_SAFARI_ITERATORS;
 	var ITERATOR$1$1 = wellKnownSymbol$1('iterator');
@@ -8396,7 +9273,7 @@
 	      setToStringTag$1(CurrentIteratorPrototype, TO_STRING_TAG, true, true);
 	      iterators$1[TO_STRING_TAG] = returnThis$2$1;
 	    }
-	  } // fix Array#{values, @@iterator}.name in V8 / FF
+	  } // fix Array.prototype.{ values, @@iterator }.name in V8 / FF
 
 
 	  if (DEFAULT == VALUES$1 && nativeIterator && nativeIterator.name !== VALUES$1) {
@@ -8435,8 +9312,8 @@
 	};
 
 	var ARRAY_ITERATOR$1 = 'Array Iterator';
-	var setInternalState$6 = internalState$1.set;
-	var getInternalState$4 = internalState$1.getterFor(ARRAY_ITERATOR$1); // `Array.prototype.entries` method
+	var setInternalState$1$1 = internalState$1.set;
+	var getInternalState$1$1 = internalState$1.getterFor(ARRAY_ITERATOR$1); // `Array.prototype.entries` method
 	// https://tc39.es/ecma262/#sec-array.prototype.entries
 	// `Array.prototype.keys` method
 	// https://tc39.es/ecma262/#sec-array.prototype.keys
@@ -8448,7 +9325,7 @@
 	// https://tc39.es/ecma262/#sec-createarrayiterator
 
 	var es_array_iterator$1 = defineIterator$1(Array, 'Array', function (iterated, kind) {
-	  setInternalState$6(this, {
+	  setInternalState$1$1(this, {
 	    type: ARRAY_ITERATOR$1,
 	    target: toIndexedObject$1(iterated),
 	    // target
@@ -8459,7 +9336,7 @@
 	  }); // `%ArrayIteratorPrototype%.next` method
 	  // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
 	}, function () {
-	  var state = getInternalState$4(this);
+	  var state = getInternalState$1$1(this);
 	  var target = state.target;
 	  var kind = state.kind;
 	  var index = state.index++;
@@ -8537,94 +9414,7 @@
 	  iterators$1[COLLECTION_NAME$1] = iterators$1.Array;
 	}
 
-	var push$1 = [].push; // `Array.prototype.{ forEach, map, filter, some, every, find, findIndex, filterOut }` methods implementation
-
-	var createMethod$2$1 = function createMethod$2(TYPE) {
-	  var IS_MAP = TYPE == 1;
-	  var IS_FILTER = TYPE == 2;
-	  var IS_SOME = TYPE == 3;
-	  var IS_EVERY = TYPE == 4;
-	  var IS_FIND_INDEX = TYPE == 6;
-	  var IS_FILTER_OUT = TYPE == 7;
-	  var NO_HOLES = TYPE == 5 || IS_FIND_INDEX;
-	  return function ($this, callbackfn, that, specificCreate) {
-	    var O = toObject$1($this);
-	    var self = indexedObject$1(O);
-	    var boundFunction = functionBindContext$1(callbackfn, that, 3);
-	    var length = toLength$1(self.length);
-	    var index = 0;
-	    var create = specificCreate || arraySpeciesCreate$1;
-	    var target = IS_MAP ? create($this, length) : IS_FILTER || IS_FILTER_OUT ? create($this, 0) : undefined;
-	    var value, result;
-
-	    for (; length > index; index++) {
-	      if (NO_HOLES || index in self) {
-	        value = self[index];
-	        result = boundFunction(value, index, O);
-
-	        if (TYPE) {
-	          if (IS_MAP) target[index] = result; // map
-	          else if (result) switch (TYPE) {
-	              case 3:
-	                return true;
-	              // some
-
-	              case 5:
-	                return value;
-	              // find
-
-	              case 6:
-	                return index;
-	              // findIndex
-
-	              case 2:
-	                push$1.call(target, value);
-	              // filter
-	            } else switch (TYPE) {
-	              case 4:
-	                return false;
-	              // every
-
-	              case 7:
-	                push$1.call(target, value);
-	              // filterOut
-	            }
-	        }
-	      }
-	    }
-
-	    return IS_FIND_INDEX ? -1 : IS_SOME || IS_EVERY ? IS_EVERY : target;
-	  };
-	};
-
-	var arrayIteration$1 = {
-	  // `Array.prototype.forEach` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.foreach
-	  forEach: createMethod$2$1(0),
-	  // `Array.prototype.map` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.map
-	  map: createMethod$2$1(1),
-	  // `Array.prototype.filter` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.filter
-	  filter: createMethod$2$1(2),
-	  // `Array.prototype.some` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.some
-	  some: createMethod$2$1(3),
-	  // `Array.prototype.every` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.every
-	  every: createMethod$2$1(4),
-	  // `Array.prototype.find` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.find
-	  find: createMethod$2$1(5),
-	  // `Array.prototype.findIndex` method
-	  // https://tc39.es/ecma262/#sec-array.prototype.findIndex
-	  findIndex: createMethod$2$1(6),
-	  // `Array.prototype.filterOut` method
-	  // https://github.com/tc39/proposal-array-filtering
-	  filterOut: createMethod$2$1(7)
-	};
-
-	var $forEach$2 = forEach$2(arrayIteration$1);
+	var $forEach$1$1 = forEach$2(arrayIteration$1);
 
 	var STRICT_METHOD$1$1 = arrayMethodIsStrict$1('forEach'); // `Array.prototype.forEach` method implementation
 	// https://tc39.es/ecma262/#sec-array.prototype.foreach
@@ -8632,9 +9422,10 @@
 	var arrayForEach$1 = !STRICT_METHOD$1$1 ? function forEach(callbackfn
 	/* , thisArg */
 	) {
-	  return $forEach$2(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
+	  return $forEach$1$1(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined); // eslint-disable-next-line es/no-array-prototype-foreach -- safe
 	} : forEach$2([]); // `Array.prototype.forEach` method
 	// https://tc39.es/ecma262/#sec-array.prototype.foreach
+	// eslint-disable-next-line es/no-array-prototype-foreach -- safe
 
 	_export$1({
 	  target: 'Array',
@@ -8647,7 +9438,7 @@
 	var forEach$3 = forEach$2(entryVirtual$1('Array'));
 
 	var forEach$1$1 = forEach$3;
-	var ArrayPrototype$3$1 = Array.prototype;
+	var ArrayPrototype$4$1 = Array.prototype;
 	var DOMIterables$3 = {
 	  DOMTokenList: true,
 	  NodeList: true
@@ -8656,96 +9447,235 @@
 	var forEach_1$1 = function forEach_1(it) {
 	  var own = forEach$2(it);
 
-	  return it === ArrayPrototype$3$1 || it instanceof Array && own === forEach$2(ArrayPrototype$3$1) // eslint-disable-next-line no-prototype-builtins -- safe
+	  return it === ArrayPrototype$4$1 || it instanceof Array && own === forEach$2(ArrayPrototype$4$1) // eslint-disable-next-line no-prototype-builtins -- safe
 	  || DOMIterables$3.hasOwnProperty(classof$1(it)) ? forEach$1$1 : own;
 	};
 
-	var forEach$2$1 = forEach_1$1;
+	var forEach$2$1 = forEach_1$1; // all object keys, includes non-enumerable and symbols
 
-	var hiddenKeys$1$1 = concat$2(enumBugKeys$1).call(enumBugKeys$1, 'length', 'prototype'); // `Object.getOwnPropertyNames` method
-	// https://tc39.es/ecma262/#sec-object.getownpropertynames
+	var ownKeys$1 = getBuiltIn$1('Reflect', 'ownKeys') || function ownKeys(it) {
+	  var keys = objectGetOwnPropertyNames$1.f(anObject$1(it));
+	  var getOwnPropertySymbols = objectGetOwnPropertySymbols$1.f;
+	  return getOwnPropertySymbols ? concat$2(keys).call(keys, getOwnPropertySymbols(it)) : keys;
+	}; // `Object.getOwnPropertyDescriptors` method
+	// https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
 
 
-	var f$4$1 = getOwnPropertyNames$2 || function getOwnPropertyNames(O) {
-	  return objectKeysInternal$1(O, hiddenKeys$1$1);
-	};
+	_export$1({
+	  target: 'Object',
+	  stat: true,
+	  sham: !descriptors$1
+	}, {
+	  getOwnPropertyDescriptors: function getOwnPropertyDescriptors(object) {
+	    var O = toIndexedObject$1(object);
+	    var getOwnPropertyDescriptor = objectGetOwnPropertyDescriptor$1.f;
+	    var keys = ownKeys$1(O);
+	    var result = {};
+	    var index = 0;
+	    var key, descriptor;
 
-	var objectGetOwnPropertyNames$1 = {
-	  f: f$4$1
-	};
-	var nativeGetOwnPropertyNames$3 = objectGetOwnPropertyNames$1.f;
-	var toString$1$1 = {}.toString;
-	var windowNames$1 = (typeof window === "undefined" ? "undefined" : _typeof2(window)) == 'object' && window && getOwnPropertyNames$2 ? getOwnPropertyNames$2(window) : [];
+	    while (keys.length > index) {
+	      descriptor = getOwnPropertyDescriptor(O, key = keys[index++]);
+	      if (descriptor !== undefined) createProperty$1(result, key, descriptor);
+	    }
 
-	var getWindowNames$1 = function getWindowNames(it) {
-	  try {
-	    return nativeGetOwnPropertyNames$3(it);
-	  } catch (error) {
-	    return slice$4(windowNames$1).call(windowNames$1);
+	    return result;
 	  }
-	}; // fallback for IE11 buggy Object.getOwnPropertyNames with iframe and window
+	});
 
+	var getOwnPropertyDescriptors$3 = path$1.Object.getOwnPropertyDescriptors;
+	var getOwnPropertyDescriptors$1$1 = getOwnPropertyDescriptors$3;
+	var getOwnPropertyDescriptors$2$1 = getOwnPropertyDescriptors$1$1; // `Object.defineProperties` method
+	// https://tc39.es/ecma262/#sec-object.defineproperties
 
-	var f$5$1 = function getOwnPropertyNames(it) {
-	  return windowNames$1 && toString$1$1.call(it) == '[object Window]' ? getWindowNames$1(it) : nativeGetOwnPropertyNames$3(toIndexedObject$1(it));
+	_export$1({
+	  target: 'Object',
+	  stat: true,
+	  forced: !descriptors$1,
+	  sham: !descriptors$1
+	}, {
+	  defineProperties: objectDefineProperties$1
+	});
+
+	var defineProperties_1$1 = createCommonjsModule$1(function (module) {
+	  var Object = path$1.Object;
+
+	  var defineProperties = module.exports = function defineProperties(T, D) {
+	    return Object.defineProperties(T, D);
+	  };
+
+	  if (Object.defineProperties.sham) defineProperties.sham = true;
+	});
+	var defineProperties$2 = defineProperties_1$1;
+	var defineProperties$1$1 = defineProperties$2; // `Object.defineProperty` method
+	// https://tc39.es/ecma262/#sec-object.defineproperty
+
+	_export$1({
+	  target: 'Object',
+	  stat: true,
+	  forced: !descriptors$1,
+	  sham: !descriptors$1
+	}, {
+	  defineProperty: objectDefineProperty$1.f
+	});
+
+	var defineProperty_1$1 = createCommonjsModule$1(function (module) {
+	  var Object = path$1.Object;
+
+	  var defineProperty = module.exports = function defineProperty(it, key, desc) {
+	    return Object.defineProperty(it, key, desc);
+	  };
+
+	  if (Object.defineProperty.sham) defineProperty.sham = true;
+	});
+	var defineProperty$3$1 = defineProperty_1$1;
+	var defineProperty$4$1 = defineProperty$3$1;
+	var defineProperty$5$1 = defineProperty$3$1;
+	var defineProperty$6$1 = defineProperty$5$1;
+	var defineProperty$7$1 = createCommonjsModule$1(function (module) {
+	  function _defineProperty(obj, key, value) {
+	    if (key in obj) {
+	      defineProperty$6$1(obj, key, {
+	        value: value,
+	        enumerable: true,
+	        configurable: true,
+	        writable: true
+	      });
+	    } else {
+	      obj[key] = value;
+	    }
+
+	    return obj;
+	  }
+
+	  module.exports = _defineProperty;
+	  module.exports["default"] = module.exports, module.exports.__esModule = true;
+	});
+
+	var _defineProperty$1 = unwrapExports$1(defineProperty$7$1);
+
+	var $stringify$1$1 = getBuiltIn$1('JSON', 'stringify');
+	var re$1 = /[\uD800-\uDFFF]/g;
+	var low$1 = /^[\uD800-\uDBFF]$/;
+	var hi$1 = /^[\uDC00-\uDFFF]$/;
+
+	var fix$1 = function fix(match, offset, string) {
+	  var prev = string.charAt(offset - 1);
+	  var next = string.charAt(offset + 1);
+
+	  if (low$1.test(match) && !hi$1.test(next) || hi$1.test(match) && !low$1.test(prev)) {
+	    return "\\u" + match.charCodeAt(0).toString(16);
+	  }
+
+	  return match;
 	};
 
-	var objectGetOwnPropertyNamesExternal$1 = {
-	  f: f$5$1
+	var FORCED$2$1 = fails$1(function () {
+	  return $stringify$1$1("\uDF06\uD834") !== "\"\\udf06\\ud834\"" || $stringify$1$1("\uDEAD") !== "\"\\udead\"";
+	});
+
+	if ($stringify$1$1) {
+	  // `JSON.stringify` method
+	  // https://tc39.es/ecma262/#sec-json.stringify
+	  // https://github.com/tc39/proposal-well-formed-stringify
+	  _export$1({
+	    target: 'JSON',
+	    stat: true,
+	    forced: FORCED$2$1
+	  }, {
+	    // eslint-disable-next-line no-unused-vars -- required for `.length`
+	    stringify: function stringify(it, replacer, space) {
+	      var result = $stringify$1$1.apply(null, arguments);
+	      return typeof result == 'string' ? result.replace(re$1, fix$1) : result;
+	    }
+	  });
+	} // eslint-disable-next-line es/no-json -- safe
+
+
+	if (!path$1.JSON) path$1.JSON = {
+	  stringify: stringify$2
+	}; // eslint-disable-next-line no-unused-vars -- required for `.length`
+
+	var stringify$3 = function stringify(it, replacer, space) {
+	  return path$1.JSON.stringify.apply(null, arguments);
 	};
-	var nativeGetOwnPropertyNames$1$1 = objectGetOwnPropertyNamesExternal$1.f;
-	var FAILS_ON_PRIMITIVES$5 = fails$1(function () {
-	  return !getOwnPropertyNames$2(1);
+
+	var stringify$1$1 = stringify$3;
+	var stringify$2$1 = stringify$1$1; // a string of all valid unicode whitespaces
+
+	var whitespaces$1 = "\t\n\x0B\f\r \xA0\u1680\u2000\u2001\u2002" + "\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000\u2028\u2029\uFEFF";
+	var whitespace$1 = '[' + whitespaces$1 + ']';
+	var ltrim$1 = RegExp('^' + whitespace$1 + whitespace$1 + '*');
+	var rtrim$1 = RegExp(whitespace$1 + whitespace$1 + '*$'); // `String.prototype.{ trim, trimStart, trimEnd, trimLeft, trimRight }` methods implementation
+
+	var createMethod$2$1 = function createMethod$2(TYPE) {
+	  return function ($this) {
+	    var string = toString_1$1(requireObjectCoercible$1($this));
+	    if (TYPE & 1) string = string.replace(ltrim$1, '');
+	    if (TYPE & 2) string = string.replace(rtrim$1, '');
+	    return string;
+	  };
+	};
+
+	var stringTrim$1 = {
+	  // `String.prototype.{ trimLeft, trimStart }` methods
+	  // https://tc39.es/ecma262/#sec-string.prototype.trimstart
+	  start: createMethod$2$1(1),
+	  // `String.prototype.{ trimRight, trimEnd }` methods
+	  // https://tc39.es/ecma262/#sec-string.prototype.trimend
+	  end: createMethod$2$1(2),
+	  // `String.prototype.trim` method
+	  // https://tc39.es/ecma262/#sec-string.prototype.trim
+	  trim: createMethod$2$1(3)
+	};
+	var non$1 = "\u200B\x85\u180E"; // check that a method works with the correct list
+	// of whitespaces and has a correct name
+
+	var stringTrimForced$1 = function stringTrimForced(METHOD_NAME) {
+	  return fails$1(function () {
+	    return !!whitespaces$1[METHOD_NAME]() || non$1[METHOD_NAME]() != non$1 || whitespaces$1[METHOD_NAME].name !== METHOD_NAME;
+	  });
+	};
+
+	var $trim$1 = trim$3(stringTrim$1); // `String.prototype.trim` method
+	// https://tc39.es/ecma262/#sec-string.prototype.trim
+
+
+	_export$1({
+	  target: 'String',
+	  proto: true,
+	  forced: stringTrimForced$1('trim')
+	}, {
+	  trim: function trim() {
+	    return $trim$1(this);
+	  }
+	});
+
+	var trim$5 = trim$3(entryVirtual$1('String'));
+
+	var getOwnPropertyNames$4 = objectGetOwnPropertyNamesExternal$1.f; // eslint-disable-next-line es/no-object-getownpropertynames -- required for testing
+
+	var FAILS_ON_PRIMITIVES$2$1 = fails$1(function () {
+	  return !getOwnPropertyNames$3(1);
 	}); // `Object.getOwnPropertyNames` method
 	// https://tc39.es/ecma262/#sec-object.getownpropertynames
 
 	_export$1({
 	  target: 'Object',
 	  stat: true,
-	  forced: FAILS_ON_PRIMITIVES$5
+	  forced: FAILS_ON_PRIMITIVES$2$1
 	}, {
-	  getOwnPropertyNames: nativeGetOwnPropertyNames$1$1
+	  getOwnPropertyNames: getOwnPropertyNames$4
 	});
-
-	var $filter$1 = filter$2(arrayIteration$1);
-
-	var HAS_SPECIES_SUPPORT$1$1 = arrayMethodHasSpeciesSupport$1('filter'); // `Array.prototype.filter` method
-	// https://tc39.es/ecma262/#sec-array.prototype.filter
-	// with adding support of @@species
-
-	_export$1({
-	  target: 'Array',
-	  proto: true,
-	  forced: !HAS_SPECIES_SUPPORT$1$1
-	}, {
-	  filter: function filter(callbackfn
-	  /* , thisArg */
-	  ) {
-	    return $filter$1(this, callbackfn, arguments.length > 1 ? arguments[1] : undefined);
-	  }
-	});
-
-	var filter$3 = filter$2(entryVirtual$1('Array'));
-
-	var ArrayPrototype$4$1 = Array.prototype;
-
-	var filter_1$1 = function filter_1(it) {
-	  var own = filter$2(it);
-
-	  return it === ArrayPrototype$4$1 || it instanceof Array && own === filter$2(ArrayPrototype$4$1) ? filter$3 : own;
-	};
-
-	var filter$1$1 = filter_1$1;
-	var filter$2$1 = filter$1$1;
 
 	var trim$1$1 = trim$3(stringTrim$1);
 
 	var $parseFloat$1 = global_1$1.parseFloat;
-	var FORCED$2$1 = 1 / $parseFloat$1(whitespaces$1 + '-0') !== -Infinity; // `parseFloat` method
+	var FORCED$3$1 = 1 / $parseFloat$1(whitespaces$1 + '-0') !== -Infinity; // `parseFloat` method
 	// https://tc39.es/ecma262/#sec-parsefloat-string
 
-	var numberParseFloat$1 = FORCED$2$1 ? function parseFloat(string) {
-	  var trimmedString = trim$1$1(String(string));
+	var numberParseFloat$1 = FORCED$3$1 ? function parseFloat(string) {
+	  var trimmedString = trim$1$1(toString_1$1(string));
 	  var result = $parseFloat$1(trimmedString);
 	  return result === 0 && trimmedString.charAt(0) == '-' ? -0 : result;
 	} : $parseFloat$1; // `parseFloat` method
@@ -8815,9 +9745,9 @@
 	    }
 
 	    if (node.childNodes && node.childNodes.length) {
-	      var _context13;
+	      var _context10;
 
-	      nodes = concat$2(_context13 = slice$1$1.call(node.childNodes)).call(_context13, nodes);
+	      nodes = concat$2(_context10 = slice$1$1.call(node.childNodes)).call(_context10, nodes);
 	    }
 	  }
 	}
@@ -8906,7 +9836,7 @@
 	var addEventListener_1 = addEventListener;
 
 	function addEventListener(type, listener) {
-	  var _context14;
+	  var _context11;
 
 	  var elem = this;
 
@@ -8918,7 +9848,7 @@
 	    elem.listeners[type] = [];
 	  }
 
-	  if (indexOf$3(_context14 = elem.listeners[type]).call(_context14, listener) === -1) {
+	  if (indexOf$3(_context11 = elem.listeners[type]).call(_context11, listener) === -1) {
 	    elem.listeners[type].push(listener);
 	  }
 	}
@@ -8977,9 +9907,9 @@
 	    strings.push(">");
 
 	    if (elem.childNodes.length) {
-	      var _context15;
+	      var _context12;
 
-	      strings.push.apply(strings, map$2(_context15 = elem.childNodes).call(_context15, serializeNode));
+	      strings.push.apply(strings, map$2(_context12 = elem.childNodes).call(_context12, serializeNode));
 	    } else if (elem.textContent || elem.innerText) {
 	      strings.push(escapeText(elem.textContent || elem.innerText));
 	    } else if (elem.innerHTML) {
@@ -9003,12 +9933,12 @@
 	}
 
 	function stylify(styles) {
-	  var _context16;
+	  var _context13;
 
 	  if (typeof styles === 'string') return styles;
 	  var attr = "";
 
-	  forEach$2(_context16 = keys$3(styles)).call(_context16, function (key) {
+	  forEach$2(_context13 = keys$3(styles)).call(_context13, function (key) {
 	    var value = styles[key];
 	    key = key.replace(/[A-Z]/g, function (c) {
 	      return "-" + c.toLowerCase();
@@ -9138,14 +10068,14 @@
 	};
 
 	DOMElement.prototype.replaceChild = function _Element_replaceChild(elem, needle) {
-	  var _context17;
+	  var _context14;
 
 	  // TODO: Throw NotFoundError if needle.parentNode !== this
 	  if (elem.parentNode) {
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = indexOf$3(_context17 = this.childNodes).call(_context17, needle);
+	  var index = indexOf$3(_context14 = this.childNodes).call(_context14, needle);
 
 	  needle.parentNode = null;
 	  this.childNodes[index] = elem;
@@ -9154,19 +10084,19 @@
 	};
 
 	DOMElement.prototype.removeChild = function _Element_removeChild(elem) {
-	  var _context18, _context19;
+	  var _context15, _context16;
 
 	  // TODO: Throw NotFoundError if elem.parentNode !== this
-	  var index = indexOf$3(_context18 = this.childNodes).call(_context18, elem);
+	  var index = indexOf$3(_context15 = this.childNodes).call(_context15, elem);
 
-	  splice$2(_context19 = this.childNodes).call(_context19, index, 1);
+	  splice$2(_context16 = this.childNodes).call(_context16, index, 1);
 
 	  elem.parentNode = null;
 	  return elem;
 	};
 
 	DOMElement.prototype.insertBefore = function _Element_insertBefore(elem, needle) {
-	  var _context20;
+	  var _context17;
 
 	  // TODO: Throw NotFoundError if referenceElement is a dom node
 	  // and parentNode !== this
@@ -9174,12 +10104,12 @@
 	    elem.parentNode.removeChild(elem);
 	  }
 
-	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context20 = this.childNodes).call(_context20, needle);
+	  var index = needle === null || needle === undefined ? -1 : indexOf$3(_context17 = this.childNodes).call(_context17, needle);
 
 	  if (index > -1) {
-	    var _context21;
+	    var _context18;
 
-	    splice$2(_context21 = this.childNodes).call(_context21, index, 0, elem);
+	    splice$2(_context18 = this.childNodes).call(_context18, index, 0, elem);
 	  } else {
 	    this.childNodes.push(elem);
 	  }
@@ -9321,9 +10251,9 @@
 	DocumentFragment.prototype.removeChild = domElement.prototype.removeChild;
 
 	DocumentFragment.prototype.toString = function _DocumentFragment_toString() {
-	  var _context22;
+	  var _context19;
 
-	  return map$2(_context22 = this.childNodes).call(_context22, function (node) {
+	  return map$2(_context19 = this.childNodes).call(_context19, function (node) {
 	    return String(node);
 	  }).join("");
 	};
@@ -9722,352 +10652,9 @@
 
 	var es_object_toString = /*#__PURE__*/freeze$2({
 	  __proto__: null
-	});
-
-	var f$6$1 = wellKnownSymbol$1;
-	var wellKnownSymbolWrapped$1 = {
-	  f: f$6$1
-	};
-	var defineProperty$2$1 = objectDefineProperty$1.f;
-
-	var defineWellKnownSymbol$1 = function defineWellKnownSymbol(NAME) {
-	  var _Symbol2 = path$1.Symbol || (path$1.Symbol = {});
-
-	  if (!has$2(_Symbol2, NAME)) defineProperty$2$1(_Symbol2, NAME, {
-	    value: wellKnownSymbolWrapped$1.f(NAME)
-	  });
-	};
-
-	var $forEach$1$1 = forEach$2(arrayIteration$1);
-
-	var HIDDEN$1 = sharedKey$1('hidden');
-	var SYMBOL$1 = 'Symbol';
-	var PROTOTYPE$1$1 = 'prototype';
-	var TO_PRIMITIVE$1 = wellKnownSymbol$1('toPrimitive');
-	var setInternalState$1$1 = internalState$1.set;
-	var getInternalState$1$1 = internalState$1.getterFor(SYMBOL$1);
-	var ObjectPrototype$1$1 = Object[PROTOTYPE$1$1];
-	var $Symbol$1 = global_1$1.Symbol;
-	var $stringify$1$1 = getBuiltIn$1('JSON', 'stringify');
-	var nativeGetOwnPropertyDescriptor$1$1 = objectGetOwnPropertyDescriptor$1.f;
-	var nativeDefineProperty$1$1 = objectDefineProperty$1.f;
-	var nativeGetOwnPropertyNames$2$1 = objectGetOwnPropertyNamesExternal$1.f;
-	var nativePropertyIsEnumerable$1$1 = objectPropertyIsEnumerable$1.f;
-	var AllSymbols$1 = shared$1('symbols');
-	var ObjectPrototypeSymbols$1 = shared$1('op-symbols');
-	var StringToSymbolRegistry$1 = shared$1('string-to-symbol-registry');
-	var SymbolToStringRegistry$1 = shared$1('symbol-to-string-registry');
-	var WellKnownSymbolsStore$1$1 = shared$1('wks');
-	var QObject$1 = global_1$1.QObject; // Don't use setters in Qt Script, https://github.com/zloirock/core-js/issues/173
-
-	var USE_SETTER$1 = !QObject$1 || !QObject$1[PROTOTYPE$1$1] || !QObject$1[PROTOTYPE$1$1].findChild; // fallback for old Android, https://code.google.com/p/v8/issues/detail?id=687
-
-	var setSymbolDescriptor$1 = descriptors$1 && fails$1(function () {
-	  return objectCreate$1(nativeDefineProperty$1$1({}, 'a', {
-	    get: function get() {
-	      return nativeDefineProperty$1$1(this, 'a', {
-	        value: 7
-	      }).a;
-	    }
-	  })).a != 7;
-	}) ? function (O, P, Attributes) {
-	  var ObjectPrototypeDescriptor = nativeGetOwnPropertyDescriptor$1$1(ObjectPrototype$1$1, P);
-	  if (ObjectPrototypeDescriptor) delete ObjectPrototype$1$1[P];
-	  nativeDefineProperty$1$1(O, P, Attributes);
-
-	  if (ObjectPrototypeDescriptor && O !== ObjectPrototype$1$1) {
-	    nativeDefineProperty$1$1(ObjectPrototype$1$1, P, ObjectPrototypeDescriptor);
-	  }
-	} : nativeDefineProperty$1$1;
-
-	var wrap$1$1 = function wrap$1(tag, description) {
-	  var symbol = AllSymbols$1[tag] = objectCreate$1($Symbol$1[PROTOTYPE$1$1]);
-	  setInternalState$1$1(symbol, {
-	    type: SYMBOL$1,
-	    tag: tag,
-	    description: description
-	  });
-	  if (!descriptors$1) symbol.description = description;
-	  return symbol;
-	};
-
-	var isSymbol$1 = useSymbolAsUid$1 ? function (it) {
-	  return _typeof2(it) == 'symbol';
-	} : function (it) {
-	  return Object(it) instanceof $Symbol$1;
-	};
-
-	var $defineProperty$1 = function defineProperty(O, P, Attributes) {
-	  if (O === ObjectPrototype$1$1) $defineProperty$1(ObjectPrototypeSymbols$1, P, Attributes);
-	  anObject$1(O);
-	  var key = toPrimitive$1(P, true);
-	  anObject$1(Attributes);
-
-	  if (has$2(AllSymbols$1, key)) {
-	    if (!Attributes.enumerable) {
-	      if (!has$2(O, HIDDEN$1)) nativeDefineProperty$1$1(O, HIDDEN$1, createPropertyDescriptor$1(1, {}));
-	      O[HIDDEN$1][key] = true;
-	    } else {
-	      if (has$2(O, HIDDEN$1) && O[HIDDEN$1][key]) O[HIDDEN$1][key] = false;
-	      Attributes = objectCreate$1(Attributes, {
-	        enumerable: createPropertyDescriptor$1(0, false)
-	      });
-	    }
-
-	    return setSymbolDescriptor$1(O, key, Attributes);
-	  }
-
-	  return nativeDefineProperty$1$1(O, key, Attributes);
-	};
-
-	var $defineProperties$1 = function defineProperties(O, Properties) {
-	  var _context23;
-
-	  anObject$1(O);
-	  var properties = toIndexedObject$1(Properties);
-
-	  var keys = concat$2(_context23 = objectKeys$1(properties)).call(_context23, $getOwnPropertySymbols$1(properties));
-
-	  $forEach$1$1(keys, function (key) {
-	    if (!descriptors$1 || $propertyIsEnumerable$1.call(properties, key)) $defineProperty$1(O, key, properties[key]);
-	  });
-	  return O;
-	};
-
-	var $create$1 = function create(O, Properties) {
-	  return Properties === undefined ? objectCreate$1(O) : $defineProperties$1(objectCreate$1(O), Properties);
-	};
-
-	var $propertyIsEnumerable$1 = function propertyIsEnumerable(V) {
-	  var P = toPrimitive$1(V, true);
-	  var enumerable = nativePropertyIsEnumerable$1$1.call(this, P);
-	  if (this === ObjectPrototype$1$1 && has$2(AllSymbols$1, P) && !has$2(ObjectPrototypeSymbols$1, P)) return false;
-	  return enumerable || !has$2(this, P) || !has$2(AllSymbols$1, P) || has$2(this, HIDDEN$1) && this[HIDDEN$1][P] ? enumerable : true;
-	};
-
-	var $getOwnPropertyDescriptor$1 = function getOwnPropertyDescriptor(O, P) {
-	  var it = toIndexedObject$1(O);
-	  var key = toPrimitive$1(P, true);
-	  if (it === ObjectPrototype$1$1 && has$2(AllSymbols$1, key) && !has$2(ObjectPrototypeSymbols$1, key)) return;
-	  var descriptor = nativeGetOwnPropertyDescriptor$1$1(it, key);
-
-	  if (descriptor && has$2(AllSymbols$1, key) && !(has$2(it, HIDDEN$1) && it[HIDDEN$1][key])) {
-	    descriptor.enumerable = true;
-	  }
-
-	  return descriptor;
-	};
-
-	var $getOwnPropertyNames$1 = function getOwnPropertyNames(O) {
-	  var names = nativeGetOwnPropertyNames$2$1(toIndexedObject$1(O));
-	  var result = [];
-	  $forEach$1$1(names, function (key) {
-	    if (!has$2(AllSymbols$1, key) && !has$2(hiddenKeys$2, key)) result.push(key);
-	  });
-	  return result;
-	};
-
-	var $getOwnPropertySymbols$1 = function getOwnPropertySymbols(O) {
-	  var IS_OBJECT_PROTOTYPE = O === ObjectPrototype$1$1;
-	  var names = nativeGetOwnPropertyNames$2$1(IS_OBJECT_PROTOTYPE ? ObjectPrototypeSymbols$1 : toIndexedObject$1(O));
-	  var result = [];
-	  $forEach$1$1(names, function (key) {
-	    if (has$2(AllSymbols$1, key) && (!IS_OBJECT_PROTOTYPE || has$2(ObjectPrototype$1$1, key))) {
-	      result.push(AllSymbols$1[key]);
-	    }
-	  });
-	  return result;
-	}; // `Symbol` constructor
-	// https://tc39.es/ecma262/#sec-symbol-constructor
-
-
-	if (!nativeSymbol$1) {
-	  $Symbol$1 = function _Symbol3() {
-	    if (this instanceof $Symbol$1) throw TypeError('Symbol is not a constructor');
-	    var description = !arguments.length || arguments[0] === undefined ? undefined : String(arguments[0]);
-	    var tag = uid$1(description);
-
-	    var setter = function setter(value) {
-	      if (this === ObjectPrototype$1$1) setter.call(ObjectPrototypeSymbols$1, value);
-	      if (has$2(this, HIDDEN$1) && has$2(this[HIDDEN$1], tag)) this[HIDDEN$1][tag] = false;
-	      setSymbolDescriptor$1(this, tag, createPropertyDescriptor$1(1, value));
-	    };
-
-	    if (descriptors$1 && USE_SETTER$1) setSymbolDescriptor$1(ObjectPrototype$1$1, tag, {
-	      configurable: true,
-	      set: setter
-	    });
-	    return wrap$1$1(tag, description);
-	  };
-
-	  redefine$1($Symbol$1[PROTOTYPE$1$1], 'toString', function toString() {
-	    return getInternalState$1$1(this).tag;
-	  });
-	  redefine$1($Symbol$1, 'withoutSetter', function (description) {
-	    return wrap$1$1(uid$1(description), description);
-	  });
-	  objectPropertyIsEnumerable$1.f = $propertyIsEnumerable$1;
-	  objectDefineProperty$1.f = $defineProperty$1;
-	  objectGetOwnPropertyDescriptor$1.f = $getOwnPropertyDescriptor$1;
-	  objectGetOwnPropertyNames$1.f = objectGetOwnPropertyNamesExternal$1.f = $getOwnPropertyNames$1;
-	  objectGetOwnPropertySymbols$1.f = $getOwnPropertySymbols$1;
-
-	  wellKnownSymbolWrapped$1.f = function (name) {
-	    return wrap$1$1(wellKnownSymbol$1(name), name);
-	  };
-
-	  if (descriptors$1) {
-	    // https://github.com/tc39/proposal-Symbol-description
-	    nativeDefineProperty$1$1($Symbol$1[PROTOTYPE$1$1], 'description', {
-	      configurable: true,
-	      get: function description() {
-	        return getInternalState$1$1(this).description;
-	      }
-	    });
-	  }
-	}
-
-	_export$1({
-	  global: true,
-	  wrap: true,
-	  forced: !nativeSymbol$1,
-	  sham: !nativeSymbol$1
-	}, {
-	  Symbol: $Symbol$1
-	});
-
-	$forEach$1$1(objectKeys$1(WellKnownSymbolsStore$1$1), function (name) {
-	  defineWellKnownSymbol$1(name);
-	});
-
-	_export$1({
-	  target: SYMBOL$1,
-	  stat: true,
-	  forced: !nativeSymbol$1
-	}, {
-	  // `Symbol.for` method
-	  // https://tc39.es/ecma262/#sec-symbol.for
-	  'for': function _for(key) {
-	    var string = String(key);
-	    if (has$2(StringToSymbolRegistry$1, string)) return StringToSymbolRegistry$1[string];
-	    var symbol = $Symbol$1(string);
-	    StringToSymbolRegistry$1[string] = symbol;
-	    SymbolToStringRegistry$1[symbol] = string;
-	    return symbol;
-	  },
-	  // `Symbol.keyFor` method
-	  // https://tc39.es/ecma262/#sec-symbol.keyfor
-	  keyFor: function keyFor(sym) {
-	    if (!isSymbol$1(sym)) throw TypeError(sym + ' is not a symbol');
-	    if (has$2(SymbolToStringRegistry$1, sym)) return SymbolToStringRegistry$1[sym];
-	  },
-	  useSetter: function useSetter() {
-	    USE_SETTER$1 = true;
-	  },
-	  useSimple: function useSimple() {
-	    USE_SETTER$1 = false;
-	  }
-	});
-
-	_export$1({
-	  target: 'Object',
-	  stat: true,
-	  forced: !nativeSymbol$1,
-	  sham: !descriptors$1
-	}, {
-	  // `Object.create` method
-	  // https://tc39.es/ecma262/#sec-object.create
-	  create: $create$1,
-	  // `Object.defineProperty` method
-	  // https://tc39.es/ecma262/#sec-object.defineproperty
-	  defineProperty: $defineProperty$1,
-	  // `Object.defineProperties` method
-	  // https://tc39.es/ecma262/#sec-object.defineproperties
-	  defineProperties: $defineProperties$1,
-	  // `Object.getOwnPropertyDescriptor` method
-	  // https://tc39.es/ecma262/#sec-object.getownpropertydescriptors
-	  getOwnPropertyDescriptor: $getOwnPropertyDescriptor$1
-	});
-
-	_export$1({
-	  target: 'Object',
-	  stat: true,
-	  forced: !nativeSymbol$1
-	}, {
-	  // `Object.getOwnPropertyNames` method
-	  // https://tc39.es/ecma262/#sec-object.getownpropertynames
-	  getOwnPropertyNames: $getOwnPropertyNames$1,
-	  // `Object.getOwnPropertySymbols` method
-	  // https://tc39.es/ecma262/#sec-object.getownpropertysymbols
-	  getOwnPropertySymbols: $getOwnPropertySymbols$1
-	}); // Chrome 38 and 39 `Object.getOwnPropertySymbols` fails on primitives
-	// https://bugs.chromium.org/p/v8/issues/detail?id=3443
-
-
-	_export$1({
-	  target: 'Object',
-	  stat: true,
-	  forced: fails$1(function () {
-	    objectGetOwnPropertySymbols$1.f(1);
-	  })
-	}, {
-	  getOwnPropertySymbols: function getOwnPropertySymbols(it) {
-	    return objectGetOwnPropertySymbols$1.f(toObject$1(it));
-	  }
-	}); // `JSON.stringify` method behavior with symbols
-	// https://tc39.es/ecma262/#sec-json.stringify
-
-
-	if ($stringify$1$1) {
-	  var FORCED_JSON_STRINGIFY$1 = !nativeSymbol$1 || fails$1(function () {
-	    var symbol = $Symbol$1(); // MS Edge converts symbol values to JSON as {}
-
-	    return $stringify$1$1([symbol]) != '[null]' // WebKit converts symbol values to JSON as null
-	    || $stringify$1$1({
-	      a: symbol
-	    }) != '{}' // V8 throws on boxed symbols
-	    || $stringify$1$1(Object(symbol)) != '{}';
-	  });
-
-	  _export$1({
-	    target: 'JSON',
-	    stat: true,
-	    forced: FORCED_JSON_STRINGIFY$1
-	  }, {
-	    // eslint-disable-next-line no-unused-vars -- required for `.length`
-	    stringify: function stringify(it, replacer, space) {
-	      var args = [it];
-	      var index = 1;
-	      var $replacer;
-
-	      while (arguments.length > index) {
-	        args.push(arguments[index++]);
-	      }
-
-	      $replacer = replacer;
-	      if (!isObject$1(replacer) && it === undefined || isSymbol$1(it)) return; // IE8 returns string on undefined
-
-	      if (!isArray$4(replacer)) replacer = function replacer(key, value) {
-	        if (typeof $replacer == 'function') value = $replacer.call(this, key, value);
-	        if (!isSymbol$1(value)) return value;
-	      };
-	      args[1] = replacer;
-	      return $stringify$1$1.apply(null, args);
-	    }
-	  });
-	} // `Symbol.prototype[@@toPrimitive]` method
-	// https://tc39.es/ecma262/#sec-symbol.prototype-@@toprimitive
-
-
-	if (!$Symbol$1[PROTOTYPE$1$1][TO_PRIMITIVE$1]) {
-	  createNonEnumerableProperty$1($Symbol$1[PROTOTYPE$1$1], TO_PRIMITIVE$1, $Symbol$1[PROTOTYPE$1$1].valueOf);
-	} // `Symbol.prototype[@@toStringTag]` property
-	// https://tc39.es/ecma262/#sec-symbol.prototype-@@tostringtag
-
-
-	setToStringTag$1($Symbol$1, SYMBOL$1);
-	hiddenKeys$2[HIDDEN$1] = true; // `Symbol.asyncIterator` well-known symbol
+	}); // `Symbol.asyncIterator` well-known symbol
 	// https://tc39.es/ecma262/#sec-symbol.asynciterator
+
 
 	defineWellKnownSymbol$1('asyncIterator'); // empty
 
@@ -10128,28 +10715,37 @@
 	getCjsExportFromNamespace(es_symbol_description);
 	getCjsExportFromNamespace(es_math_toStringTag);
 	getCjsExportFromNamespace(es_reflect_toStringTag);
-	var symbol$5 = path$1.Symbol; // `Symbol.asyncDispose` well-known symbol
+	var symbol$5 = path$1.Symbol;
+	var symbol$1$1 = symbol$5; // `Symbol.asyncDispose` well-known symbol
 	// https://github.com/tc39/proposal-using-statement
 
 	defineWellKnownSymbol$1('asyncDispose'); // `Symbol.dispose` well-known symbol
 	// https://github.com/tc39/proposal-using-statement
 
-	defineWellKnownSymbol$1('dispose'); // `Symbol.observable` well-known symbol
+	defineWellKnownSymbol$1('dispose'); // `Symbol.matcher` well-known symbol
+	// https://github.com/tc39/proposal-pattern-matching
+
+	defineWellKnownSymbol$1('matcher'); // `Symbol.metadata` well-known symbol
+	// https://github.com/tc39/proposal-decorators
+
+	defineWellKnownSymbol$1('metadata'); // `Symbol.observable` well-known symbol
 	// https://github.com/tc39/proposal-observable
 
-	defineWellKnownSymbol$1('observable'); // `Symbol.patternMatch` well-known symbol
+	defineWellKnownSymbol$1('observable'); // TODO: remove from `core-js@4`
+	// `Symbol.patternMatch` well-known symbol
 	// https://github.com/tc39/proposal-pattern-matching
 
 	defineWellKnownSymbol$1('patternMatch'); // TODO: remove from `core-js@4`
 
 	defineWellKnownSymbol$1('replaceAll'); // TODO: Remove from `core-js@4`
+	// TODO: Remove from `core-js@4`
 
-	var symbol$1$1 = symbol$5;
-	var symbol$2$1 = symbol$1$1; // `String.prototype.{ codePointAt, at }` methods implementation
+	var symbol$2$1 = symbol$1$1;
+	var symbol$3$1 = symbol$2$1; // `String.prototype.codePointAt` methods implementation
 
 	var createMethod$3$1 = function createMethod$3(CONVERT_TO_STRING) {
 	  return function ($this, pos) {
-	    var S = String(requireObjectCoercible$1($this));
+	    var S = toString_1$1(requireObjectCoercible$1($this));
 	    var position = toInteger$1(pos);
 	    var size = S.length;
 	    var first, second;
@@ -10176,7 +10772,7 @@
 	defineIterator$1(String, 'String', function (iterated) {
 	  setInternalState$2$1(this, {
 	    type: STRING_ITERATOR$1,
-	    string: String(iterated),
+	    string: toString_1$1(iterated),
 	    index: 0
 	  }); // `%StringIteratorPrototype%.next` method
 	  // https://tc39.es/ecma262/#sec-%stringiteratorprototype%.next
@@ -10199,12 +10795,13 @@
 	var iterator$5 = wellKnownSymbolWrapped$1.f('iterator');
 	var iterator$1$1 = iterator$5;
 	var iterator$2$1 = iterator$1$1;
+	var iterator$3$1 = iterator$2$1;
 
 	var _typeof_1$1 = createCommonjsModule$1(function (module) {
 	  function _typeof(obj) {
 	    "@babel/helpers - typeof";
 
-	    if (typeof symbol$2$1 === "function" && typeof iterator$2$1 === "symbol") {
+	    if (typeof symbol$3$1 === "function" && typeof iterator$3$1 === "symbol") {
 	      module.exports = _typeof = function _typeof(obj) {
 	        return typeof obj;
 	      };
@@ -10212,7 +10809,7 @@
 	      module.exports["default"] = module.exports, module.exports.__esModule = true;
 	    } else {
 	      module.exports = _typeof = function _typeof(obj) {
-	        return obj && typeof symbol$2$1 === "function" && obj.constructor === symbol$2$1 && obj !== symbol$2$1.prototype ? "symbol" : typeof obj;
+	        return obj && typeof symbol$3$1 === "function" && obj.constructor === symbol$3$1 && obj !== symbol$3$1.prototype ? "symbol" : typeof obj;
 	      };
 
 	      module.exports["default"] = module.exports, module.exports.__esModule = true;
@@ -10225,28 +10822,11 @@
 	  module.exports["default"] = module.exports, module.exports.__esModule = true;
 	});
 
-	unwrapExports$1(_typeof_1$1);
-	var FAILS_ON_PRIMITIVES$1$1 = fails$1(function () {
-	  objectKeys$1(1);
-	}); // `Object.keys` method
-	// https://tc39.es/ecma262/#sec-object.keys
-
-	_export$1({
-	  target: 'Object',
-	  stat: true,
-	  forced: FAILS_ON_PRIMITIVES$1$1
-	}, {
-	  keys: function keys(it) {
-	    return objectKeys$1(toObject$1(it));
-	  }
-	});
-
-	var keys$1$1 = keys$6(path$1.Object); // `Array.prototype.{ reduce, reduceRight }` methods implementation
-
+	unwrapExports$1(_typeof_1$1); // `Array.prototype.{ reduce, reduceRight }` methods implementation
 
 	var createMethod$4$1 = function createMethod$4(IS_RIGHT) {
 	  return function (that, callbackfn, argumentsLength, memo) {
-	    aFunction$2(callbackfn);
+	    aFunction$1$1(callbackfn);
 	    var O = toObject$1(that);
 	    var self = indexedObject$1(O);
 	    var length = toLength$1(O.length);
@@ -10284,6 +10864,7 @@
 	  // https://tc39.es/ecma262/#sec-array.prototype.reduceright
 	  right: createMethod$4$1(true)
 	};
+	var engineIsNode$1 = classofRaw$1(global_1$1.process) == 'process';
 	var $reduce$1 = arrayReduce$1.left;
 	var STRICT_METHOD$2$1 = arrayMethodIsStrict$1('reduce'); // Chrome 80-82 has a critical bug
 	// https://bugs.chromium.org/p/chromium/issues/detail?id=1049982
@@ -10355,6 +10936,117 @@
 
 	  return true;
 	}
+
+	function startWith(str, startStr) {
+	  var reg = new RegExp("^".concat(startStr));
+	  return reg.test(str);
+	}
+
+	function contains(str, containStr) {
+	  var reg = new RegExp("".concat(containStr));
+	  return reg.test(str);
+	}
+
+	function getSourceType(url) {
+	  var types = {
+	    m3u8: 'application/x-mpegURL',
+	    mp4: 'video/mp4',
+	    flv: 'video/x-flv',
+	    rtmp: 'rtmp/flv'
+	  };
+	  var type = '';
+
+	  if (contains(url, '.m3u8')) {
+	    type = types['m3u8'];
+	  }
+
+	  if (contains(url, '.mp4')) {
+	    type = types['mp4'];
+	  }
+
+	  if (contains(url, '.flv')) {
+	    type = types['flv'];
+	  }
+
+	  if (contains(url, 'rtmp')) {
+	    type = types['rtmp'];
+	  }
+
+	  return type;
+	}
+
+	function ownKeys$1$1(object, enumerableOnly) {
+	  var keys = keys$2$1(object);
+
+	  if (getOwnPropertySymbols$2$1) {
+	    var symbols = getOwnPropertySymbols$2$1(object);
+
+	    if (enumerableOnly) {
+	      symbols = filter$2$1(symbols).call(symbols, function (sym) {
+	        return getOwnPropertyDescriptor$3$1(object, sym).enumerable;
+	      });
+	    }
+
+	    keys.push.apply(keys, symbols);
+	  }
+
+	  return keys;
+	}
+
+	function _objectSpread(target) {
+	  for (var i = 1; i < arguments.length; i++) {
+	    var source = arguments[i] != null ? arguments[i] : {};
+
+	    if (i % 2) {
+	      var _context;
+
+	      forEach$2$1(_context = ownKeys$1$1(Object(source), true)).call(_context, function (key) {
+	        _defineProperty$1(target, key, source[key]);
+	      });
+	    } else if (getOwnPropertyDescriptors$2$1) {
+	      defineProperties$1$1(target, getOwnPropertyDescriptors$2$1(source));
+	    } else {
+	      var _context2;
+
+	      forEach$2$1(_context2 = ownKeys$1$1(Object(source))).call(_context2, function (key) {
+	        defineProperty$4$1(target, key, getOwnPropertyDescriptor$3$1(source, key));
+	      });
+	    }
+	  }
+
+	  return target;
+	}
+
+	var dfApiSettings = {
+	  getRealplayUrl: {
+	    url: '/ylv/v1/realplay/${channelID}',
+	    method: 'POST'
+	  },
+	  getHistoryUrl: {
+	    url: '/ylv/v1/history/${channelID}',
+	    method: 'POST'
+	  },
+	  realplayKeepAlive: {
+	    url: '/ylv/v1/realplay/${sessionID}',
+	    method: 'PUT'
+	  },
+	  changePlayRate: {
+	    url: '/ylv/v1/history/${sessionID}',
+	    method: 'PUT'
+	  },
+	  jumpPlayTime: {
+	    url: '/ylv/v1/history/${sessionID}',
+	    method: 'PUT'
+	  },
+	  stopRealPlay: {
+	    url: '/ylv/v1/realplay/${sessionID}',
+	    method: 'DELETE'
+	  },
+	  stopHistory: {
+	    url: '/ylv/v1/history/${sessionID}',
+	    method: 'DELETE'
+	  }
+	};
 	/**
 	 *  跟云粒视频后台绑定的一些设置，回放使用hls视频流，
 	 *  拖动、倍速播放由后台接口控制
@@ -10363,11 +11055,47 @@
 	 *
 	 */
 
-
 	function yunliMixin(YunliVjsPlayer) {
+	  /**
+	   * @description: 支持接口地址可配置，根据类型获取接口地址
+	   * url中的参数仅支持${sessionID}和${channelID}两个，
+	   * 分别对应options中的channelID和source中的sessionID（接口中获取）
+	   * 
+	   * 
+	   * @param {string} type
+	   * realplayKeepAlive:
+	   * changePlayRate:
+	   * jumpPlayTime:
+	   * stopVideoPlay:
+	   * 
+	   * @return {string} apiUrl
+	   */
+	  YunliVjsPlayer.prototype.getApiUrl = function (type) {
+	    var apiSettings = this.options_.apiSettings || dfApiSettings;
+	    var channelID = this.options_.channelID;
+	    var sources = this.options_.sources || this.player_.sources;
+
+	    if (sources && sources.length > 0 && sources[0].sessionID) {
+	      var sessionID = sources[0].sessionID;
+	      var apiUrl = apiSettings[type];
+	      apiUrl.url = apiUrl.url.replace(/\$\{sessionID\}/g, sessionID);
+
+	      if (channelID) {
+	        apiUrl.url = apiUrl.url.replace(/\$\{channelID\}/g, channelID);
+	      }
+
+	      if (startWith(apiUrl.url, '/')) {
+	        apiUrl.url = this.options_.yunliApiRoot + apiUrl.url;
+	      }
+
+	      return apiUrl;
+	    }
+	  };
 	  /**
 	   * 实时视频保活
 	   */
+
+
 	  YunliVjsPlayer.prototype._keepAlive = function () {
 	    var _this = this;
 
@@ -10375,17 +11103,21 @@
 	      window.clearTimeout(this._keepAliveTimer);
 	    }
 
+	    var playUrlType = 'realplayKeepAlive';
 	    this._keepAliveTimer = setTimeout$1$1(function () {
 	      var sources = _this.options_.sources || _this.player_.sources;
 
 	      try {
 	        if (sources && sources.length > 0 && sources[0].sessionID) {
-	          var _context;
+	          var _this$options_, _this$options_$xhr;
 
 	          var sessionID = sources[0].sessionID;
-	          var opt = {
-	            method: 'PUT',
-	            url: concat$2$1(_context = "".concat(_this.options_.yunliApiRoot, "/ylv/v1/realplay/")).call(_context, sessionID),
+
+	          var api = _this.getApiUrl(playUrlType);
+
+	          var opt = _objectSpread({
+	            // method: 'PUT',
+	            // url: `${this.options_.yunliApiRoot}/ylv/v1/realplay/${sessionID}`,
 	            withCredentials: true,
 	            json: true,
 	            headers: {
@@ -10394,15 +11126,28 @@
 	            body: {
 	              sessionID: sessionID
 	            }
-	          };
-	          var this_ = _this;
+	          }, api);
+
+	          var this_ = _this; // 调用xhr中的beforeFetch钩子
+
+	          if ((_this$options_ = _this.options_) !== null && _this$options_ !== void 0 && (_this$options_$xhr = _this$options_.xhr) !== null && _this$options_$xhr !== void 0 && _this$options_$xhr.beforeFetch) {
+	            opt = _this.options_.xhr.beforeFetch.call(_this, opt, playUrlType);
+	          }
+
 	          videojs.xhr(opt, function (error, resp) {
-	            console.log('keepalive', error, resp);
+	            var _this_$options_, _this_$options_$xhr;
+
+	            console.log('keepalive', error, resp); // 调用xhr中的afterFetch钩子
+
+	            if ((_this_$options_ = this_.options_) !== null && _this_$options_ !== void 0 && (_this_$options_$xhr = _this_$options_.xhr) !== null && _this_$options_$xhr !== void 0 && _this_$options_$xhr.afterFetch) {
+	              resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
+	            }
 	            /*
 	            if((error || resp.body.code !== 0) && sources[0].channelID){
 	              this_._retryPlay.call(this_, sources[0].channelID)
 	            }
 	            */
+
 
 	            if (error || resp.statusCode !== 200) {
 	              console.log('keepalive error trigger');
@@ -10424,7 +11169,7 @@
 
 
 	  YunliVjsPlayer.prototype._refetchPlay = function (channelID) {
-	    var _context2, _context3;
+	    var _this$options_2, _this$options_2$xhr;
 
 	    channelID = channelID || this.options_.channelID;
 
@@ -10451,18 +11196,34 @@
 	      param.endTime = this.options_.endTime;
 	    }
 
-	    var opt = {
-	      method: 'POST',
-	      url: concat$2$1(_context2 = concat$2$1(_context3 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context3, playType, "/")).call(_context2, channelID),
+	    var playUrlType = playType === 'realplay' ? 'getRealplayUrl' : 'getHistoryUrl';
+	    var api = this.getApiUrl(playUrlType);
+
+	    var opt = _objectSpread({
+	      // method: 'POST',
+	      // url: `${this.options_.yunliApiRoot}/ylv/v1/${playType}/${channelID}`,
 	      withCredentials: true,
 	      json: true,
 	      headers: {
 	        Accept: 'application/json'
 	      },
 	      body: param
-	    };
-	    var this_ = this;
+	    }, api);
+
+	    var this_ = this; // 调用xhr中的beforeFetch钩子
+
+	    if ((_this$options_2 = this.options_) !== null && _this$options_2 !== void 0 && (_this$options_2$xhr = _this$options_2.xhr) !== null && _this$options_2$xhr !== void 0 && _this$options_2$xhr.beforeFetch) {
+	      opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
+	    }
+
 	    videojs.xhr(opt, function (error, resp) {
+	      var _this_$options_2, _this_$options_2$xhr; // 调用xhr中的afterFetch钩子
+
+
+	      if ((_this_$options_2 = this_.options_) !== null && _this_$options_2 !== void 0 && (_this_$options_2$xhr = _this_$options_2.xhr) !== null && _this_$options_2$xhr !== void 0 && _this_$options_2$xhr.afterFetch) {
+	        resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
+	      }
+
 	      console.log('keepalive retry', error, resp);
 	      this_.isRetryingRequest = false;
 	      var types = {
@@ -10495,24 +11256,41 @@
 	    }
 
 	    try {
-	      var _context4;
+	      var _this$options_3, _this$options_3$xhr;
 
 	      var params = {
 	        ctrlType: 'play',
 	        param: "".concat(rate)
 	      };
-	      var opt = {
-	        method: 'PUT',
-	        url: concat$2$1(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context4, this.options_.sources[0].sessionID || ''),
+	      var playUrlType = 'changePlayRate';
+	      var api = this.getAPiUrl(playUrlType);
+
+	      var opt = _objectSpread({
+	        // method: 'PUT',
+	        // url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
+	        //   .sources[0].sessionID || ''}`,
 	        withCredentials: true,
 	        json: true,
 	        headers: {
 	          Accept: 'application/json'
 	        },
 	        body: params
-	      };
+	      }, api); // 调用xhr中的beforeFetch钩子
+
+
+	      if ((_this$options_3 = this.options_) !== null && _this$options_3 !== void 0 && (_this$options_3$xhr = _this$options_3.xhr) !== null && _this$options_3$xhr !== void 0 && _this$options_3$xhr.beforeFetch) {
+	        opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
+	      }
+
+	      var this_ = this;
 	      videojs.xhr(opt, function (resp) {
-	        console.log('resp', resp);
+	        var _this_$options_3, _this_$options_3$xhr;
+
+	        console.log('resp', resp); // 调用xhr中的afterFetch钩子
+
+	        if ((_this_$options_3 = this_.options_) !== null && _this_$options_3 !== void 0 && (_this_$options_3$xhr = _this_$options_3.xhr) !== null && _this_$options_3$xhr !== void 0 && _this_$options_3$xhr.afterFetch) {
+	          resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
+	        }
 	      });
 	    } catch (err) {
 	      console.error(err);
@@ -10533,26 +11311,43 @@
 	    }
 
 	    try {
-	      var _context5;
+	      var _this$options_4, _this$options_4$xhr;
 
 	      var params = {
 	        ctrlType: 'jump',
 	        param: "".concat(time || 1)
 	      };
-	      var opt = {
-	        method: 'PUT',
-	        url: concat$2$1(_context5 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context5, this.options_.sources[0].sessionID || ''),
+	      var playUrlType = 'jumpPlayTime';
+	      var api = this.getApiUrl(playUrlType);
+
+	      var opt = _objectSpread({
+	        // method: 'PUT',
+	        // url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
+	        //   .sources[0].sessionID || ''}`,
 	        withCredentials: true,
 	        headers: {
 	          Accept: 'application/json'
 	        },
 	        body: stringify$2$1(params)
-	      };
+	      }, api);
+
 	      console.log('jum in sdk', params);
 	      var this_ = this; //this_.player_.currentTime(time)
+	      // 调用xhr中的beforeFetch钩子
+
+	      if ((_this$options_4 = this.options_) !== null && _this$options_4 !== void 0 && (_this$options_4$xhr = _this$options_4.xhr) !== null && _this$options_4$xhr !== void 0 && _this$options_4$xhr.beforeFetch) {
+	        opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
+	      }
 
 	      videojs.xhr(opt, function (err, resp) {
-	        console.log('resp', err, resp, this_);
+	        var _this_$options_4, _this_$options_4$xhr;
+
+	        console.log('resp', err, resp, this_); // 调用xhr中的afterFetch钩子
+
+	        if ((_this_$options_4 = this_.options_) !== null && _this_$options_4 !== void 0 && (_this_$options_4$xhr = _this_$options_4.xhr) !== null && _this_$options_4$xhr !== void 0 && _this_$options_4$xhr.afterFetch) {
+	          resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
+	        }
+
 	        var data = JSON.parse(resp.body);
 
 	        if (data.code === 0) {
@@ -10577,20 +11372,37 @@
 
 	    try {
 	      if (sources && sources.length > 0 && sources[0].sessionID) {
-	        var _context6, _context7;
+	        var _this$options_5, _this$options_5$xhr;
 
 	        var sessionID = sources[0].sessionID;
 	        var mode = this.options_.mode === 'history' ? 'history' : 'realplay';
-	        var opt = {
-	          method: 'DELETE',
-	          url: concat$2$1(_context6 = concat$2$1(_context7 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context7, mode, "/")).call(_context6, sessionID),
+	        var playUrlType = mode === 'history' ? 'stopHistory' : 'stopRealPlay';
+	        var api = this.getApiUrl(playUrlType);
+
+	        var opt = _objectSpread({
+	          // method: 'DELETE',
+	          // url: `${this.options_.yunliApiRoot}/ylv/v1/${mode}/${sessionID}`,
 	          withCredentials: true,
 	          json: true,
 	          headers: {
 	            Accept: 'application/json'
 	          }
-	        };
+	        }, api); // 调用xhr中的beforeFetch钩子
+
+
+	        if ((_this$options_5 = this.options_) !== null && _this$options_5 !== void 0 && (_this$options_5$xhr = _this$options_5.xhr) !== null && _this$options_5$xhr !== void 0 && _this$options_5$xhr.beforeFetch) {
+	          opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
+	        }
+
+	        var this_ = this;
 	        videojs.xhr(opt, function (resp) {
+	          var _this_$options_5, _this_$options_5$xhr; // 调用xhr中的afterFetch钩子
+
+
+	          if ((_this_$options_5 = this_.options_) !== null && _this_$options_5 !== void 0 && (_this_$options_5$xhr = _this_$options_5.xhr) !== null && _this_$options_5$xhr !== void 0 && _this_$options_5$xhr.afterFetch) {
+	            resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
+	          }
+
 	          console.log('resp', resp);
 	        });
 	      }
@@ -10854,7 +11666,7 @@
 
 	var callWithSafeIterationClosing$1 = function callWithSafeIterationClosing(iterator, fn, value, ENTRIES) {
 	  try {
-	    return ENTRIES ? fn(anObject$1(value)[0], value[1]) : fn(value); // 7.4.6 IteratorClose(iterator, completion)
+	    return ENTRIES ? fn(anObject$1(value)[0], value[1]) : fn(value);
 	  } catch (error) {
 	    iteratorClose$1(iterator);
 	    throw error;
@@ -11066,9 +11878,7 @@
 	        // Represent delta as a generalized variable-length integer.
 	        var q = delta;
 
-	        for (var k = base$1;;
-	        /* no condition */
-	        k += base$1) {
+	        for (var k = base$1;; k += base$1) {
 	          var t = k <= bias ? tMin$1 : k >= bias + tMax$1 ? tMax$1 : k - bias;
 	          if (q < t) break;
 	          var qMinusT = q - t;
@@ -11123,7 +11933,9 @@
 	}; // TODO: in core-js@4, move /modules/ dependencies to public entries for better optimization by tools like `preset-env`
 
 
-	var $fetch$2 = getBuiltIn$1('fetch');
+	var nativeFetch$1 = getBuiltIn$1('fetch');
+	var NativeRequest$1 = getBuiltIn$1('Request');
+	var RequestPrototype$1 = NativeRequest$1 && NativeRequest$1.prototype;
 	var Headers$1 = getBuiltIn$1('Headers');
 	var ITERATOR$5$1 = wellKnownSymbol$1('iterator');
 	var URL_SEARCH_PARAMS$1 = 'URLSearchParams';
@@ -11228,9 +12040,7 @@
 	}); // `URLSearchParams` constructor
 	// https://url.spec.whatwg.org/#interface-urlsearchparams
 
-	var URLSearchParamsConstructor$1 = function URLSearchParams()
-	/* init */
-	{
+	var URLSearchParamsConstructor$1 = function URLSearchParams() {
 	  anInstance$1(this, URLSearchParamsConstructor$1, URL_SEARCH_PARAMS$1);
 	  var init = arguments.length > 0 ? arguments[0] : undefined;
 	  var that = this;
@@ -11258,18 +12068,18 @@
 	          entryNext = entryIterator.next;
 	          if ((first = entryNext.call(entryIterator)).done || (second = entryNext.call(entryIterator)).done || !entryNext.call(entryIterator).done) throw TypeError('Expected sequence with length 2');
 	          entries.push({
-	            key: first.value + '',
-	            value: second.value + ''
+	            key: toString_1$1(first.value),
+	            value: toString_1$1(second.value)
 	          });
 	        }
 	      } else for (key in init) {
 	        if (has$2(init, key)) entries.push({
 	          key: key,
-	          value: init[key] + ''
+	          value: toString_1$1(init[key])
 	        });
 	      }
 	    } else {
-	      parseSearchParams$1(entries, typeof init === 'string' ? init.charAt(0) === '?' ? slice$4(init).call(init, 1) : init : init + '');
+	      parseSearchParams$1(entries, typeof init === 'string' ? init.charAt(0) === '?' ? slice$4(init).call(init, 1) : init : toString_1$1(init));
 	    }
 	  }
 	};
@@ -11283,8 +12093,8 @@
 	    var state = getInternalParamsState$1(this);
 
 	    entries$2(state).push({
-	      key: name + '',
-	      value: value + ''
+	      key: toString_1$1(name),
+	      value: toString_1$1(value)
 	    });
 
 	    state.updateURL();
@@ -11297,7 +12107,7 @@
 
 	    var entries = entries$2(state);
 
-	    var key = name + '';
+	    var key = toString_1$1(name);
 	    var index = 0;
 
 	    while (index < entries.length) {
@@ -11313,7 +12123,7 @@
 
 	    var entries = entries$2(getInternalParamsState$1(this));
 
-	    var key = name + '';
+	    var key = toString_1$1(name);
 	    var index = 0;
 
 	    for (; index < entries.length; index++) {
@@ -11329,7 +12139,7 @@
 
 	    var entries = entries$2(getInternalParamsState$1(this));
 
-	    var key = name + '';
+	    var key = toString_1$1(name);
 	    var result = [];
 	    var index = 0;
 
@@ -11346,7 +12156,7 @@
 
 	    var entries = entries$2(getInternalParamsState$1(this));
 
-	    var key = name + '';
+	    var key = toString_1$1(name);
 	    var index = 0;
 
 	    while (index < entries.length) {
@@ -11364,8 +12174,8 @@
 	    var entries = entries$2(state);
 
 	    var found = false;
-	    var key = name + '';
-	    var val = value + '';
+	    var key = toString_1$1(name);
+	    var val = toString_1$1(value);
 	    var index = 0;
 	    var entry;
 
@@ -11472,48 +12282,64 @@
 	  forced: !nativeUrl$1
 	}, {
 	  URLSearchParams: URLSearchParamsConstructor$1
-	}); // Wrap `fetch` for correct work with polyfilled `URLSearchParams`
-	// https://github.com/zloirock/core-js/issues/674
+	}); // Wrap `fetch` and `Request` for correct work with polyfilled `URLSearchParams`
 
 
-	if (!nativeUrl$1 && typeof $fetch$2 == 'function' && typeof Headers$1 == 'function') {
-	  _export$1({
-	    global: true,
-	    enumerable: true,
-	    forced: true
-	  }, {
-	    fetch: function fetch(input
-	    /* , init */
-	    ) {
-	      var args = [input];
-	      var init, body, headers;
+	if (!nativeUrl$1 && typeof Headers$1 == 'function') {
+	  var wrapRequestOptions$1 = function wrapRequestOptions(init) {
+	    if (isObject$1(init)) {
+	      var body = init.body;
+	      var headers;
 
-	      if (arguments.length > 1) {
-	        init = arguments[1];
+	      if (classof$1(body) === URL_SEARCH_PARAMS$1) {
+	        headers = init.headers ? new Headers$1(init.headers) : new Headers$1();
 
-	        if (isObject$1(init)) {
-	          body = init.body;
-
-	          if (classof$1(body) === URL_SEARCH_PARAMS$1) {
-	            headers = init.headers ? new Headers$1(init.headers) : new Headers$1();
-
-	            if (!headers.has('content-type')) {
-	              headers.set('content-type', 'application/x-www-form-urlencoded;charset=UTF-8');
-	            }
-
-	            init = objectCreate$1(init, {
-	              body: createPropertyDescriptor$1(0, String(body)),
-	              headers: createPropertyDescriptor$1(0, headers)
-	            });
-	          }
+	        if (!headers.has('content-type')) {
+	          headers.set('content-type', 'application/x-www-form-urlencoded;charset=UTF-8');
 	        }
 
-	        args.push(init);
+	        return objectCreate$1(init, {
+	          body: createPropertyDescriptor$1(0, String(body)),
+	          headers: createPropertyDescriptor$1(0, headers)
+	        });
 	      }
-
-	      return $fetch$2.apply(this, args);
 	    }
-	  });
+
+	    return init;
+	  };
+
+	  if (typeof nativeFetch$1 == 'function') {
+	    _export$1({
+	      global: true,
+	      enumerable: true,
+	      forced: true
+	    }, {
+	      fetch: function fetch(input
+	      /* , init */
+	      ) {
+	        return nativeFetch$1(input, arguments.length > 1 ? wrapRequestOptions$1(arguments[1]) : {});
+	      }
+	    });
+	  }
+
+	  if (typeof NativeRequest$1 == 'function') {
+	    var RequestConstructor$1 = function Request(input
+	    /* , init */
+	    ) {
+	      anInstance$1(this, RequestConstructor$1, 'Request');
+	      return new NativeRequest$1(input, arguments.length > 1 ? wrapRequestOptions$1(arguments[1]) : {});
+	    };
+
+	    RequestPrototype$1.constructor = RequestConstructor$1;
+	    RequestConstructor$1.prototype = RequestPrototype$1;
+
+	    _export$1({
+	      global: true,
+	      forced: true
+	    }, {
+	      Request: RequestConstructor$1
+	    });
+	  }
 	}
 
 	var web_urlSearchParams$1 = {
@@ -11533,19 +12359,20 @@
 	var INVALID_SCHEME$1 = 'Invalid scheme';
 	var INVALID_HOST$1 = 'Invalid host';
 	var INVALID_PORT$1 = 'Invalid port';
-	var ALPHA$1 = /[A-Za-z]/;
+	var ALPHA$1 = /[A-Za-z]/; // eslint-disable-next-line regexp/no-obscure-range -- safe
+
 	var ALPHANUMERIC$1 = /[\d+-.A-Za-z]/;
 	var DIGIT$1 = /\d/;
-	var HEX_START$1 = /^(0x|0X)/;
+	var HEX_START$1 = /^0x/i;
 	var OCT$1 = /^[0-7]+$/;
 	var DEC$1 = /^\d+$/;
 	var HEX$1 = /^[\dA-Fa-f]+$/;
 	/* eslint-disable no-control-regex -- safe */
 
-	var FORBIDDEN_HOST_CODE_POINT$1 = /[\u0000\t\u000A\u000D #%/:?@[\\]]/;
-	var FORBIDDEN_HOST_CODE_POINT_EXCLUDING_PERCENT$1 = /[\u0000\t\u000A\u000D #/:?@[\\]]/;
-	var LEADING_AND_TRAILING_C0_CONTROL_OR_SPACE$1 = /^[\u0000-\u001F ]+|[\u0000-\u001F ]+$/g;
-	var TAB_AND_NEW_LINE$1 = /[\t\u000A\u000D]/g;
+	var FORBIDDEN_HOST_CODE_POINT$1 = /[\0\t\n\r #%/:<>?@[\\\]^|]/;
+	var FORBIDDEN_HOST_CODE_POINT_EXCLUDING_PERCENT$1 = /[\0\t\n\r #/:<>?@[\\\]^|]/;
+	var LEADING_AND_TRAILING_C0_CONTROL_OR_SPACE$1 = /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g;
+	var TAB_AND_NEW_LINE$1 = /[\t\n\r]/g;
 	/* eslint-enable no-control-regex -- safe */
 
 	var EOF$1;
@@ -11966,10 +12793,10 @@
 	        if (!base || base.cannotBeABaseURL && _char3 != '#') return INVALID_SCHEME$1;
 
 	        if (base.cannotBeABaseURL && _char3 == '#') {
-	          var _context24;
+	          var _context20;
 
 	          url.scheme = base.scheme;
-	          url.path = slice$4(_context24 = base.path).call(_context24);
+	          url.path = slice$4(_context20 = base.path).call(_context20);
 	          url.query = base.query;
 	          url.fragment = '';
 	          url.cannotBeABaseURL = true;
@@ -12004,45 +12831,45 @@
 	        url.scheme = base.scheme;
 
 	        if (_char3 == EOF$1) {
-	          var _context25;
+	          var _context21;
 
 	          url.username = base.username;
 	          url.password = base.password;
 	          url.host = base.host;
 	          url.port = base.port;
-	          url.path = slice$4(_context25 = base.path).call(_context25);
+	          url.path = slice$4(_context21 = base.path).call(_context21);
 	          url.query = base.query;
 	        } else if (_char3 == '/' || _char3 == '\\' && isSpecial$1(url)) {
 	          state = RELATIVE_SLASH$1;
 	        } else if (_char3 == '?') {
-	          var _context26;
+	          var _context22;
 
 	          url.username = base.username;
 	          url.password = base.password;
 	          url.host = base.host;
 	          url.port = base.port;
-	          url.path = slice$4(_context26 = base.path).call(_context26);
+	          url.path = slice$4(_context22 = base.path).call(_context22);
 	          url.query = '';
 	          state = QUERY$1;
 	        } else if (_char3 == '#') {
-	          var _context27;
+	          var _context23;
 
 	          url.username = base.username;
 	          url.password = base.password;
 	          url.host = base.host;
 	          url.port = base.port;
-	          url.path = slice$4(_context27 = base.path).call(_context27);
+	          url.path = slice$4(_context23 = base.path).call(_context23);
 	          url.query = base.query;
 	          url.fragment = '';
 	          state = FRAGMENT$1;
 	        } else {
-	          var _context28;
+	          var _context24;
 
 	          url.username = base.username;
 	          url.password = base.password;
 	          url.host = base.host;
 	          url.port = base.port;
-	          url.path = slice$4(_context28 = base.path).call(_context28);
+	          url.path = slice$4(_context24 = base.path).call(_context24);
 	          url.path.pop();
 	          state = PATH$1;
 	          continue;
@@ -12159,32 +12986,32 @@
 	        url.scheme = 'file';
 	        if (_char3 == '/' || _char3 == '\\') state = FILE_SLASH$1;else if (base && base.scheme == 'file') {
 	          if (_char3 == EOF$1) {
-	            var _context29;
+	            var _context25;
 
 	            url.host = base.host;
-	            url.path = slice$4(_context29 = base.path).call(_context29);
+	            url.path = slice$4(_context25 = base.path).call(_context25);
 	            url.query = base.query;
 	          } else if (_char3 == '?') {
-	            var _context30;
+	            var _context26;
 
 	            url.host = base.host;
-	            url.path = slice$4(_context30 = base.path).call(_context30);
+	            url.path = slice$4(_context26 = base.path).call(_context26);
 	            url.query = '';
 	            state = QUERY$1;
 	          } else if (_char3 == '#') {
-	            var _context31;
+	            var _context27;
 
 	            url.host = base.host;
-	            url.path = slice$4(_context31 = base.path).call(_context31);
+	            url.path = slice$4(_context27 = base.path).call(_context27);
 	            url.query = base.query;
 	            url.fragment = '';
 	            state = FRAGMENT$1;
 	          } else {
 	            if (!startsWithWindowsDriveLetter$1(slice$4(codePoints).call(codePoints, pointer).join(''))) {
-	              var _context32;
+	              var _context28;
 
 	              url.host = base.host;
-	              url.path = slice$4(_context32 = base.path).call(_context32);
+	              url.path = slice$4(_context28 = base.path).call(_context28);
 	              shortenURLsPath$1(url);
 	            }
 
@@ -12330,7 +13157,7 @@
 	) {
 	  var that = anInstance$1(this, URLConstructor$1, 'URL');
 	  var base = arguments.length > 1 ? arguments[1] : undefined;
-	  var urlString = String(url);
+	  var urlString = toString_1$1(url);
 	  var state = setInternalState$4$1(that, {
 	    type: 'URL'
 	  });
@@ -12338,7 +13165,7 @@
 
 	  if (base !== undefined) {
 	    if (base instanceof URLConstructor$1) baseState = getInternalURLState$1(base);else {
-	      failure = parseURL$1(baseState = {}, String(base));
+	      failure = parseURL$1(baseState = {}, toString_1$1(base));
 	      if (failure) throw TypeError(failure);
 	    }
 	  }
@@ -12405,7 +13232,7 @@
 	  var scheme = url.scheme;
 	  var port = url.port;
 	  if (scheme == 'blob') try {
-	    return new url$2(scheme.path[0]).origin;
+	    return new URLConstructor$1(scheme.path[0]).origin;
 	  } catch (error) {
 	    return 'null';
 	  }
@@ -12477,7 +13304,7 @@
 	    // https://url.spec.whatwg.org/#dom-url-href
 	    href: accessorDescriptor$1(serializeURL$1, function (href) {
 	      var url = getInternalURLState$1(this);
-	      var urlString = String(href);
+	      var urlString = toString_1$1(href);
 	      var failure = parseURL$1(url, urlString);
 	      if (failure) throw TypeError(failure);
 	      getInternalSearchParamsState$1(url.searchParams).updateSearchParams(url.query);
@@ -12489,13 +13316,13 @@
 	    // https://url.spec.whatwg.org/#dom-url-protocol
 	    protocol: accessorDescriptor$1(getProtocol$1, function (protocol) {
 	      var url = getInternalURLState$1(this);
-	      parseURL$1(url, String(protocol) + ':', SCHEME_START$1);
+	      parseURL$1(url, toString_1$1(protocol) + ':', SCHEME_START$1);
 	    }),
 	    // `URL.prototype.username` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-username
 	    username: accessorDescriptor$1(getUsername$1, function (username) {
 	      var url = getInternalURLState$1(this);
-	      var codePoints = arrayFrom$1(String(username));
+	      var codePoints = arrayFrom$1(toString_1$1(username));
 	      if (cannotHaveUsernamePasswordPort$1(url)) return;
 	      url.username = '';
 
@@ -12507,7 +13334,7 @@
 	    // https://url.spec.whatwg.org/#dom-url-password
 	    password: accessorDescriptor$1(getPassword$1, function (password) {
 	      var url = getInternalURLState$1(this);
-	      var codePoints = arrayFrom$1(String(password));
+	      var codePoints = arrayFrom$1(toString_1$1(password));
 	      if (cannotHaveUsernamePasswordPort$1(url)) return;
 	      url.password = '';
 
@@ -12520,21 +13347,21 @@
 	    host: accessorDescriptor$1(getHost$1, function (host) {
 	      var url = getInternalURLState$1(this);
 	      if (url.cannotBeABaseURL) return;
-	      parseURL$1(url, String(host), HOST$1);
+	      parseURL$1(url, toString_1$1(host), HOST$1);
 	    }),
 	    // `URL.prototype.hostname` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-hostname
 	    hostname: accessorDescriptor$1(getHostname$1, function (hostname) {
 	      var url = getInternalURLState$1(this);
 	      if (url.cannotBeABaseURL) return;
-	      parseURL$1(url, String(hostname), HOSTNAME$1);
+	      parseURL$1(url, toString_1$1(hostname), HOSTNAME$1);
 	    }),
 	    // `URL.prototype.port` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-port
 	    port: accessorDescriptor$1(getPort$1, function (port) {
 	      var url = getInternalURLState$1(this);
 	      if (cannotHaveUsernamePasswordPort$1(url)) return;
-	      port = String(port);
+	      port = toString_1$1(port);
 	      if (port == '') url.port = null;else parseURL$1(url, port, PORT$1);
 	    }),
 	    // `URL.prototype.pathname` accessors pair
@@ -12543,13 +13370,13 @@
 	      var url = getInternalURLState$1(this);
 	      if (url.cannotBeABaseURL) return;
 	      url.path = [];
-	      parseURL$1(url, pathname + '', PATH_START$1);
+	      parseURL$1(url, toString_1$1(pathname), PATH_START$1);
 	    }),
 	    // `URL.prototype.search` accessors pair
 	    // https://url.spec.whatwg.org/#dom-url-search
 	    search: accessorDescriptor$1(getSearch$1, function (search) {
 	      var url = getInternalURLState$1(this);
-	      search = String(search);
+	      search = toString_1$1(search);
 
 	      if (search == '') {
 	        url.query = null;
@@ -12568,7 +13395,7 @@
 	    // https://url.spec.whatwg.org/#dom-url-hash
 	    hash: accessorDescriptor$1(getHash$1, function (hash) {
 	      var url = getInternalURLState$1(this);
-	      hash = String(hash);
+	      hash = toString_1$1(hash);
 
 	      if (hash == '') {
 	        url.fragment = null;
@@ -12803,14 +13630,14 @@
 	  };
 	}
 
-	var name = "@yl/vjs-player-sdk";
-	var version$1$1 = "0.0.36";
-	var description = "";
+	var name = "yl-vjs-player-sdk";
+	var version$1$1 = "0.0.37";
+	var keywords = ["videojs", "云粒", "视频播放器"];
+	var description = "云粒 videojs 视频播放器 SDK";
 	var uimodule = "YunliVjsPlayer";
 	var main = "esm/index.js";
 	var copyright = "Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>";
 	var scripts = {
-	  publish: "npm publish --registry=http://172.22.0.60:4873/",
 	  start: "rollup -c rollup/dev.js -w",
 	  build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
 	  postbuild: "cp -f dist/* ../vjs-player-resources/src/libs/"
@@ -12819,6 +13646,14 @@
 	var license = "ISC";
 	var publishConfig = {
 	  access: "public"
+	};
+	var files = ["package.json", "dist", "esm", "LICENSE", "README.md"];
+	var peerDependencies = {
+	  "flv.js": "^1.5.0",
+	  "video.js": "^7.8.2",
+	  "videojs-flash": "^2.2.1",
+	  "videojs-flvjs": "^0.2.0",
+	  "videojs-swf": "^5.4.2"
 	};
 	var dependencies = {
 	  "flv.js": "^1.5.0",
@@ -12834,6 +13669,7 @@
 	var pkg = {
 	  name: name,
 	  version: version$1$1,
+	  keywords: keywords,
 	  description: description,
 	  uimodule: uimodule,
 	  main: main,
@@ -12842,42 +13678,11 @@
 	  author: author,
 	  license: license,
 	  publishConfig: publishConfig,
+	  files: files,
+	  peerDependencies: peerDependencies,
 	  dependencies: dependencies,
 	  devDependencies: devDependencies
 	};
-
-	function contains(str, containStr) {
-	  var reg = new RegExp("".concat(containStr));
-	  return reg.test(str);
-	}
-
-	function getSourceType(url) {
-	  var types = {
-	    m3u8: 'application/x-mpegURL',
-	    mp4: 'video/mp4',
-	    flv: 'video/x-flv',
-	    rtmp: 'rtmp/flv'
-	  };
-	  var type = '';
-
-	  if (contains(url, '.m3u8')) {
-	    type = types['m3u8'];
-	  }
-
-	  if (contains(url, '.mp4')) {
-	    type = types['mp4'];
-	  }
-
-	  if (contains(url, '.flv')) {
-	    type = types['flv'];
-	  }
-
-	  if (contains(url, 'rtmp')) {
-	    type = types['rtmp'];
-	  }
-
-	  return type;
-	}
 
 	function lifecircleMixin(YunliVjsPlayer) {
 	  /**
@@ -13058,11 +13863,10 @@
 	    el = document.getElementById(el);
 	  }
 
-	  this.version = pkg.version;
-
 	  this._init(el, options, readyCallback);
 	}
 
+	YunliVjsPlayer.prototype.version = pkg.version;
 	initMixin(YunliVjsPlayer);
 	snapMixin(YunliVjsPlayer);
 	recordMixin(YunliVjsPlayer);
@@ -13074,7 +13878,7 @@
 	  var reg = new RegExp("".concat(endStr, "$"));
 	  return reg.test(str);
 	}
-	function startWith(str, startStr) {
+	function startWith$1(str, startStr) {
 	  var reg = new RegExp("^".concat(startStr));
 	  return reg.test(str);
 	}
@@ -13099,20 +13903,30 @@
 	    type = types['flv'];
 	  }
 
-	  if (startWith(url, 'rtmp')) {
+	  if (startWith$1(url, 'rtmp')) {
 	    type = types['rtmp'];
 	  }
 
 	  return type;
 	}
 
-	function ownKeys$1(object, enumerableOnly) { var keys = keys$3(object); if (getOwnPropertySymbols$2) { var symbols = getOwnPropertySymbols$2(object); if (enumerableOnly) symbols = filter$2(symbols).call(symbols, function (sym) { return getOwnPropertyDescriptor$3(object, sym).enumerable; }); keys.push.apply(keys, symbols); } return keys; }
+	function ownKeys$2(object, enumerableOnly) { var keys = keys$3(object); if (getOwnPropertySymbols$2) { var symbols = getOwnPropertySymbols$2(object); if (enumerableOnly) { symbols = filter$2(symbols).call(symbols, function (sym) { return getOwnPropertyDescriptor$3(object, sym).enumerable; }); } keys.push.apply(keys, symbols); } return keys; }
 
-	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context7; forEach$2(_context7 = ownKeys$1(Object(source), true)).call(_context7, function (key) { _defineProperty(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context8; forEach$2(_context8 = ownKeys$1(Object(source))).call(_context8, function (key) { defineProperty$3(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
+	function _objectSpread$1(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context6; forEach$2(_context6 = ownKeys$2(Object(source), true)).call(_context6, function (key) { _defineProperty(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context7; forEach$2(_context7 = ownKeys$2(Object(source))).call(_context7, function (key) { defineProperty$3(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
 
 	function _createSuper(Derived) { var hasNativeReflectConstruct = _isNativeReflectConstruct(); return function _createSuperInternal() { var Super = _getPrototypeOf(Derived), result; if (hasNativeReflectConstruct) { var NewTarget = _getPrototypeOf(this).constructor; result = construct$3(Super, arguments, NewTarget); } else { result = Super.apply(this, arguments); } return _possibleConstructorReturn(this, result); }; }
 
 	function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !construct$3) return false; if (construct$3.sham) return false; if (typeof Proxy === "function") return true; try { Boolean.prototype.valueOf.call(construct$3(Boolean, [], function () {})); return true; } catch (e) { return false; } }
+	var dfApiSettings$1 = {
+	  getRealplayUrl: {
+	    url: '/ylv/v1/realplay/${channelID}',
+	    method: 'POST'
+	  },
+	  getHistoryUrl: {
+	    url: '/ylv/v1/history/${channelID}',
+	    method: 'POST'
+	  }
+	};
 
 	var YunliVjsPlayerWithApi = /*#__PURE__*/function (_React$Component) {
 	  _inherits(YunliVjsPlayerWithApi, _React$Component);
@@ -13287,7 +14101,7 @@
 	        videoEl.className = 'vjs-yunli video-js vjs-default-skin';
 	        this.container.appendChild(videoEl);
 
-	        var opts = _objectSpread({}, this.props);
+	        var opts = _objectSpread$1({}, this.props);
 
 	        opts.sources = [this.state.source];
 
@@ -13441,7 +14255,7 @@
 
 	              case 21:
 	                if (sources && sources.length > 0) {
-	                  opts = _objectSpread({}, this.props);
+	                  opts = _objectSpread$1({}, this.props);
 	                  opts.sources = sources;
 	                  this.newPlayer(opts);
 	                }
@@ -13669,7 +14483,7 @@
 	                break;
 
 	              case 43:
-	                opts = _objectSpread({}, this.props);
+	                opts = _objectSpread$1({}, this.props);
 	                opts.sources = [source];
 	                this.newPlayer(opts);
 
@@ -13695,17 +14509,48 @@
 	      return handleUpdate;
 	    }()
 	    /**
+	     * @description: 支持接口地址可配置，根据类型获取接口地址
+	     * url中的参数仅支持${sessionID}和${channelID}两个，
+	     * 分别对应options中的channelID和source中的sessionID（接口中获取）
+	     * 
+	     * 
+	     * @param {string} type
+	     * realplayKeepAlive:
+	     * changePlayRate:
+	     * jumpPlayTime:
+	     * stopVideoPlay:
+	     * 
+	     * @return {string} apiUrl
+	     */
+
+	  }, {
+	    key: "getApiUrl",
+	    value: function getApiUrl(type) {
+	      var _context5;
+
+	      var apiSettings = this.props.apiSettings || dfApiSettings$1;
+	      var channelID = this.props.channelID;
+	      var apiUrl = apiSettings[type];
+
+	      if (channelID) {
+	        apiUrl.url = apiUrl.url.replace(/\$\{channelID\}/g, channelID);
+	      }
+
+	      if (startsWith$2(_context5 = apiUrl.url).call(_context5, '/')) {
+	        apiUrl.url = this.props.yunliApiRoot + apiUrl.url;
+	      }
+
+	      return apiUrl;
+	    }
+	    /**
 	     * 获取播放地址
 	     */
 
 	  }, {
 	    key: "fetchSource",
 	    value: function fetchSource() {
-	      var _context5, _context6;
-
 	      var _this$props2 = this.props,
 	          _this$props2$yunliApi = _this$props2.yunliApiRoot,
-	          yunliApiRoot = _this$props2$yunliApi === void 0 ? '' : _this$props2$yunliApi,
 	          beginTime = _this$props2.beginTime,
 	          endTime = _this$props2.endTime,
 	          _this$props2$timeout = _this$props2.timeout,
@@ -13746,16 +14591,19 @@
 	        }
 	      }
 
-	      var opt = {
-	        method: 'POST',
-	        url: concat$2(_context5 = concat$2(_context6 = "".concat(yunliApiRoot, "/ylv/v1/")).call(_context6, type, "/")).call(_context5, channelID),
+	      var apiPlayType = type === 'realplay' ? 'getRealplayUrl' : 'getHistoryUrl';
+	      var api = this.getApiUrl(apiPlayType);
+
+	      var opt = _objectSpread$1({
+	        // method: 'POST',
+	        // url: `${yunliApiRoot}/ylv/v1/${type}/${channelID}`,
 	        json: true,
 	        headers: {
 	          'Content-Type': 'application/json'
 	        },
 	        data: params,
 	        timeout: timeout
-	      };
+	      }, api);
 
 	      if (xhr && xhr.withCredentials) {
 	        opt.withCredentials = true;
@@ -13765,9 +14613,17 @@
 	        opt.headers = assign$4(opt.headers, xhr.headers);
 	      }
 
+	      if (xhr && xhr.beforeFetch) {
+	        opt = xhr.beforeFetch(opt, apiPlayType);
+	      }
+
 	      return new promise$5(function (resolve, reject) {
 	        videojs.xhr(opt, function (err, resp) {
 	          console.log('resp', resp);
+
+	          if (xhr.afterFetch) {
+	            resp = xhr.afterFetch(resp, apiPlayType);
+	          }
 
 	          if (err) {
 	            reject(err);

@@ -31,11 +31,11 @@ let source: any = {
   //src: 'http://localhost/videos/test265.m3u8',
   //type: 'video/x-flv',
   //sessionID: "21030348001320000060",
-  src: 'http://218.98.16.78:8080/video/34020000001310080102.m3u8',
+  src: 'http://218.98.16.78:8080/video/34020000001310000004.m3u8',
   //sessionId: "http-2982781-1592561545-284",
   //src: 'https://vjs.zencdn.net/v/oceans.mp4',
  //channelID: "34020000001310000004",
-//sessionID: "34020000001310000004",
+sessionID: "34020000001310000004",
 //src: "http://192.168.1.105:8080/video/34020000001310000004.m3u8",
 //type: "application/x-mpegURL",
 }

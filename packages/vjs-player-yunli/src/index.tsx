@@ -118,6 +118,14 @@ let options = {
           Authorization: localStorage.getItem('access_token') || ''
         },
         
+        beforeFetch: (opt, type) => {
+          console.log('xhr beforeFetch', opt, type)
+          return opt
+        }, 
+        afterFetch: (response, type) => {
+          console.log('xhr afterFetch', response, type)
+          return response
+        }
       },
 
       fivjs: {

@@ -11,9 +11,9 @@ function YunliVjsPlayer(el: any, options: any, readyCallback?: any) {
   if(typeof el === 'string'){
     el = document.getElementById(el)
   }
-  this.version = pkg.version
   this._init(el, options, readyCallback)
 }
+YunliVjsPlayer.prototype.version = pkg.version
 
 initMixin(YunliVjsPlayer)
 snapMixin(YunliVjsPlayer)

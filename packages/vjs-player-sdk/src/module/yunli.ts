@@ -1,5 +1,37 @@
 import * as Dom from '../utils/dom'
+import { startWith } from '../utils/sourceType'
 import videojs from 'video.js'
+
+const dfApiSettings = {
+  getRealplayUrl: {
+    url: '/ylv/v1/realplay/${channelID}',
+    method: 'POST'
+  },
+  getHistoryUrl: {
+      url: '/ylv/v1/history/${channelID}',
+      method: 'POST'
+  },
+  realplayKeepAlive: {
+    url:  '/ylv/v1/realplay/${sessionID}',
+    method: 'PUT'
+  },
+  changePlayRate: {
+    url:  '/ylv/v1/history/${sessionID}',
+    method: 'PUT'
+  },
+  jumpPlayTime: {
+    url:  '/ylv/v1/history/${sessionID}',
+    method: 'PUT'
+  },
+  stopRealPlay: {
+    url:  '/ylv/v1/realplay/${sessionID}',
+    method: 'DELETE'
+  },
+  stopHistory: {
+    url:  '/ylv/v1/history/${sessionID}',
+    method: 'DELETE'
+  }
+}
 
 /**
  *  跟云粒视频后台绑定的一些设置，回放使用hls视频流，
@@ -11,6 +43,43 @@ import videojs from 'video.js'
 export function yunliMixin(YunliVjsPlayer: any) {
 
   /**
+   * @description: 支持接口地址可配置，根据类型获取接口地址
+   * url中的参数仅支持${sessionID}和${channelID}两个，
+   * 分别对应options中的channelID和source中的sessionID（接口中获取）
+   * 
+   * 
+   * @param {string} type
+   * realplayKeepAlive:
+   * changePlayRate:
+   * jumpPlayTime:
+   * stopVideoPlay:
+   * 
+   * @return {string} apiUrl
+   */
+  YunliVjsPlayer.prototype.getApiUrl = function(type: string) {
+    const apiSettings = this.options_.apiSettings || dfApiSettings
+    const channelID = this.options_.channelID
+
+    let sources = this.options_.sources || this.player_.sources
+    if (sources && sources.length > 0 && sources[0].sessionID) {
+      let sessionID = sources[0].sessionID
+
+      let apiUrl = apiSettings[type]
+
+      apiUrl.url = apiUrl.url.replace(/\$\{sessionID\}/g, sessionID )
+      if(channelID) {
+        apiUrl.url = apiUrl.url.replace(/\$\{channelID\}/g, channelID)
+      }
+      if(startWith(apiUrl.url, '/')) {
+        apiUrl.url = this.options_.yunliApiRoot + apiUrl.url
+      }
+      return apiUrl
+    }
+
+  }
+
+
+  /**
    * 实时视频保活
    */
   YunliVjsPlayer.prototype._keepAlive = function () {
@@ -18,14 +87,17 @@ export function yunliMixin(YunliVjsPlayer: any) {
       window.clearTimeout(this._keepAliveTimer)
     }
 
+    const playUrlType = 'realplayKeepAlive'
+
     this._keepAliveTimer = setTimeout(() => {
       let sources = this.options_.sources || this.player_.sources
       try {
       if (sources && sources.length > 0 && sources[0].sessionID) {
         let sessionID = sources[0].sessionID
+        let api = this.getApiUrl(playUrlType)
         let opt = {
-          method: 'PUT',
-          url: `${this.options_.yunliApiRoot}/ylv/v1/realplay/${sessionID}`,
+          // method: 'PUT',
+          // url: `${this.options_.yunliApiRoot}/ylv/v1/realplay/${sessionID}`,
           withCredentials: true,
           json: true,
           headers: {
@@ -34,11 +106,22 @@ export function yunliMixin(YunliVjsPlayer: any) {
           body: {
             sessionID,
           },
+          ...api,
         }
+
         const this_ = this
+
+        // 调用xhr中的beforeFetch钩子
+        if(this.options_?.xhr?.beforeFetch) {
+          opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType)
+        }
 
         videojs.xhr(opt, function (error, resp) {
           console.log('keepalive', error, resp)
+          // 调用xhr中的afterFetch钩子
+          if(this_.options_?.xhr?.afterFetch) {
+            resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType)
+          }
           /*
           if((error || resp.body.code !== 0) && sources[0].channelID){
             this_._retryPlay.call(this_, sources[0].channelID)
@@ -88,19 +171,33 @@ export function yunliMixin(YunliVjsPlayer: any) {
       param.endTime = this.options_.endTime
     }
 
+    let playUrlType = playType === 'realplay' ? 'getRealplayUrl' : 'getHistoryUrl'
+
+    let api = this.getApiUrl(playUrlType)
+
     let opt = {
-      method: 'POST',
-      url: `${this.options_.yunliApiRoot}/ylv/v1/${playType}/${channelID}`,
+      // method: 'POST',
+      // url: `${this.options_.yunliApiRoot}/ylv/v1/${playType}/${channelID}`,
       withCredentials: true,
       json: true,
       headers: {
         Accept: 'application/json',
       },
       body: param,
+      ...api
     }
     const this_ = this
 
+    // 调用xhr中的beforeFetch钩子
+    if(this.options_?.xhr?.beforeFetch) {
+      opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType)
+    }
+
     videojs.xhr(opt, function (error, resp) {
+      // 调用xhr中的afterFetch钩子
+      if(this_.options_?.xhr?.afterFetch) {
+        resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType)
+      }
       console.log('keepalive retry', error, resp)
       this_.isRetryingRequest = false
       const types = {
@@ -137,19 +234,35 @@ export function yunliMixin(YunliVjsPlayer: any) {
       ctrlType: 'play',
       param: `${rate}`,
     }
+
+    let playUrlType = 'changePlayRate'
+    let api = this.getAPiUrl(playUrlType)
+
     let opt = {
-      method: 'PUT',
-      url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
-        .sources[0].sessionID || ''}`,
+      // method: 'PUT',
+      // url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
+      //   .sources[0].sessionID || ''}`,
       withCredentials: true,
       json: true,
       headers: {
         Accept: 'application/json',
       },
       body: params,
+      ...api,
     }
+
+    // 调用xhr中的beforeFetch钩子
+    if(this.options_?.xhr?.beforeFetch) {
+      opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType)
+    }
+
+    const this_ = this
     videojs.xhr(opt, function(resp) {
       console.log('resp', resp)
+      // 调用xhr中的afterFetch钩子
+      if(this_.options_?.xhr?.afterFetch) {
+        resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType)
+      }
     })
     } catch (err) {
       console.error(err)
@@ -173,21 +286,36 @@ export function yunliMixin(YunliVjsPlayer: any) {
       ctrlType: 'jump',
       param: `${time || 1}`,
     }
+
+    let playUrlType = 'jumpPlayTime'
+    let api = this.getApiUrl(playUrlType)
+
     let opt = {
-      method: 'PUT',
-      url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
-        .sources[0].sessionID || ''}`,
+      // method: 'PUT',
+      // url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
+      //   .sources[0].sessionID || ''}`,
       withCredentials: true,
       headers: {
         Accept: 'application/json',
       },
       body: JSON.stringify(params),
+      ...api
     }
     console.log('jum in sdk', params)
     const this_ = this
     //this_.player_.currentTime(time)
+
+    // 调用xhr中的beforeFetch钩子
+    if(this.options_?.xhr?.beforeFetch) {
+      opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType)
+    }
+
     videojs.xhr(opt, function(err, resp) {
       console.log('resp', err, resp, this_)
+      // 调用xhr中的afterFetch钩子
+      if(this_.options_?.xhr?.afterFetch) {
+        resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType)
+      }
       const data = JSON.parse(resp.body)
       if(data.code === 0){
         this_.src(this_.options_.sources)
@@ -214,17 +342,32 @@ export function yunliMixin(YunliVjsPlayer: any) {
       if (sources && sources.length > 0 && sources[0].sessionID) {
         let sessionID = sources[0].sessionID
         let mode = this.options_.mode === 'history' ? 'history' : 'realplay'
+
+        let playUrlType = mode === 'history' ? 'stopHistory' : 'stopRealPlay'
+        let api = this.getApiUrl(playUrlType)
       
         let opt = {
-          method: 'DELETE',
-          url: `${this.options_.yunliApiRoot}/ylv/v1/${mode}/${sessionID}`,
+          // method: 'DELETE',
+          // url: `${this.options_.yunliApiRoot}/ylv/v1/${mode}/${sessionID}`,
           withCredentials: true,
           json: true,
           headers: {
             Accept: 'application/json',
           },
+          ...api,
         }
+
+        // 调用xhr中的beforeFetch钩子
+        if(this.options_?.xhr?.beforeFetch) {
+          opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType)
+        }
+
+        const this_ = this
         videojs.xhr(opt, function(resp) {
+          // 调用xhr中的afterFetch钩子
+          if(this_.options_?.xhr?.afterFetch) {
+            resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType)
+          }
           console.log('resp', resp)
         })
       }
