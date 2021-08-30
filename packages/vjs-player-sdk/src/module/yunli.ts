@@ -317,7 +317,7 @@ export function yunliMixin(YunliVjsPlayer: any) {
         resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType)
       }
       const data = JSON.parse(resp.body)
-      if(data.code === 0){
+      if(data.code === 0 || data.code === 200){
         this_.src(this_.options_.sources)
         this_.ylJumpTime = time
         

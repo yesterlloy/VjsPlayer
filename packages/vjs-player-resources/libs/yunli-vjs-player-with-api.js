@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player-yunli.js 0.0.38 <https://yunlizhihui.com>
+ * yunli-vjs-player-yunli.js 0.0.39 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -11131,7 +11131,7 @@
 	  }, {
 	    key: "getSouceByData",
 	    value: function getSouceByData(data) {
-	      if (data.code === 0) {
+	      if (data.code === 0 || data.code === 200) {
 	        if (!data.result.outputUrl) {
 	          this.player.errorHandler && this.player.errorHandler('notfound');
 	          return null;
