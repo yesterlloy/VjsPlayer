@@ -1,7 +1,6 @@
 import React from 'react'
-import YunliVjsPlayer from '@yl/vjs-player-sdk'
-console.log('pppp', YunliVjsPlayer)
-import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
+import YunliVjsPlayer from 'yl-vjs-player-sdk'
+import 'yl-vjs-player-sdk/dist/yunli-vjs-skin.css'
 
 export default class YunliReactPlayer extends React.Component<any, any> {
   player: any

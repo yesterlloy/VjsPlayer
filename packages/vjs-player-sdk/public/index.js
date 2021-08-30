@@ -4220,7 +4220,7 @@
 
 	function ownKeys$1(object, enumerableOnly) { var keys = keys$2(object); if (getOwnPropertySymbols$2) { var symbols = getOwnPropertySymbols$2(object); if (enumerableOnly) { symbols = filter$2(symbols).call(symbols, function (sym) { return getOwnPropertyDescriptor$3(object, sym).enumerable; }); } keys.push.apply(keys, symbols); } return keys; }
 
-	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context5; forEach$2(_context5 = ownKeys$1(Object(source), true)).call(_context5, function (key) { _defineProperty(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context6; forEach$2(_context6 = ownKeys$1(Object(source))).call(_context6, function (key) { defineProperty$4(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
+	function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i] != null ? arguments[i] : {}; if (i % 2) { var _context; forEach$2(_context = ownKeys$1(Object(source), true)).call(_context, function (key) { _defineProperty(target, key, source[key]); }); } else if (getOwnPropertyDescriptors$2) { defineProperties$1(target, getOwnPropertyDescriptors$2(source)); } else { var _context2; forEach$2(_context2 = ownKeys$1(Object(source))).call(_context2, function (key) { defineProperty$4(target, key, getOwnPropertyDescriptor$3(source, key)); }); } } return target; }
 	var dfApiSettings = {
 	  getRealplayUrl: {
 	    url: '/ylv/v1/realplay/${channelID}',
@@ -4339,12 +4339,12 @@
 	          }
 
 	          videojs.xhr(opt, function (error, resp) {
-	            var _this$options_2, _this$options_2$xhr;
+	            var _this_$options_, _this_$options_$xhr;
 
 	            console.log('keepalive', error, resp); // 调用xhr中的afterFetch钩子
 
-	            if ((_this$options_2 = this.options_) !== null && _this$options_2 !== void 0 && (_this$options_2$xhr = _this$options_2.xhr) !== null && _this$options_2$xhr !== void 0 && _this$options_2$xhr.afterFetch) {
-	              resp = this.options_.xhr.afterFetch.call(this, resp, playUrlType);
+	            if ((_this_$options_ = this_.options_) !== null && _this_$options_ !== void 0 && (_this_$options_$xhr = _this_$options_.xhr) !== null && _this_$options_$xhr !== void 0 && _this_$options_$xhr.afterFetch) {
+	              resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
 	            }
 	            /*
 	            if((error || resp.body.code !== 0) && sources[0].channelID){
@@ -4373,7 +4373,7 @@
 
 
 	  YunliVjsPlayer.prototype._refetchPlay = function (channelID) {
-	    var _this$options_3, _this$options_3$xhr;
+	    var _this$options_2, _this$options_2$xhr;
 
 	    channelID = channelID || this.options_.channelID;
 
@@ -4416,16 +4416,16 @@
 
 	    var this_ = this; // 调用xhr中的beforeFetch钩子
 
-	    if ((_this$options_3 = this.options_) !== null && _this$options_3 !== void 0 && (_this$options_3$xhr = _this$options_3.xhr) !== null && _this$options_3$xhr !== void 0 && _this$options_3$xhr.beforeFetch) {
+	    if ((_this$options_2 = this.options_) !== null && _this$options_2 !== void 0 && (_this$options_2$xhr = _this$options_2.xhr) !== null && _this$options_2$xhr !== void 0 && _this$options_2$xhr.beforeFetch) {
 	      opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
 	    }
 
 	    videojs.xhr(opt, function (error, resp) {
-	      var _this$options_4, _this$options_4$xhr;
+	      var _this_$options_2, _this_$options_2$xhr;
 
 	      // 调用xhr中的afterFetch钩子
-	      if ((_this$options_4 = this.options_) !== null && _this$options_4 !== void 0 && (_this$options_4$xhr = _this$options_4.xhr) !== null && _this$options_4$xhr !== void 0 && _this$options_4$xhr.afterFetch) {
-	        resp = this.options_.xhr.afterFetch.call(this, resp, playUrlType);
+	      if ((_this_$options_2 = this_.options_) !== null && _this_$options_2 !== void 0 && (_this_$options_2$xhr = _this_$options_2.xhr) !== null && _this_$options_2$xhr !== void 0 && _this_$options_2$xhr.afterFetch) {
+	        resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
 	      }
 
 	      console.log('keepalive retry', error, resp);
@@ -4460,34 +4460,40 @@
 	    }
 
 	    try {
-	      var _context, _this$options_5, _this$options_5$xhr;
+	      var _this$options_3, _this$options_3$xhr;
 
 	      var params = {
 	        ctrlType: 'play',
 	        param: "".concat(rate)
 	      };
-	      var opt = {
-	        method: 'PUT',
-	        url: concat$2(_context = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context, this.options_.sources[0].sessionID || ''),
+	      var playUrlType = 'changePlayRate';
+	      var api = this.getAPiUrl(playUrlType);
+
+	      var opt = _objectSpread({
+	        // method: 'PUT',
+	        // url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
+	        //   .sources[0].sessionID || ''}`,
 	        withCredentials: true,
 	        json: true,
 	        headers: {
 	          Accept: 'application/json'
 	        },
 	        body: params
-	      }; // 调用xhr中的beforeFetch钩子
+	      }, api); // 调用xhr中的beforeFetch钩子
 
-	      if ((_this$options_5 = this.options_) !== null && _this$options_5 !== void 0 && (_this$options_5$xhr = _this$options_5.xhr) !== null && _this$options_5$xhr !== void 0 && _this$options_5$xhr.beforeFetch) {
-	        opt = this.options_.xhr.beforeFetch.call(this, opt, 'realplayKeepAlive');
+
+	      if ((_this$options_3 = this.options_) !== null && _this$options_3 !== void 0 && (_this$options_3$xhr = _this$options_3.xhr) !== null && _this$options_3$xhr !== void 0 && _this$options_3$xhr.beforeFetch) {
+	        opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
 	      }
 
+	      var this_ = this;
 	      videojs.xhr(opt, function (resp) {
-	        var _this$options_6, _this$options_6$xhr;
+	        var _this_$options_3, _this_$options_3$xhr;
 
 	        console.log('resp', resp); // 调用xhr中的afterFetch钩子
 
-	        if ((_this$options_6 = this.options_) !== null && _this$options_6 !== void 0 && (_this$options_6$xhr = _this$options_6.xhr) !== null && _this$options_6$xhr !== void 0 && _this$options_6$xhr.afterFetch) {
-	          resp = this.options_.xhr.afterFetch.call(this, resp, 'realplayKeepAlive');
+	        if ((_this_$options_3 = this_.options_) !== null && _this_$options_3 !== void 0 && (_this_$options_3$xhr = _this_$options_3.xhr) !== null && _this_$options_3$xhr !== void 0 && _this_$options_3$xhr.afterFetch) {
+	          resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
 	        }
 	      });
 	    } catch (err) {
@@ -4509,36 +4515,41 @@
 	    }
 
 	    try {
-	      var _context2, _this$options_7, _this$options_7$xhr;
+	      var _this$options_4, _this$options_4$xhr;
 
 	      var params = {
 	        ctrlType: 'jump',
 	        param: "".concat(time || 1)
 	      };
-	      var opt = {
-	        method: 'PUT',
-	        url: concat$2(_context2 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/history/")).call(_context2, this.options_.sources[0].sessionID || ''),
+	      var playUrlType = 'jumpPlayTime';
+	      var api = this.getApiUrl(playUrlType);
+
+	      var opt = _objectSpread({
+	        // method: 'PUT',
+	        // url: `${this.options_.yunliApiRoot}/ylv/v1/history/${this.options_
+	        //   .sources[0].sessionID || ''}`,
 	        withCredentials: true,
 	        headers: {
 	          Accept: 'application/json'
 	        },
 	        body: stringify$2(params)
-	      };
+	      }, api);
+
 	      console.log('jum in sdk', params);
 	      var this_ = this; //this_.player_.currentTime(time)
 	      // 调用xhr中的beforeFetch钩子
 
-	      if ((_this$options_7 = this.options_) !== null && _this$options_7 !== void 0 && (_this$options_7$xhr = _this$options_7.xhr) !== null && _this$options_7$xhr !== void 0 && _this$options_7$xhr.beforeFetch) {
-	        opt = this.options_.xhr.beforeFetch.call(this, opt, 'realplayKeepAlive');
+	      if ((_this$options_4 = this.options_) !== null && _this$options_4 !== void 0 && (_this$options_4$xhr = _this$options_4.xhr) !== null && _this$options_4$xhr !== void 0 && _this$options_4$xhr.beforeFetch) {
+	        opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
 	      }
 
 	      videojs.xhr(opt, function (err, resp) {
-	        var _this$options_8, _this$options_8$xhr;
+	        var _this_$options_4, _this_$options_4$xhr;
 
 	        console.log('resp', err, resp, this_); // 调用xhr中的afterFetch钩子
 
-	        if ((_this$options_8 = this.options_) !== null && _this$options_8 !== void 0 && (_this$options_8$xhr = _this$options_8.xhr) !== null && _this$options_8$xhr !== void 0 && _this$options_8$xhr.afterFetch) {
-	          resp = this.options_.xhr.afterFetch.call(this, resp, 'realplayKeepAlive');
+	        if ((_this_$options_4 = this_.options_) !== null && _this_$options_4 !== void 0 && (_this_$options_4$xhr = _this_$options_4.xhr) !== null && _this_$options_4$xhr !== void 0 && _this_$options_4$xhr.afterFetch) {
+	          resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
 	        }
 
 	        var data = JSON.parse(resp.body);
@@ -4565,30 +4576,35 @@
 
 	    try {
 	      if (sources && sources.length > 0 && sources[0].sessionID) {
-	        var _context3, _context4, _this$options_9, _this$options_9$xhr;
+	        var _this$options_5, _this$options_5$xhr;
 
 	        var sessionID = sources[0].sessionID;
 	        var mode = this.options_.mode === 'history' ? 'history' : 'realplay';
-	        var opt = {
-	          method: 'DELETE',
-	          url: concat$2(_context3 = concat$2(_context4 = "".concat(this.options_.yunliApiRoot, "/ylv/v1/")).call(_context4, mode, "/")).call(_context3, sessionID),
+	        var playUrlType = mode === 'history' ? 'stopHistory' : 'stopRealPlay';
+	        var api = this.getApiUrl(playUrlType);
+
+	        var opt = _objectSpread({
+	          // method: 'DELETE',
+	          // url: `${this.options_.yunliApiRoot}/ylv/v1/${mode}/${sessionID}`,
 	          withCredentials: true,
 	          json: true,
 	          headers: {
 	            Accept: 'application/json'
 	          }
-	        }; // 调用xhr中的beforeFetch钩子
+	        }, api); // 调用xhr中的beforeFetch钩子
 
-	        if ((_this$options_9 = this.options_) !== null && _this$options_9 !== void 0 && (_this$options_9$xhr = _this$options_9.xhr) !== null && _this$options_9$xhr !== void 0 && _this$options_9$xhr.beforeFetch) {
-	          opt = this.options_.xhr.beforeFetch.call(this, opt, 'realplayKeepAlive');
+
+	        if ((_this$options_5 = this.options_) !== null && _this$options_5 !== void 0 && (_this$options_5$xhr = _this$options_5.xhr) !== null && _this$options_5$xhr !== void 0 && _this$options_5$xhr.beforeFetch) {
+	          opt = this.options_.xhr.beforeFetch.call(this, opt, playUrlType);
 	        }
 
+	        var this_ = this;
 	        videojs.xhr(opt, function (resp) {
-	          var _this$options_10, _this$options_10$xhr;
+	          var _this_$options_5, _this_$options_5$xhr;
 
 	          // 调用xhr中的afterFetch钩子
-	          if ((_this$options_10 = this.options_) !== null && _this$options_10 !== void 0 && (_this$options_10$xhr = _this$options_10.xhr) !== null && _this$options_10$xhr !== void 0 && _this$options_10$xhr.afterFetch) {
-	            resp = this.options_.xhr.afterFetch.call(this, resp, 'realplayKeepAlive');
+	          if ((_this_$options_5 = this_.options_) !== null && _this_$options_5 !== void 0 && (_this_$options_5$xhr = _this_$options_5.xhr) !== null && _this_$options_5$xhr !== void 0 && _this_$options_5$xhr.afterFetch) {
+	            resp = this_.options_.xhr.afterFetch.call(this_, resp, playUrlType);
 	          }
 
 	          console.log('resp', resp);
@@ -6651,7 +6667,7 @@
 	}
 
 	var name = "yl-vjs-player-sdk";
-	var version$1 = "0.0.36";
+	var version$1 = "0.0.38";
 	var keywords = [
 		"videojs",
 		"云粒",
@@ -6664,7 +6680,7 @@
 	var scripts = {
 		start: "rollup -c rollup/dev.js -w",
 		build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
-		postbuild: "cp -f dist/* ../vjs-player-resources/src/libs/"
+		postbuild: "cp -f dist/* ../vjs-player-resources/libs/"
 	};
 	var author = "yangyongjian";
 	var license = "ISC";
@@ -6895,11 +6911,10 @@
 	    el = document.getElementById(el);
 	  }
 
-	  this.version = pkg.version;
-
 	  this._init(el, options, readyCallback);
 	}
 
+	YunliVjsPlayer.prototype.version = pkg.version;
 	initMixin(YunliVjsPlayer);
 	snapMixin(YunliVjsPlayer);
 	recordMixin(YunliVjsPlayer);

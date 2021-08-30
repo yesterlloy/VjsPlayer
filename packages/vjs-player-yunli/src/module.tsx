@@ -2,8 +2,7 @@ import React, { CSSProperties } from 'react'
 import YunliVjsPlayer from 'yl-vjs-player-sdk'
 import videojs from 'video.js'
 import { getSourceType } from './utils'
-import 'vjs-player-sdk/dist/yunli-vjs-skin.css'
-import { transform } from '@babel/core'
+import 'yl-vjs-player-sdk/dist/yunli-vjs-skin.css'
 
 const dfApiSettings = {
   getRealplayUrl: {

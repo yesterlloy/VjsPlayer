@@ -6,8 +6,7 @@
   "command": {
     "publish": {
       "ignoreChanges": ["ignored-file", "*.md"],
-      "message": "(release): publish",
-      "registry": "http://172.22.0.60:4873/"
+      "message": "(release): publish"
     },
     "bootstrap": {
       "ignore": "component-*",

@@ -8,7 +8,7 @@
     "bootstrap": "lerna bootstrap",
     "publish": "lerna publish from-package",
     "prestart": "lerna bootstrap",
-    "start": "lerna run start --stream --scop=@yl/vjs-player-sdk",
+    "start": "lerna run start --stream --scope=yl-vjs-player-sdk",
     "prettier": "prettier --write '**/*.{jsx,tsx,ts,sass}'",
     "build": "lerna run build  --stream",
     "apostbuild": "cp ./vjs-player-resources.zip packages/vjs-player-template/build/",
