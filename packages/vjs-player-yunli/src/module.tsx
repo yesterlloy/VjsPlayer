@@ -2,7 +2,7 @@ import React, { CSSProperties } from 'react'
 import YunliVjsPlayer from 'yl-vjs-player-sdk'
 import videojs from 'video.js'
 import { getSourceType } from './utils'
-import '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'
+import 'vjs-player-sdk/dist/yunli-vjs-skin.css'
 import { transform } from '@babel/core'
 
 const dfApiSettings = {
