@@ -1,8 +1,8 @@
 
 (function(l, r) { if (l.getElementById('livereloadscript')) return; r = l.createElement('script'); r.async = 1; r.src = '//' + (window.location.host || 'localhost').split(':')[0] + ':35729/livereload.js?snipver=1'; r.id = 'livereloadscript'; l.getElementsByTagName('head')[0].appendChild(r) })(window.document);
 (function (global, factory) {
-	typeof exports === 'object' && typeof module !== 'undefined' ? factory(require('react'), require('react-dom'), require('video.js'), require('@yl/vjs-player-sdk/dist/yunli-vjs-skin.css')) :
-	typeof define === 'function' && define.amd ? define(['react', 'react-dom', 'video.js', '@yl/vjs-player-sdk/dist/yunli-vjs-skin.css'], factory) :
+	typeof exports === 'object' && typeof module !== 'undefined' ? factory(require('react'), require('react-dom'), require('video.js')) :
+	typeof define === 'function' && define.amd ? define(['react', 'react-dom', 'video.js'], factory) :
 	(global = global || self, factory(global.React, global.ReactDOM, global.videojs));
 }(this, (function (React, ReactDOM, videojs) { 'use strict';
 
@@ -11067,8 +11067,10 @@
 	   * @return {string} apiUrl
 	   */
 	  YunliVjsPlayer.prototype.getApiUrl = function (type) {
-	    var apiSettings = this.options_.apiSettings || dfApiSettings;
+	    var apiSettings = this.options_.apiSettings || {};
+	    apiSettings = _objectSpread(_objectSpread({}, dfApiSettings), apiSettings);
 	    var channelID = this.options_.channelID;
+	    console.log('apiSetting', apiSettings);
 	    var sources = this.options_.sources || this.player_.sources;
 
 	    if (sources && sources.length > 0 && sources[0].sessionID) {
@@ -11346,7 +11348,7 @@
 
 	        var data = JSON.parse(resp.body);
 
-	        if (data.code === 0) {
+	        if (data.code === 0 || data.code === 200) {
 	          this_.src(this_.options_.sources);
 	          this_.ylJumpTime = time;
 	          this_.player_.one('play', function () {//this_.player_.currentTime(time)
@@ -13627,7 +13629,7 @@
 	}
 
 	var name = "yl-vjs-player-sdk";
-	var version$1$1 = "0.0.37";
+	var version$1$1 = "0.0.39";
 	var keywords = ["videojs", "云粒", "视频播放器"];
 	var description = "云粒 videojs 视频播放器 SDK";
 	var uimodule = "YunliVjsPlayer";
@@ -13636,7 +13638,7 @@
 	var scripts = {
 	  start: "rollup -c rollup/dev.js -w",
 	  build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
-	  postbuild: "cp -f dist/* ../vjs-player-resources/src/libs/"
+	  postbuild: "rimraf ../vjs-player-resources/libs/*player-v*.min.js && cp -f dist/* ../vjs-player-resources/libs/"
 	};
 	var author = "yangyongjian";
 	var license = "ISC";
@@ -14278,7 +14280,9 @@
 	  }, {
 	    key: "getSouceByData",
 	    value: function getSouceByData(data) {
-	      if (data.code === 0) {
+	      if (data.code === 0 || data.code === 200) {
+	        data.result = data.result || data.data;
+
 	        if (!data.result.outputUrl) {
 	          this.player.errorHandler && this.player.errorHandler('notfound');
 	          return null;
@@ -14524,7 +14528,8 @@
 	    value: function getApiUrl(type) {
 	      var _context5;
 
-	      var apiSettings = this.props.apiSettings || dfApiSettings$1;
+	      var apiSettings = this.props.apiSettings || {};
+	      apiSettings = _objectSpread$1(_objectSpread$1({}, dfApiSettings$1), apiSettings);
 	      var channelID = this.props.channelID;
 	      var apiUrl = apiSettings[type];
 
@@ -14901,6 +14906,12 @@
 	        fivjs: {
 	          mediaDataSource: {
 	            hasAudio: false
+	          }
+	        },
+	        apiSettings: {
+	          realplayKeepAlive: {
+	            url: '/test/alive/${sessionID}',
+	            method: 'PUT'
 	          }
 	        },
 	        beforeRetry: function beforeRetry(player) {

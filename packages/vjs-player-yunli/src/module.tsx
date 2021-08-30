@@ -509,7 +509,11 @@ export default class YunliVjsPlayerWithApi extends React.Component<
    * @return {string} apiUrl
    */
   getApiUrl (type: string) {
-    const apiSettings = this.props.apiSettings || dfApiSettings
+    let apiSettings = this.props.apiSettings || {} 
+    apiSettings = {
+      ...dfApiSettings,
+      ...apiSettings
+    }
     const channelID = this.props.channelID
 
       let apiUrl = apiSettings[type]

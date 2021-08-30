@@ -133,6 +133,12 @@ let options = {
           hasAudio: false
         }
       }, 
+      apiSettings: {
+        realplayKeepAlive: {
+          url: '/test/alive/${sessionID}',
+          method: 'PUT'
+        }
+      },
       beforeRetry: (player) => {
         console.log('player', player)
         player._refetchPlay()
