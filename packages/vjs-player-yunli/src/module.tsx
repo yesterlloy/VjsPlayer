@@ -350,6 +350,7 @@ export default class YunliVjsPlayerWithApi extends React.Component<
    */
   getSouceByData(data) {
     if (data.code === 0 || data.code === 200) {
+      data.result = data.result || data.data;
       if (!data.result.outputUrl) {
         this.player.errorHandler && this.player.errorHandler('notfound')
         return null
