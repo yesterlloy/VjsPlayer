@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player.js 0.0.39 <https://yunlizhihui.com>
+ * yunli-vjs-player.js 0.0.41 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -4280,7 +4280,8 @@
 	   * @return {string} apiUrl
 	   */
 	  YunliVjsPlayer.prototype.getApiUrl = function (type) {
-	    var apiSettings = this.options_.apiSettings || dfApiSettings;
+	    var apiSettings = this.options_.apiSettings || {};
+	    apiSettings = _objectSpread(_objectSpread({}, dfApiSettings), apiSettings);
 	    var channelID = this.options_.channelID;
 	    var sources = this.options_.sources || this.player_.sources;
 
@@ -6672,7 +6673,7 @@
 	}
 
 	var name = "yl-vjs-player-sdk";
-	var version$1 = "0.0.39";
+	var version$1 = "0.0.41";
 	var keywords = [
 		"videojs",
 		"云粒",

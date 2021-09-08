@@ -57,7 +57,11 @@ export function yunliMixin(YunliVjsPlayer: any) {
    * @return {string} apiUrl
    */
   YunliVjsPlayer.prototype.getApiUrl = function(type: string) {
-    const apiSettings = this.options_.apiSettings || dfApiSettings
+    let apiSettings = this.options_.apiSettings || {} 
+    apiSettings = {
+      ...dfApiSettings,
+      ...apiSettings,
+    }
     const channelID = this.options_.channelID
 
     let sources = this.options_.sources || this.player_.sources

@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player-react.js 0.0.39 <https://yunlizhihui.com>
+ * yunli-vjs-player-react.js 0.0.41 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */

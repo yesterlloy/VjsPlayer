@@ -4277,6 +4277,7 @@
 	  YunliVjsPlayer.prototype.getApiUrl = function (type) {
 	    var apiSettings = this.options_.apiSettings || dfApiSettings;
 	    var channelID = this.options_.channelID;
+	    console.log('apiSetting', apiSettings);
 	    var sources = this.options_.sources || this.player_.sources;
 
 	    if (sources && sources.length > 0 && sources[0].sessionID) {
@@ -4554,7 +4555,7 @@
 
 	        var data = JSON.parse(resp.body);
 
-	        if (data.code === 0) {
+	        if (data.code === 0 || data.code === 200) {
 	          this_.src(this_.options_.sources);
 	          this_.ylJumpTime = time;
 	          this_.player_.one('play', function () {//this_.player_.currentTime(time)
@@ -6667,7 +6668,7 @@
 	}
 
 	var name = "yl-vjs-player-sdk";
-	var version$1 = "0.0.38";
+	var version$1 = "0.0.39";
 	var keywords = [
 		"videojs",
 		"云粒",
@@ -6680,7 +6681,7 @@
 	var scripts = {
 		start: "rollup -c rollup/dev.js -w",
 		build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
-		postbuild: "cp -f dist/* ../vjs-player-resources/libs/"
+		postbuild: "rimraf ../vjs-player-resources/libs/*player-v*.min.js && cp -f dist/* ../vjs-player-resources/libs/"
 	};
 	var author = "yangyongjian";
 	var license = "ISC";

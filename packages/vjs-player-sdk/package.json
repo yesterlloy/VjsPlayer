@@ -1,6 +1,6 @@
 {
   "name": "yl-vjs-player-sdk",
-  "version": "0.0.39",
+  "version": "0.0.41",
   "keywords": [
     "videojs",
     "云粒",
@@ -13,7 +13,8 @@
   "scripts": {
     "start": "rollup -c rollup/dev.js -w",
     "build": "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
-    "postbuild": "rimraf ../vjs-player-resources/libs/*player-v*.min.js && cp -f dist/* ../vjs-player-resources/libs/"
+    "postbuild": "rimraf ../vjs-player-resources/libs/*player-v*.min.js && cp -f dist/* ../vjs-player-resources/libs/",
+    "publishnpm": "npm publish"
   },
   "author": "yangyongjian",
   "license": "ISC",
