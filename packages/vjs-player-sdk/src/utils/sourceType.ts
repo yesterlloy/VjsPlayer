@@ -14,7 +14,7 @@ export function contains(str: string, containStr: string) {
 }
 
 
-export function getSourceType(url: string) {
+export function getSourceType(url: string, isLive = false) {
   const types = {
     m3u8: 'application/x-mpegURL',
     mp4: 'video/mp4',
@@ -33,6 +33,10 @@ export function getSourceType(url: string) {
   }
   if (contains(url, 'rtmp')) {
     type = types['rtmp']
+  }
+
+  if(type === '') {
+    type = isLive ? types['m3u8'] : types['mp4']
   }
 
   return type

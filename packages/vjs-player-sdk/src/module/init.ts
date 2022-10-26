@@ -179,9 +179,18 @@ export function initMixin(YunliVjsPlayer) {
       this_.replaceEvents()
       this_.replaceSpinner()
         console.log('ccccccfill', this_.options_, this_.player_)
-      if(this_.options_.fillScreen && this_.player_ && this_.player_.el_) {
+        let options_ = this_.options_
+        let player_ = this_.player_
+      if(options_.fillScreen && player_ && player_.el_) {
         console.log('ccccccfill')
-        this_.player_.el_.querySelector('video').style.objectFit = 'fill'
+        player_.el_.querySelector('video').style.objectFit = 'fill'
+      }
+      // 添加宽高
+      if(options_.height) {
+        player_.el_.style.height = options_.height
+      }
+      if(options_.width) {
+        player_.el_.style.width = options_.width
       }
 
       if (this_.options_.yunliMode === 'history' && this_.options_.duration) {

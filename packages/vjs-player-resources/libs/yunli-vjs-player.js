@@ -1,6 +1,6 @@
 /**
  * @license
- * yunli-vjs-player.js 0.0.41 <https://yunlizhihui.com>
+ * yunli-vjs-player.js 0.0.45 <https://yunlizhihui.com>
  * Copyright Yunlizhihui, Inc. <https://yunlizhihui.com>
  * Available under Apache License Version 2.0
  */
@@ -1019,10 +1019,21 @@
 	      this_.replaceEvents();
 	      this_.replaceSpinner();
 	      console.log('ccccccfill', this_.options_, this_.player_);
+	      var options_ = this_.options_;
+	      var player_ = this_.player_;
 
-	      if (this_.options_.fillScreen && this_.player_ && this_.player_.el_) {
+	      if (options_.fillScreen && player_ && player_.el_) {
 	        console.log('ccccccfill');
-	        this_.player_.el_.querySelector('video').style.objectFit = 'fill';
+	        player_.el_.querySelector('video').style.objectFit = 'fill';
+	      } // 添加宽高
+
+
+	      if (options_.height) {
+	        player_.el_.style.height = options_.height;
+	      }
+
+	      if (options_.width) {
+	        player_.el_.style.width = options_.width;
 	      }
 
 	      if (this_.options_.yunliMode === 'history' && this_.options_.duration) {
@@ -4196,6 +4207,7 @@
 	  return reg.test(str);
 	}
 	function getSourceType(url) {
+	  var isLive = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : false;
 	  var types = {
 	    m3u8: 'application/x-mpegURL',
 	    mp4: 'video/mp4',
@@ -4218,6 +4230,10 @@
 
 	  if (contains(url, 'rtmp')) {
 	    type = types['rtmp'];
+	  }
+
+	  if (type === '') {
+	    type = isLive ? types['m3u8'] : types['mp4'];
 	  }
 
 	  return type;
@@ -6673,7 +6689,7 @@
 	}
 
 	var name = "yl-vjs-player-sdk";
-	var version$1 = "0.0.41";
+	var version$1 = "0.0.45";
 	var keywords = [
 		"videojs",
 		"云粒",
@@ -6686,7 +6702,8 @@
 	var scripts = {
 		start: "rollup -c rollup/dev.js -w",
 		build: "rimraf dist && rimraf esm &&  rollup -c rollup/prod.js",
-		postbuild: "rimraf ../vjs-player-resources/libs/*player-v*.min.js && cp -f dist/* ../vjs-player-resources/libs/"
+		postbuild: "rimraf ../vjs-player-resources/libs/*player-v*.min.js && cp -f dist/* ../vjs-player-resources/libs/",
+		publishnpm: "npm publish"
 	};
 	var author = "yangyongjian";
 	var license = "ISC";
@@ -6816,16 +6833,18 @@
 	  /**
 	   * 处理源的类型，
 	   * 统一转为[{ src: '', type: '' }]格式
+	   * 默认没有type时，直播流用m3u8,录播视频用mp4
 	   */
 
 
 	  YunliVjsPlayer.prototype._parseSource = function (sources) {
-	    //字符时默认为src，转成对象数组
+	    var isLive = this.options_.yunliMode === 'live'; //字符时默认为src，转成对象数组
+
 	    if (typeof sources === 'string') {
-	      sources = [{
+	      sources = {
 	        src: sources,
-	        type: getSourceType(sources)
-	      }];
+	        type: getSourceType(sources, isLive)
+	      };
 	    } //不是数组转为数组
 
 
@@ -6839,10 +6858,10 @@
 	      if (typeof source === 'string') {
 	        sources[i] = {
 	          src: source,
-	          type: getSourceType(source)
+	          type: getSourceType(source, isLive)
 	        };
 	      } else if (source && source.src && !source.type) {
-	        source.type = getSourceType(source.src);
+	        source.type = getSourceType(source.src, isLive);
 	      }
 	    });
 

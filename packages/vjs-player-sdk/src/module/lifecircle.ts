@@ -1,6 +1,6 @@
-import { silencePromise } from '../utils/promise'
 import pkg from '../../package.json'
 import { getSourceType } from '../utils/sourceType'
+import videojs from 'video.js'
 
 export function lifecircleMixin(YunliVjsPlayer) {
 
@@ -74,14 +74,17 @@ export function lifecircleMixin(YunliVjsPlayer) {
   /**
    * 处理源的类型，
    * 统一转为[{ src: '', type: '' }]格式
+   * 默认没有type时，直播流用m3u8,录播视频用mp4
    */
   YunliVjsPlayer.prototype._parseSource = function (sources) {
+    let isLive = this.options_.yunliMode === 'live'
+      
     //字符时默认为src，转成对象数组
     if (typeof sources === 'string') {
-      sources = [{
+      sources = {
         src: sources,
-        type: getSourceType(sources)
-      }]
+        type: getSourceType(sources, isLive)
+      }
     }
 
 
@@ -96,10 +99,10 @@ export function lifecircleMixin(YunliVjsPlayer) {
       if (typeof source === 'string') {
         sources[i] = {
           src: source,
-          type: getSourceType(source),
+          type: getSourceType(source, isLive),
         }
       } else if(source && source.src && !source.type) {
-        source.type = getSourceType(source.src)
+        source.type = getSourceType(source.src, isLive)
       }
     })
 

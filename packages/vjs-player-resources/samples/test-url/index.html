@@ -83,7 +83,7 @@
 
         // 是否使用云粒的源，主要差别：回放为hls流，带倍速和进度条,跟duration属性配合使用
         //boolean | 'history' | 'live'
-        yunliMode: 'live', 
+        yunliMode: 'history', 
 
         // 视频持续时间, 单位秒，只有yunliMode='history'的时候有效
         duration: 60,
@@ -139,11 +139,12 @@
         if(!url){
           return
         } else {
-          var source = {
-            src: url,
-            type: getSourceType(url),
-          }
-          options.sources = [source]
+          // var source = {
+          //   src: url,
+          //   type: getSourceType(url),
+          // }
+          // options.sources = [source]
+          options.sources = url
         }
         if(player && player.dispose){
           player.dispose()
@@ -181,6 +182,12 @@
       }
 
 
+      // videojs.xhr({
+      //   method: 'get',
+      //   url: 'https://datai.yunlizhihui.com/proxy/?redirectUrl=http://47.95.13.145:8081/instruction/api/icrAttachment/show/file?id=befdc74c10f8cb1bc8dee221f1f05f4e'
+      // }, function(rs, rs2){
+      //   console.log('rs', rs, rs2)
+      // })
     </script>
   </body>
   

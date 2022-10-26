@@ -20,7 +20,7 @@ function getSourceType(url) {
     flv: 'video/x-flv',
     rtmp: 'rtmp/flv',
   }
-  let type = ''
+  let type = types['mp4']
   if (contains(url, '.m3u8')) {
     type = types['m3u8']
   }
